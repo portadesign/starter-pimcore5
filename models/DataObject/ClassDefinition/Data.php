@@ -18,7 +18,6 @@ namespace Pimcore\Model\DataObject\ClassDefinition;
 use Closure;
 use Exception;
 use JsonSerializable;
-use LogicException;
 use Pimcore\Db\Helper;
 use Pimcore\Model;
 use Pimcore\Model\DataObject;
@@ -423,11 +422,8 @@ abstract class Data implements DataObject\ClassDefinition\Data\TypeDeclarationSu
             }
 
             if ($this->elementType === 'boolean') {
-                if ($this->calculatorType === 'class') {
-                    $bool = $value === 1 ? 1 : 0;
-                } else {
-                    $bool = $value === 1 ? $db->quote('true') : $db->quote('false');
-                }
+                $key = 'IFNULL(' . $key . ', 0)';
+                $bool = $value === 1 ? 1 : 0;
 
                 return $key . ' ' . $operator . ' ' . $bool;
             }
@@ -540,14 +536,6 @@ abstract class Data implements DataObject\ClassDefinition\Data\TypeDeclarationSu
      */
     public function getSetterCode(DataObject\Objectbrick\Definition|DataObject\ClassDefinition|DataObject\Fieldcollection\Definition $class): string
     {
-        if ($class instanceof DataObject\Objectbrick\Definition) {
-            $classname = 'Objectbrick\\Data\\' . ucfirst($class->getKey());
-        } elseif ($class instanceof DataObject\Fieldcollection\Definition) {
-            $classname = 'Fieldcollection\\Data\\' . ucfirst($class->getKey());
-        } else {
-            $classname = $class->getName();
-        }
-
         $key = $this->getName();
 
         if ($this instanceof DataObject\ClassDefinition\Data\TypeDeclarationSupportInterface && $this->getParameterTypeDeclaration()) {
@@ -903,13 +891,10 @@ abstract class Data implements DataObject\ClassDefinition\Data\TypeDeclarationSu
     {
         $key = $this->getName();
         if ($class instanceof DataObject\Objectbrick\Definition) {
-            $classname = 'Objectbrick\\Data\\' . ucfirst($class->getKey());
             $containerGetter = 'getDefinition';
         } elseif ($class instanceof DataObject\Fieldcollection\Definition) {
-            $classname = 'Fieldcollection\\Data\\' . ucfirst($class->getKey());
             $containerGetter = 'getDefinition';
         } else {
-            $classname = $class->getName();
             $containerGetter = 'getClass';
         }
 
@@ -1265,8 +1250,6 @@ abstract class Data implements DataObject\ClassDefinition\Data\TypeDeclarationSu
     }
 
     /**
-     * @throws LogicException
-     *
      * TODO Change return type to array in Pimcore 12
      */
     public function appendData(?array $existingData, array $additionalData): ?array
@@ -1275,8 +1258,6 @@ abstract class Data implements DataObject\ClassDefinition\Data\TypeDeclarationSu
     }
 
     /**
-     * @throws LogicException
-     *
      * TODO Change return type to array in Pimcore 12
      */
     public function removeData(?array $existingData, array $removeData): mixed

@@ -35,6 +35,7 @@ use Pimcore\Extension\Bundle\Exception\AdminClassicBundleNotFoundException;
 use Pimcore\Model\Asset;
 use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Localizedfields;
+use Pimcore\Model\DataObject\Objectbrick\Definition;
 use Pimcore\Model\Document;
 use Pimcore\Model\Element;
 use Pimcore\Model\Element\AdminStyle;
@@ -169,6 +170,11 @@ class SearchController extends UserAwareController
             $join = '';
             $localizedJoin = '';
             foreach ($bricks as $ob) {
+                $objectBrickDefinition = Definition::getByKey($ob);
+                if (!$objectBrickDefinition) {
+                    throw new InvalidArgumentException('Check your object brick filter arguments.');
+                }
+
                 $join .= ' LEFT JOIN object_brick_query_' . $ob . '_' . $class->getId();
                 $join .= ' `' . $ob . '`';
 
@@ -416,6 +422,12 @@ class SearchController extends UserAwareController
                 foreach ($elementPaths['forbidden'] as $forbiddenPath => $allowedPaths) {
                     $exceptions = '';
                     $folderSuffix = '';
+                    //if there is restriction to root path, and not other paths allowed, no need to check further
+                    if ($forbiddenPath === '/' && !$allowedPaths) {
+                        $forbiddenPathSql = [' false '];
+
+                        break;
+                    }
                     if ($allowedPaths) {
                         $exceptionsConcat = implode("%' OR fullpath LIKE '", $allowedPaths);
                         $exceptions = " OR (fullpath LIKE '" . $exceptionsConcat . "%')";
@@ -424,6 +436,12 @@ class SearchController extends UserAwareController
                     $forbiddenPathSql[] = ' (fullpath NOT LIKE ' . $db->quote($forbiddenPath . $folderSuffix . '%') . $exceptions . ') ';
                 }
                 foreach ($elementPaths['allowed'] as $allowedPaths) {
+                    //has root access, skip 'fullpath LIKE %' as it slows the search; no need to check other paths
+                    if ($allowedPaths === '/') {
+                        $allowedPathSql = [' true '];
+
+                        break;
+                    }
                     $allowedPathSql[] = ' fullpath LIKE ' . $db->quote($allowedPaths  . '%');
                 }
 

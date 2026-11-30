@@ -69,13 +69,24 @@ class ClassDefinitionManager
      */
     public function createOrUpdateClassDefinitions(bool $force = false): array
     {
-        $objectClassesFolders = array_unique([PIMCORE_CLASS_DEFINITION_DIRECTORY, PIMCORE_CUSTOM_CONFIGURATION_CLASS_DEFINITION_DIRECTORY]);
+        $objectClassesFolders = array_filter(array_unique(array_map('realpath', [
+            PIMCORE_CLASS_DEFINITION_DIRECTORY,
+            PIMCORE_CUSTOM_CONFIGURATION_CLASS_DEFINITION_DIRECTORY,
+        ])));
 
         $changes = [];
+        $includedFiles = [];
 
         foreach ($objectClassesFolders as $objectClassesFolder) {
             $files = glob($objectClassesFolder . '/*.php');
             foreach ($files as $file) {
+                $realFile = realpath($file);
+
+                if (isset($includedFiles[$realFile])) {
+                    continue;
+                }
+
+                $includedFiles[$realFile] = true;
                 $class = include $file;
 
                 if ($class instanceof ClassDefinitionInterface) {
@@ -85,7 +96,8 @@ class ClassDefinitionManager
                         $classSaved = $this->saveClass($existingClass, false, $force);
                         $changes[] = [$existingClass->getName(), $existingClass->getId(), $classSaved ? self::SAVED : self::SKIPPED];
                     } else {
-                        $classSaved = $this->saveClass($class, false, $force);
+                        //when creating, it should always save like as forced
+                        $classSaved = $this->saveClass($class, false, true);
                         $changes[] = [$class->getName(), $class->getId(), $classSaved ? self::CREATED : self::SKIPPED];
                     }
                 }

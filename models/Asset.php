@@ -56,7 +56,10 @@ use Pimcore\Tool\Storage;
 use stdClass;
 use Symfony\Component\EventDispatcher\GenericEvent;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 
 /**
  * @method Dao getDao()
@@ -69,6 +72,8 @@ class Asset extends Element\AbstractElement
 {
     use ScheduledTasksTrait;
     use TemporaryFileHelperTrait;
+
+    public const CUSTOM_SETTING_PROCESSING_FAILED = 'pimcore-asset-processing-failed';
 
     /**
      * @internal
@@ -286,7 +291,9 @@ class Asset extends Element\AbstractElement
                 }
 
                 RuntimeCache::set($cacheKey, $asset);
-                $asset->__setDataVersionTimestamp($asset->getModificationDate());
+                if ($asset->getModificationDate() !== null) {
+                    $asset->__setDataVersionTimestamp($asset->getModificationDate());
+                }
 
                 $asset->resetDirtyMap();
 
@@ -378,9 +385,13 @@ class Asset extends Element\AbstractElement
             if (array_key_exists('type', $data)) {
                 unset($data['type']);
             }
+        } elseif (array_key_exists('type', $data)) {
+            $type = $data['type'];
+            unset($data['type']);
         }
 
-        $className = Pimcore::getContainer()->get('pimcore.class.resolver.asset')->resolve($type);
+        $className = Pimcore::getContainer()->get('pimcore.class.resolver.asset')->resolve($type)
+            ?? throw new InvalidArgumentException('Invalid asset type provided');
 
         /** @var Asset $asset */
         $asset = self::getModelFactory()->build($className);
@@ -524,17 +535,23 @@ class Asset extends Element\AbstractElement
                     if ($oldPath && $oldPath != $this->getRealFullPath()) {
                         $differentOldPath = $oldPath;
 
+                        // First make DB updates:
+                        $this->getDao()->updateWorkspaces();
+                        $updatedChildren = $this->getDao()->updateChildPaths($oldPath);
+
+                        // then update thumbnails
+                        // TODO: determine if failure on moving thumbnails should be ignored
+                        $this->relocateThumbnails($oldPath);
+
+                        // finally move the actual assets themselves
+                        // We do this last so that any prior errors don't require a rollback
+                        // on potentially a remote service.
                         try {
                             $storage->move($oldPath, $this->getRealFullPath());
                         } catch (UnableToMoveFile $e) {
                             //update children, if unable to move parent
                             $this->updateChildPaths($storage, $oldPath);
                         }
-
-                        $this->getDao()->updateWorkspaces();
-
-                        $updatedChildren = $this->getDao()->updateChildPaths($oldPath);
-                        $this->relocateThumbnails($oldPath);
                     }
 
                     // lastly create a new version if necessary
@@ -563,6 +580,8 @@ class Asset extends Element\AbstractElement
 
                         usleep($waitTime); // wait specified time until we restart the transaction
                     } else {
+                        Logger::error('Unable to save Asset: ' . (string) $e);
+
                         // if the transaction still fail after $maxRetries retries, we throw out the exception
                         throw $e;
                     }
@@ -589,6 +608,7 @@ class Asset extends Element\AbstractElement
             $this->addToDependenciesQueue();
 
             if ($this->getDataChanged()) {
+                $this->removeCustomSetting(Asset::CUSTOM_SETTING_PROCESSING_FAILED);
                 if (in_array($this->getType(), ['image', 'video', 'document'])) {
                     $this->addToUpdateTaskQueue();
                 }
@@ -608,6 +628,8 @@ class Asset extends Element\AbstractElement
 
             return $this;
         } catch (Exception $e) {
+            // TODO: we should rollback any files that were moved here,
+            // assuming a prior revert has not been done.
             $failureEvent = new AssetEvent($this, $parameters);
             $failureEvent->setArgument('exception', $e);
             if ($isUpdate) {
@@ -1669,8 +1691,12 @@ class Asset extends Element\AbstractElement
     /**
      * @throws FilesystemException
      */
-    private function updateChildPaths(FilesystemOperator $storage, string $oldPath, string $newPath = null): void
-    {
+    private function updateChildPaths(
+        FilesystemOperator $storage,
+        string $oldPath,
+        ?string $newPath = null,
+        bool $skipError = false
+    ): void {
         if ($newPath === null) {
             $newPath = $this->getRealFullPath();
         }
@@ -1678,17 +1704,40 @@ class Asset extends Element\AbstractElement
         try {
             $movedFiles = [];
             $children = $storage->listContents($oldPath, true);
-            foreach ($children as $child) {
-                if ($child['type'] === 'file') {
-                    $src  = $child['path'];
-                    $dest = str_replace($oldPath, $newPath, '/' . $src);
-                    $storage->move($src, $dest);
-                    $movedFiles[$dest] = $src;
+            $totalChildren = iterator_count($children);
+
+            if ($totalChildren > 0) {
+                /** @var \League\Flysystem\StorageAttributes $child */
+                foreach ($children as $child) {
+                    if ($child instanceof \League\Flysystem\FileAttributes) {
+                        $src  = $child['path'];
+                        $dest = str_replace($oldPath, $newPath, '/' . $src);
+                        $storage->move($src, $dest);
+                        $movedFiles[$dest] = $src;
+                    }
+                }
+
+                $movedCount = count($movedFiles);
+
+                if ($movedCount === $totalChildren) {
+                    $storage->deleteDirectory($oldPath);
+                } else {
+                    \Pimcore\Logger::info(
+                        sprintf(
+                            'Moved %d/%d files from %s to %s. No exception was thrown for %d files,
+                            so the source directory was not deleted.',
+                            $movedCount, $totalChildren, $oldPath, $newPath, $totalChildren - $movedCount
+                        )
+                    );
                 }
             }
+        } catch (Throwable $e) {
+            Logger::error(sprintf('Asset Move to %s failed: %s', $newPath, $e->getMessage()));
 
-            $storage->deleteDirectory($oldPath);
-        } catch (UnableToMoveFile $e) {
+            if ($skipError) {
+                return;
+            }
+
             // rollback moved files
             foreach ($movedFiles as $src => $dest) {
                 $storage->move($src, $dest);
@@ -1732,7 +1781,8 @@ class Asset extends Element\AbstractElement
                     $storage->move($oldThumbnailsPath, $newThumbnailsPath);
                 } catch (UnableToMoveFile $e) {
                     //update children, if unable to move parent
-                    $this->updateChildPaths($storage, $oldPath);
+                    //if there is an error, we can ignore it
+                    $this->updateChildPaths($storage, $oldPath, null, true);
                 }
             }
         }
@@ -1761,12 +1811,36 @@ class Asset extends Element\AbstractElement
 
     /**
      * @internal
+     * public because it's also used by pimcore/admin-ui-classic-bundle
      */
-    protected function addToUpdateTaskQueue(): void
+    public function addToUpdateTaskQueue(): void
     {
-        Pimcore::getContainer()->get('messenger.bus.pimcore-core')->dispatch(
-            new AssetUpdateTasksMessage($this->getId())
-        );
+        if (!$this->getCustomSetting(self::CUSTOM_SETTING_PROCESSING_FAILED)) {
+            $this->triggerUpdateTask();
+        }
+    }
+
+    /**
+     * @internal
+     */
+    public function triggerUpdateTask(): void
+    {
+        /** @var LockInterface $lock */
+        $lock = Pimcore::getContainer()->get(LockFactory::class)->createLock($this->getUpdateQueueLockId());
+        if ($lock->acquire()) {
+            $bus = Pimcore::getContainer()->get('messenger.bus.pimcore-core');
+            $message = new AssetUpdateTasksMessage($this->getId());
+
+            $bus->dispatch($message);
+        }
+    }
+
+    /**
+     * @internal
+     */
+    public function getUpdateQueueLockId(): string
+    {
+        return 'asset-update-queue-' . $this->getId();
     }
 
     public function getFrontendPath(): string

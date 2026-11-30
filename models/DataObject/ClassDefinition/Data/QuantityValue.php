@@ -17,9 +17,11 @@ declare(strict_types=1);
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
 
 use InvalidArgumentException;
+use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\Concrete;
+use Pimcore\Model\Exception\NotFoundException;
 
 class QuantityValue extends AbstractQuantityValue
 {
@@ -238,15 +240,20 @@ class QuantityValue extends AbstractQuantityValue
             } else {
                 $value = $dataValue;
             }
-            $quantityValue = new Model\DataObject\Data\QuantityValue($value === null ? null : (float)$value, $dataUnit);
 
-            if (isset($params['owner'])) {
-                $quantityValue->_setOwner($params['owner']);
-                $quantityValue->_setOwnerFieldname($params['fieldname']);
-                $quantityValue->_setOwnerLanguage($params['language'] ?? null);
+            try {
+                $quantityValue = new Model\DataObject\Data\QuantityValue($value === null ? null : (float)$value, $dataUnit);
+
+                if (isset($params['owner'])) {
+                    $quantityValue->_setOwner($params['owner']);
+                    $quantityValue->_setOwnerFieldname($params['fieldname']);
+                    $quantityValue->_setOwnerLanguage($params['language'] ?? null);
+                }
+
+                return $quantityValue;
+            } catch (NotFoundException $e) {
+                Logger::warning('QuantityValue could not loaded from resource: ' . $e);
             }
-
-            return $quantityValue;
         }
 
         return null;
@@ -390,5 +397,21 @@ class QuantityValue extends AbstractQuantityValue
     public function getFieldType(): string
     {
         return 'quantityValue';
+    }
+
+    public function getFilterConditionExt(mixed $value, string $operator, array $params = []): string
+    {
+        $db = \Pimcore\Db::get();
+        $name = $params['name'] ?: $this->name;
+        $key = $db->quoteIdentifier($name);
+
+        if (!empty($params['brickPrefix'])) {
+            $key = $params['brickPrefix'].$key;
+        }
+        if (str_starts_with($name, 'cskey_')) {
+            return $key .'.'. $db->quoteIdentifier('value') . ' ' . $operator . ' ' . $value[0][0].' ';
+        }
+
+        return $key . ' ' . $operator . ' ' . (is_string($value) ? $db->quote($value) : $value) . ' ';
     }
 }

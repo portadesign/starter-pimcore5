@@ -115,8 +115,7 @@ class Manager
     /**
      * Returns all PlaceConfigs (for given marking) ordered by it's appearence in the workflow config file
      *
-     *
-     * @return PlaceConfig[];
+     * @return PlaceConfig[]
      */
     public function getOrderedPlaceConfigs(WorkflowInterface $workflow, Marking $marking = null): array
     {
@@ -203,6 +202,9 @@ class Manager
         return $workflow;
     }
 
+    /**
+     * @deprecated will return ?WorkflowInterface in 12.0.0
+     */
     public function getWorkflowByName(string $workflowName): ?object
     {
         $config = $this->getWorkflowConfig($workflowName);
@@ -381,7 +383,11 @@ class Manager
                 continue;
             }
 
-            $marking = $workflow->getMarking($element);
+            try {
+                $marking = $workflow->getMarking($element);
+            } catch (LogicException $e) {
+                continue;
+            }
 
             if (!count($marking->getPlaces())) {
                 continue;
