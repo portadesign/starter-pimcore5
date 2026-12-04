@@ -1,28 +1,28 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Element
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Element;
 
 use DeepCopy\DeepCopy;
+use DeepCopy\Filter\Doctrine\DoctrineCollectionFilter;
 use DeepCopy\Filter\SetNullFilter;
 use DeepCopy\Matcher\PropertyNameMatcher;
+use DeepCopy\Matcher\PropertyTypeMatcher;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Query\QueryBuilder as DoctrineQueryBuilder;
 use Pimcore\Db;
-use Pimcore\Db\ZendCompatibility\QueryBuilder;
 use Pimcore\Event\Admin\ElementAdminStyleEvent;
 use Pimcore\Event\AdminEvents;
 use Pimcore\Event\SystemEvents;
@@ -36,9 +36,11 @@ use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\Dependency;
 use Pimcore\Model\Document;
+use Pimcore\Model\Element\DeepCopy\MarshalMatcher;
+use Pimcore\Model\Element\DeepCopy\PimcoreClassDefinitionMatcher;
+use Pimcore\Model\Element\DeepCopy\PimcoreClassDefinitionReplaceFilter;
+use Pimcore\Model\Element\DeepCopy\UnmarshalMatcher;
 use Pimcore\Model\Tool\TmpStore;
-use Pimcore\Model\Version\PimcoreClassDefinitionMatcher;
-use Pimcore\Model\Version\PimcoreClassDefinitionReplaceFilter;
 use Pimcore\Tool;
 use Pimcore\Tool\Serialize;
 use Pimcore\Tool\Session;
@@ -126,7 +128,7 @@ class Service extends Model\AbstractModel
      *
      * @internal
      *
-     * @param DataObject|Document $element
+     * @param AbstractObject|Document $element
      *
      * @return string
      *
@@ -244,7 +246,7 @@ class Service extends Model\AbstractModel
                 'id' => $element->getId(),
                 'path' => $element->getRealFullPath(),
                 'type' => self::getElementType($element),
-                'subtype' => $element->getType()
+                'subtype' => $element->getType(),
             ];
         }
     }
@@ -265,6 +267,17 @@ class Service extends Model\AbstractModel
         }
 
         return null;
+    }
+
+    /**
+     * @static
+     *
+     * @return bool
+     */
+    public static function doHideUnpublished($element)
+    {
+        return ($element instanceof AbstractObject && DataObject::doHideUnpublished())
+            || ($element instanceof Document && Document::doHideUnpublished());
     }
 
     /**
@@ -298,7 +311,7 @@ class Service extends Model\AbstractModel
      */
     public static function filterUnpublishedAdvancedElements($data)
     {
-        if (DataObject\AbstractObject::doHideUnpublished() and is_array($data)) {
+        if (DataObject::doHideUnpublished() && is_array($data)) {
             $publishedList = [];
             $mapping = [];
             foreach ($data as $advancedElement) {
@@ -336,10 +349,12 @@ class Service extends Model\AbstractModel
                     case 'document':
                         $idColumn = 'id';
                         $publishedColumn = 'published';
+
                         break;
                     case 'object':
                         $idColumn = 'o_id';
                         $publishedColumn = 'o_published';
+
                         break;
                     default:
                         throw new \Exception('unknown type');
@@ -487,7 +502,7 @@ class Service extends Model\AbstractModel
      * @param  int $id
      * @param  bool $force
      *
-     * @return Asset|DataObject|Document|null
+     * @return Asset|AbstractObject|Document|null
      */
     public static function getElementById($type, $id, $force = false)
     {
@@ -597,7 +612,7 @@ class Service extends Model\AbstractModel
                 'id',
                 'o_id',
                 'o_type',
-                'type'
+                'type',
             ];
 
             if ($p->getData() instanceof Document || $p->getData() instanceof Asset || $p->getData() instanceof DataObject\AbstractObject) {
@@ -648,6 +663,7 @@ class Service extends Model\AbstractModel
                  */
                 if ($child->getId() == $new->getId()) {
                     $found = true;
+
                     break;
                 }
             }
@@ -673,7 +689,7 @@ class Service extends Model\AbstractModel
             'subtype' => $element->getType(),
             'filename' => self::getFilename($element),
             'creationDate' => $element->getCreationDate(),
-            'modificationDate' => $element->getModificationDate()
+            'modificationDate' => $element->getModificationDate(),
         ];
 
         if (method_exists($element, 'isPublished')) {
@@ -765,7 +781,7 @@ class Service extends Model\AbstractModel
             } else {
 
                 // if this is the initial element set the correct path and key
-                if ($data instanceof ElementInterface && $initial) {
+                if ($data instanceof ElementInterface && $initial && !DataObject\AbstractObject::doNotRestoreKeyAndPath()) {
                     $originalElement = self::getElementById(self::getElementType($data), $data->getId());
 
                     if ($originalElement) {
@@ -780,9 +796,7 @@ class Service extends Model\AbstractModel
                             $data->setKey($originalElement->getKey());
                         }
 
-                        if (!DataObject\AbstractObject::doNotRestoreKeyAndPath()) {
-                            $data->setPath($originalElement->getRealPath());
-                        }
+                        $data->setPath($originalElement->getRealPath());
                     }
                 }
 
@@ -954,21 +968,28 @@ class Service extends Model\AbstractModel
     public static function addTreeFilterJoins($cv, $childsList)
     {
         if ($cv) {
-            $childsList->onCreateQuery(static function (QueryBuilder $select) use ($cv) {
+            $childsList->onCreateQueryBuilder(static function (DoctrineQueryBuilder $select) use ($cv) {
                 $where = $cv['where'] ?? null;
                 if ($where) {
-                    $select->where($where);
+                    $select->andWhere($where);
                 }
+
+                $fromAlias = $select->getQueryPart('from')[0]['alias'] ?? $select->getQueryPart('from')[0]['table'];
 
                 $customViewJoins = $cv['joins'] ?? null;
                 if ($customViewJoins) {
                     foreach ($customViewJoins as $joinConfig) {
                         $type = $joinConfig['type'];
-                        $method = $type == 'left' || $type == 'right' ? $method = 'join' . ucfirst($type) : 'join';
-                        $name = $joinConfig['name'];
+                        $method = $type == 'left' || $type == 'right' ? $method = $type . 'Join' : 'join';
+
+                        $joinAlias = array_keys($joinConfig['name']);
+                        $joinAlias = reset($joinAlias);
+                        $joinTable = $joinConfig['name'][$joinAlias];
+
                         $condition = $joinConfig['condition'];
                         $columns = $joinConfig['columns'];
-                        $select->$method($name, $condition, $columns);
+                        $select->addSelect($columns);
+                        $select->$method($fromAlias, $joinTable, $joinAlias, $condition);
                     }
                 }
 
@@ -1008,7 +1029,7 @@ class Service extends Model\AbstractModel
     {
         $event = new GenericEvent(null, [
             'key' => $key,
-            'type' => $type
+            'type' => $type,
         ]);
         \Pimcore::getEventDispatcher()->dispatch(SystemEvents::SERVICE_PRE_GET_VALID_KEY, $event);
         $key = $event->getArgument('key');
@@ -1212,6 +1233,21 @@ class Service extends Model\AbstractModel
             }
         });
 
+        if ($element instanceof Concrete) {
+            $deepCopy->addFilter(
+                new PimcoreClassDefinitionReplaceFilter(
+                    function (Concrete $object, Data $fieldDefinition, $property, $currentValue) {
+                        if ($fieldDefinition instanceof Data\CustomDataCopyInterface) {
+                            return $fieldDefinition->createDataCopy($object, $currentValue);
+                        }
+
+                        return $currentValue;
+                    }
+                ),
+                new PimcoreClassDefinitionMatcher(Data\CustomDataCopyInterface::class)
+            );
+        }
+
         $deepCopy->addFilter(new SetNullFilter(), new PropertyNameMatcher('dao'));
         $deepCopy->addFilter(new SetNullFilter(), new PropertyNameMatcher('resource'));
         $deepCopy->addFilter(new SetNullFilter(), new PropertyNameMatcher('writeResource'));
@@ -1252,7 +1288,7 @@ class Service extends Model\AbstractModel
             'cpath' => $cpath,
             'date' => $note->getDate(),
             'title' => $note->getTitle(),
-            'description' => $note->getDescription()
+            'description' => $note->getDescription(),
         ];
 
         // prepare key-values
@@ -1267,7 +1303,7 @@ class Service extends Model\AbstractModel
                         $data = [
                             'id' => $d['data']->getId(),
                             'path' => $d['data']->getRealFullPath(),
-                            'type' => $d['data']->getType()
+                            'type' => $d['data']->getType(),
                         ];
                     }
                 } elseif ($type == 'date') {
@@ -1279,7 +1315,7 @@ class Service extends Model\AbstractModel
                 $keyValue = [
                     'type' => $type,
                     'name' => $name,
-                    'data' => $data
+                    'data' => $data,
                 ];
 
                 $keyValues[] = $keyValue;
@@ -1294,7 +1330,7 @@ class Service extends Model\AbstractModel
             if ($user) {
                 $e['user'] = [
                     'id' => $user->getId(),
-                    'name' => $user->getName()
+                    'name' => $user->getName(),
                 ];
             } else {
                 $e['user'] = '';
@@ -1337,21 +1373,12 @@ class Service extends Model\AbstractModel
             if ($data) {
                 $element = Serialize::unserialize($data);
 
-                $copier = new DeepCopy();
-                $copier->addTypeFilter(
-                    new \DeepCopy\TypeFilter\ReplaceFilter(
-                        function ($currentValue) {
-                            if ($currentValue instanceof ElementDescriptor) {
-                                $value = Service::getElementById($currentValue->getType(), $currentValue->getId());
+                $context = [
+                    'source' => __METHOD__,
+                    'conversion' => 'unmarshal',
+                ];
 
-                                return $value;
-                            }
-
-                            return $currentValue;
-                        }
-                    ),
-                    new Model\Version\UnmarshalMatcher()
-                );
+                $copier = Self::getDeepCopyInstance($element, $context);
 
                 if ($element instanceof Concrete) {
                     $copier->addFilter(
@@ -1383,25 +1410,11 @@ class Service extends Model\AbstractModel
     public static function saveElementToSession($element, $postfix = '', $clone = true)
     {
         if ($clone) {
-            $sourceType = Service::getType($element);
-            $sourceId = $element->getId();
-
-            $copier = new DeepCopy();
-            $copier->addTypeFilter(
-                new \DeepCopy\TypeFilter\ReplaceFilter(
-                    function ($currentValue) {
-                        if ($currentValue instanceof ElementInterface) {
-                            $elementType = Service::getType($currentValue);
-                            $descriptor = new ElementDescriptor($elementType, $currentValue->getId());
-
-                            return $descriptor;
-                        }
-
-                        return $currentValue;
-                    }
-                ),
-                new Model\Version\MarshalMatcher($sourceType, $sourceId)
-            );
+            $context = [
+                'source' => __METHOD__,
+                'conversion' => 'marshal',
+            ];
+            $copier = self::getDeepCopyInstance($element, $context);
 
             if ($element instanceof Concrete) {
                 $copier->addFilter(
@@ -1466,5 +1479,73 @@ class Service extends Model\AbstractModel
         $adminStyle = $event->getAdminStyle();
 
         return $adminStyle;
+    }
+
+    /**
+     *
+     * @param mixed|null $element
+     * @param array|null $context
+     *
+     * @return DeepCopy
+     */
+    public static function getDeepCopyInstance($element, ?array $context = []): DeepCopy
+    {
+        $copier = new DeepCopy();
+        $copier->skipUncloneable(true);
+
+        if ($element instanceof ElementInterface) {
+            if (($context['conversion'] ?? false) === 'marshal') {
+                $sourceType = Service::getType($element);
+                $sourceId = $element->getId();
+
+                $copier->addTypeFilter(
+                    new \DeepCopy\TypeFilter\ReplaceFilter(
+                        function ($currentValue) {
+                            if ($currentValue instanceof ElementInterface) {
+                                $elementType = Service::getType($currentValue);
+                                $descriptor = new ElementDescriptor($elementType, $currentValue->getId());
+
+                                return $descriptor;
+                            }
+
+                            return $currentValue;
+                        }
+                    ),
+                    new MarshalMatcher($sourceType, $sourceId)
+                );
+            } elseif (($context['conversion'] ?? false) === 'unmarshal') {
+                $copier->addTypeFilter(
+                    new \DeepCopy\TypeFilter\ReplaceFilter(
+                        function ($currentValue) {
+                            if ($currentValue instanceof ElementDescriptor) {
+                                $value = Service::getElementById($currentValue->getType(), $currentValue->getId());
+
+                                return $value;
+                            }
+
+                            return $currentValue;
+                        }
+                    ),
+                    new UnmarshalMatcher()
+                );
+            }
+        }
+
+        if ($context['defaultFilters'] ?? false) {
+            $copier->addFilter(new DoctrineCollectionFilter(), new PropertyTypeMatcher('Doctrine\Common\Collections\Collection'));
+            $copier->addFilter(new SetNullFilter(), new PropertyTypeMatcher('Pimcore\Templating\Model\ViewModelInterface'));
+            $copier->addFilter(new SetNullFilter(), new PropertyTypeMatcher('Psr\Container\ContainerInterface'));
+            $copier->addFilter(new SetNullFilter(), new PropertyTypeMatcher('Pimcore\Model\DataObject\ClassDefinition'));
+        }
+
+        $event = new GenericEvent(null, [
+            'copier' => $copier,
+            'element' => $element,
+            'context' => $context,
+        ]);
+
+        \Pimcore::getEventDispatcher()->dispatch(SystemEvents::SERVICE_PRE_GET_DEEP_COPY, $event);
+
+        return $event->getArgument('copier');
     }
 }

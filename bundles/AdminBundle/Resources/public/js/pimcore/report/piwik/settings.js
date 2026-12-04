@@ -3,14 +3,17 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
+/**
+ * @deprecated
+ */
 pimcore.registerNS("pimcore.report.piwik.settings");
 pimcore.report.piwik.settings = Class.create({
 
@@ -24,10 +27,14 @@ pimcore.report.piwik.settings = Class.create({
 
     getLayout: function () {
         this.panel = new Ext.FormPanel({
-            title: "Matomo/Piwik",
+            title: "Matomo/Piwik (Deprecated)",
             bodyStyle: "padding: 10px;",
             autoScroll: true,
             items: [
+                {
+                    xtype: 'container',
+                    html: "<b>DEPRECATED! Will be removed in Pimcore 10</b><br />"
+                },
                 {
                     xtype: "displayfield",
                     width: 670,

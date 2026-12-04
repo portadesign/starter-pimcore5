@@ -1,23 +1,22 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject;
 
 use Pimcore\Model;
+use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data\LazyLoadingSupportInterface;
 use Pimcore\Model\Element\DirtyIndicatorInterface;
 use Pimcore\Tool;
@@ -29,8 +28,14 @@ use Pimcore\Tool;
  * @method void save($params = [])
  * @method void createUpdateTable($params = [])
  */
-class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterface, LazyLoadedFieldsInterface, Model\Element\ElementDumpStateInterface
+class Localizedfield extends Model\AbstractModel implements
+    DirtyIndicatorInterface,
+    LazyLoadedFieldsInterface,
+    Model\Element\ElementDumpStateInterface,
+    OwnerAwareFieldInterface
 {
+    use Model\DataObject\Traits\OwnerAwareFieldTrait;
+
     use Model\DataObject\Traits\LazyLoadedRelationTrait;
 
     use Model\Element\Traits\DirtyIndicatorTrait;
@@ -169,6 +174,16 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
     }
 
     /**
+     * @internal
+     *
+     * @param bool $mark
+     */
+    public function setLoadedAllLazyData($mark = true)
+    {
+        $this->_loadedAllLazyData = $mark;
+    }
+
+    /**
      * Note: this is for pimcore/pimcore use only.
      *
      * @internal
@@ -182,8 +197,8 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
         $loadLazyFieldNames = $this->getLazyLoadedFieldNames();
 
         if ($loadLazyFields && !empty($loadLazyFieldNames) && !$this->_loadedAllLazyData) {
-            $isDirtyDetectionDisabled = AbstractObject::isDirtyDetectionDisabled();
-            AbstractObject::disableDirtyDetection();
+            $isDirtyDetectionDisabled = DataObject::isDirtyDetectionDisabled();
+            DataObject::disableDirtyDetection();
 
             foreach ($loadLazyFieldNames as $name) {
                 foreach (Tool::getValidLanguages() as $language) {
@@ -192,8 +207,8 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
                 }
             }
 
-            AbstractObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
-            $this->_loadedAllLazyData = true;
+            DataObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
+            $this->setLoadedAllLazyData();
         }
 
         foreach ($this->getFieldDefinitions($this->getContext(), ['suppressEnrichment' => true]) as $fieldDefinition) {
@@ -286,6 +301,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
             if (Tool::isValidLanguage($locale)) {
                 return (string) $locale;
             }
+
             throw new \Exception('Not supported language');
         } catch (\Exception $e) {
             return Tool::getDefaultLanguage();
@@ -364,8 +380,9 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
             /** @var Model\DataObject\ClassDefinition\Data\Localizedfields $container */
             $container = $block->getFieldDefinition('localizedfields');
         } else {
+            $class = $this->getClass();
             /** @var Model\DataObject\ClassDefinition\Data\Localizedfields $container */
-            $container = $this->getObject()->getClass()->getFieldDefinition('localizedfields');
+            $container = $class->getFieldDefinition('localizedfields');
         }
 
         return $container->getFieldDefinitions($params);
@@ -378,14 +395,16 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
      */
     private function loadLazyField(Model\DataObject\ClassDefinition\Data $fieldDefinition, $name, $language)
     {
-        $lazyKey = $name . LazyLoadedFieldsInterface::LAZY_KEY_SEPARATOR . $language;
+        $lazyKey = $this->buildLazyKey($name, $language);
         if (!$this->isLazyKeyLoaded($lazyKey) && $fieldDefinition instanceof Model\DataObject\ClassDefinition\Data\CustomResourcePersistingInterface) {
             $params['language'] = $language;
             $params['object'] = $this->getObject();
             $params['context'] = $this->getContext();
+            $params['owner'] = $this;
+            $params['fieldname'] = $name;
 
-            $isDirtyDetectionDisabled = AbstractObject::isDirtyDetectionDisabled();
-            AbstractObject::disableDirtyDetection();
+            $isDirtyDetectionDisabled = DataObject::isDirtyDetectionDisabled();
+            DataObject::disableDirtyDetection();
 
             $data = $fieldDefinition->load($this, $params);
 
@@ -393,7 +412,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
                 $this->setLocalizedValue($name, $data, $language, false);
             }
 
-            AbstractObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
+            DataObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
 
             $this->markLazyKeyAsLoaded($lazyKey);
         }
@@ -422,7 +441,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
             return $data;
         }
 
-        if ($fieldDefinition instanceof LazyLoadingSupportInterface && $fieldDefinition->getLazyLoading()) {
+        if ($fieldDefinition instanceof LazyLoadingSupportInterface && $fieldDefinition->getLazyLoading() && !$this->_loadedAllLazyData) {
             $this->loadLazyField($fieldDefinition, $name, $language);
         }
 
@@ -433,7 +452,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
         }
 
         // check for inherited value
-        $doGetInheritedValues = AbstractObject::doGetInheritedValues();
+        $doGetInheritedValues = DataObject::doGetInheritedValues();
 
         $allowInheritance = $fieldDefinition->supportsInheritance();
         if (isset($context['containerType']) && ($context['containerType'] === 'block' || $context['containerType'] === 'fieldcollection')) {
@@ -473,6 +492,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
                                 $localizedFields = $parentContainer->getLocalizedFields();
                                 if ($localizedFields instanceof Localizedfield) {
                                     if ($localizedFields->getObject()->getId() != $this->getObject()->getId()) {
+                                        $localizedFields->setContext($this->getContext());
                                         $data = $localizedFields->getLocalizedValue($name, $language, true);
                                     }
                                 }
@@ -566,8 +586,8 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
         // note that preSetData will just overwrite it with the new data and mark it as loaded
         $forceLanguageDirty = false;
         $isLazyLoadedField = ($fieldDefinition instanceof LazyLoadingSupportInterface || method_exists($fieldDefinition, 'getLazyLoading'))
-                                    && $fieldDefinition->getLazyLoading();
-        $lazyKey = $name . LazyLoadedFieldsInterface::LAZY_KEY_SEPARATOR . $language;
+            && $fieldDefinition->getLazyLoading();
+        $lazyKey = $this->buildLazyKey($name, $language);
 
         if ($isLazyLoadedField) {
             if (!$this->isLazyKeyLoaded($lazyKey)) {
@@ -625,6 +645,9 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
             foreach ($lazyLoadedFields as $fieldName) {
                 foreach (Tool::getValidLanguages() as $language) {
                     unset($this->items[$language][$fieldName]);
+
+                    $lazyKey = $this->buildLazyKey($fieldName, $language);
+                    $this->unmarkLazyKeyAsLoaded($lazyKey);
                 }
             }
         }
@@ -653,7 +676,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
      */
     public function hasDirtyLanguages()
     {
-        if (AbstractObject::isDirtyDetectionDisabled()) {
+        if (DataObject::isDirtyDetectionDisabled()) {
             return true;
         }
 
@@ -667,7 +690,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
      */
     public function isLanguageDirty($language)
     {
-        if (AbstractObject::isDirtyDetectionDisabled()) {
+        if (DataObject::isDirtyDetectionDisabled()) {
             return true;
         }
 
@@ -703,7 +726,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
 
     public function allLanguagesAreDirty()
     {
-        if (AbstractObject::isDirtyDetectionDisabled()) {
+        if (DataObject::isDirtyDetectionDisabled()) {
             return true;
         }
 
@@ -716,7 +739,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
      */
     public function markLanguageAsDirty($language, $dirty = true)
     {
-        if (AbstractObject::isDirtyDetectionDisabled()) {
+        if (DataObject::isDirtyDetectionDisabled()) {
             return;
         }
 
@@ -749,7 +772,7 @@ class Localizedfield extends Model\AbstractModel implements DirtyIndicatorInterf
         $fields = $this->getFieldDefinitions($this->getContext(), ['suppressEnrichment' => true]);
         foreach ($fields as $field) {
             if (($field instanceof LazyLoadingSupportInterface || method_exists($field, 'getLazyLoading'))
-                                            && $field->getLazyLoading()) {
+                && $field->getLazyLoading()) {
                 $lazyLoadedFieldNames[] = $field->getName();
             }
         }

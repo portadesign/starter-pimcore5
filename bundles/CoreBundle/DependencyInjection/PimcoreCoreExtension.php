@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\DependencyInjection;
@@ -23,7 +24,8 @@ use Pimcore\Http\Context\PimcoreContextGuesser;
 use Pimcore\Loader\ImplementationLoader\ClassMapLoader;
 use Pimcore\Loader\ImplementationLoader\PrefixLoader;
 use Pimcore\Migrations\Configuration\ConfigurationFactory;
-use Pimcore\Model\Document\Tag\Loader\PrefixLoader as DocumentTagPrefixLoader;
+use Pimcore\Model\Document\Editable\Loader\EditableLoader;
+use Pimcore\Model\Document\Editable\Loader\PrefixLoader as DocumentEditablePrefixLoader;
 use Pimcore\Model\Factory;
 use Pimcore\Sitemap\EventListener\SitemapGeneratorListener;
 use Pimcore\Targeting\ActionHandler\DelegatingActionHandler;
@@ -77,6 +79,8 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
         $container->setParameter('pimcore.admin.session.attribute_bags', $config['admin']['session']['attribute_bags']);
         $container->setParameter('pimcore.admin.translations.path', $config['admin']['translations']['path']);
 
+        $container->setParameter('pimcore.translations.admin_translation_mapping', $config['translations']['admin_translation_mapping']);
+
         $container->setParameter('pimcore.web_profiler.toolbar.excluded_routes', $config['web_profiler']['toolbar']['excluded_routes']);
 
         $container->setParameter('pimcore.response_exception_listener.render_error_document', $config['error_handling']['render_error_document']);
@@ -85,6 +89,8 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
 
         $container->setParameter('pimcore.maintenance.housekeeping.cleanup_tmp_files_atime_older_than', $config['maintenance']['housekeeping']['cleanup_tmp_files_atime_older_than']);
         $container->setParameter('pimcore.maintenance.housekeeping.cleanup_profiler_files_atime_older_than', $config['maintenance']['housekeeping']['cleanup_profiler_files_atime_older_than']);
+
+        $container->setParameter('pimcore.documents.default_controller', $config['documents']['default_controller']);
 
         // register pimcore config on container
         // TODO is this bad practice?
@@ -122,6 +128,7 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
         $loader->load('image_optimizers.yml');
         $loader->load('maintenance.yml');
         $loader->load('commands.yml');
+        $loader->load('marshaller.yml');
 
         $this->configureImplementationLoaders($container, $config);
         $this->configureModelFactory($container, $config);
@@ -197,38 +204,29 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
     private function configureImplementationLoaders(ContainerBuilder $container, array $config)
     {
         $services = [
-            'pimcore.implementation_loader.document.tag' => [
-                'config' => $config['documents']['tags'],
-                'prefixLoader' => DocumentTagPrefixLoader::class
+            EditableLoader::class => [
+                //@TODO just use $config['documents']['editables'] in Pimcore 10
+                'config' => array_replace_recursive($config['documents']['tags'], $config['documents']['editables']),
+                'prefixLoader' => DocumentEditablePrefixLoader::class,
             ],
             'pimcore.implementation_loader.object.data' => [
                 'config' => $config['objects']['class_definitions']['data'],
-                'prefixLoader' => PrefixLoader::class
+                'prefixLoader' => PrefixLoader::class,
             ],
             'pimcore.implementation_loader.object.layout' => [
                 'config' => $config['objects']['class_definitions']['layout'],
-                'prefixLoader' => PrefixLoader::class
+                'prefixLoader' => PrefixLoader::class,
             ],
             'pimcore.implementation_loader.asset.metadata.data' => [
                 'config' => $config['assets']['metadata']['class_definitions']['data'],
-                'prefixLoader' => PrefixLoader::class
-            ]
+                'prefixLoader' => PrefixLoader::class,
+            ],
         ];
 
         // read config and add map/prefix loaders if configured - makes sure only needed objects are built
         // loaders are defined as private services as we don't need them outside the main type loader
         foreach ($services as $serviceId => $cfg) {
             $loaders = [];
-
-            if ($cfg['config']['map']) {
-                $classMapLoader = new Definition(ClassMapLoader::class, [$cfg['config']['map']]);
-                $classMapLoader->setPublic(false);
-
-                $classMapLoaderId = $serviceId . '.class_map_loader';
-                $container->setDefinition($classMapLoaderId, $classMapLoader);
-
-                $loaders[] = new Reference($classMapLoaderId);
-            }
 
             if ($cfg['config']['prefixes']) {
                 $prefixLoader = new Definition($cfg['prefixLoader'], [$cfg['config']['prefixes']]);
@@ -240,6 +238,16 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
                 $loaders[] = new Reference($prefixLoaderId);
             }
 
+            if ($cfg['config']['map']) {
+                $classMapLoader = new Definition(ClassMapLoader::class, [$cfg['config']['map']]);
+                $classMapLoader->setPublic(false);
+
+                $classMapLoaderId = $serviceId . '.class_map_loader';
+                $container->setDefinition($classMapLoaderId, $classMapLoader);
+
+                $loaders[] = new Reference($classMapLoaderId);
+            }
+
             $service = $container->getDefinition($serviceId);
             $service->setArguments([$loaders]);
         }
@@ -247,10 +255,12 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
 
     private function configureRouting(ContainerBuilder $container, array $config)
     {
+        // @TODO remove in Pimcore 10
         $container->setParameter(
             'pimcore.routing.defaults',
             $config['defaults']
         );
+
         $container->setParameter(
             'pimcore.routing.static.locale_params',
             $config['static']['locale_params']
@@ -351,7 +361,7 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
         $container->setParameter('pimcore.targeting.enabled', $config['enabled']);
         $container->setParameter('pimcore.targeting.conditions', $config['conditions']);
         if (!$container->hasParameter('pimcore.geoip.db_file')) {
-            $container->setParameter('pimcore.geoip.db_file', null);
+            $container->setParameter('pimcore.geoip.db_file', '');
         }
 
         $loader->load('targeting.yml');
@@ -441,7 +451,7 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
         $configurations = [];
         foreach ($config['sets'] as $identifier => $set) {
             $configurations[] = array_merge([
-                'identifier' => $identifier
+                'identifier' => $identifier,
             ], $set);
         }
 
@@ -461,7 +471,7 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
     {
         $services = [
             AnalyticsGoogleTracker::class,
-            SiteConfigProvider::class
+            SiteConfigProvider::class,
         ];
 
         $mapping = [];
@@ -538,6 +548,7 @@ class PimcoreCoreExtension extends ConfigurableExtension implements PrependExten
      */
     public function prepend(ContainerBuilder $container)
     {
+        // @TODO: to be removed in Pimcore 10 -> move security config to skeleton & demo package
         $securityConfigs = $container->getExtensionConfig('security');
 
         if (count($securityConfigs) > 1) {

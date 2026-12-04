@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -21,9 +20,10 @@ use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\ClassDefinition\Layout;
 use Pimcore\Model\Element;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool;
 
-class Classificationstore extends Data implements CustomResourcePersistingInterface
+class Classificationstore extends Data implements CustomResourcePersistingInterface, TypeDeclarationSupportInterface, NormalizerInterface
 {
     use Element\ChildsCompatibilityTrait;
 
@@ -132,23 +132,36 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
     public $maxItems;
 
     /**
+     * @internal
+     *
+     * @var array
+     */
+    public $permissionView;
+
+    /**
+     * @internal
+     *
+     * @var array
+     */
+    public $permissionEdit;
+
+    /**
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
      */
     public function getDataForEditmode($data, $object = null, $params = [])
     {
-        $fieldData = [];
-        $metaData = [];
-
         if (!$data instanceof DataObject\Classificationstore) {
             return [];
         }
 
+        $fieldData = [];
+        $metaData = [];
         $result = $this->doGetDataForEditMode($data, $object, $fieldData, $metaData, 1);
 
         // replace the real data with the data for the editmode
@@ -286,7 +299,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         $result = [
             'data' => $fieldData,
             'metaData' => $metaData,
-            'inherited' => $inherited
+            'inherited' => $inherited,
         ];
 
         return $result;
@@ -401,6 +414,8 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param array $params
@@ -497,7 +512,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                         $activeGroups[$groupId] = [
                             'id' => $groupId,
                             'name' => $groupDef->getName(). ' - ' . $groupDef->getDescription(),
-                            'enabled' => $groupData
+                            'enabled' => $groupData,
                         ];
                     }
                 }
@@ -519,7 +534,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                         'containerType' => 'classificationstore',
                         'fieldname' => $this->getName(),
                         'groupId' => $groupId,
-                        'keyId' => $keyId
+                        'keyId' => $keyId,
                     ];
 
                     foreach ($validLanguages as $language) {
@@ -529,7 +544,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                             'id' => $keyId,
                             'name' => $keyConfig->getName(),
                             'description' => $keyConfig->getDescription(),
-                            'value' => $value
+                            'value' => $value,
                         ];
                         if ($level > 0) {
                             $resultItem['inheritedFrom'] = $object->getId();
@@ -544,7 +559,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                         $groupResult = [
                             'id' => $groupId,
                             'name' => $groupDef->getName(). ' - ' . $groupDef->getDescription(),
-                            'keys' => $groupResult
+                            'keys' => $groupResult,
                         ];
                     }
                 }
@@ -574,7 +589,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                             $keyId = $key->getKeyId();
                             $fd = DataObject\Classificationstore\Service::getFieldDefinitionFromKeyConfig($key);
 
-                            if ($fd->isEmpty($result[$language][$groupId][$keyId])) {
+                            if ($fd->isEmpty($result[$language][$groupId][$keyId] ?? null)) {
                                 $foundEmptyValue = true;
                             }
                         }
@@ -645,6 +660,20 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
 
             return $storeData;
         }
+    }
+
+    /**
+     * @param DataObject\Classificationstore|null $data
+     *
+     * @return bool
+     */
+    public function isEmpty($data)
+    {
+        if ($data instanceof DataObject\Classificationstore) {
+            return empty($data->getItems());
+        }
+
+        return is_null($data);
     }
 
     /**
@@ -793,32 +822,6 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         }
 
         return $object->getObjectVar($this->getName());
-    }
-
-    /**
-     * @param DataObject\ClassDefinition|DataObject\Objectbrick\Definition|DataObject\Fieldcollection\Definition $class
-     *
-     * @return string
-     */
-    public function getGetterCode($class)
-    {
-        $code = '';
-        $code .= parent::getGetterCode($class);
-
-        return $code;
-    }
-
-    /**
-     * @param DataObject\ClassDefinition|DataObject\Objectbrick\Definition|DataObject\Fieldcollection\Definition $class
-     *
-     * @return string
-     */
-    public function getSetterCode($class)
-    {
-        $code = '';
-        $code .= parent::getSetterCode($class);
-
-        return $code;
     }
 
     /**
@@ -971,7 +974,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         $items = $data->getItems();
         $validLanguages = $this->getValidLanguages();
         $subItems = [];
-        $getInheritedValues = DataObject\AbstractObject::doGetInheritedValues();
+        $getInheritedValues = DataObject::doGetInheritedValues();
 
         if (!$omitMandatoryCheck) {
             if ($this->maxItems > 0 && count($activeGroups) > $this->maxItems) {
@@ -996,9 +999,9 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
 
                             $object = $data->getObject();
                             if ($object->getClass()->getAllowInherit()) {
-                                DataObject\AbstractObject::setGetInheritedValues(true);
+                                DataObject::setGetInheritedValues(true);
                                 $value = $data->getLocalizedKeyValue($activeGroupId, $keyId, $validLanguage, true);
-                                DataObject\AbstractObject::setGetInheritedValues($getInheritedValues);
+                                DataObject::setGetInheritedValues($getInheritedValues);
                             } else {
                                 $value = $items[$activeGroupId][$keyId][$validLanguage] ?? null;
                             }
@@ -1008,6 +1011,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                             if ($keyGroupRelation->isMandatory()) {
                                 $keyDef->setMandatory(1);
                             }
+
                             try {
                                 $keyDef->checkValidity($value);
                             } catch (\Exception $exception) {
@@ -1030,6 +1034,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
 
             $validationException = new Model\Element\ValidationException(implode(', ', $messages));
             $validationException->setSubItems($subItems);
+
             throw $validationException;
         }
     }
@@ -1075,8 +1080,15 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
     public function __sleep()
     {
         $vars = get_object_vars($this);
-        unset($vars['fieldDefinitionsCache']);
-        unset($vars['referencedFields']);
+        $blockedVars = [
+            'fieldDefinitionsCache',
+            'referencedFields',
+            'blockedVarsForExport',
+        ];
+
+        foreach ($blockedVars as $blockedVar) {
+            unset($vars[$blockedVar]);
+        }
 
         return array_keys($vars);
     }
@@ -1146,6 +1158,38 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
     }
 
     /**
+     * @return array
+     */
+    public function getPermissionView(): ?array
+    {
+        return $this->permissionView;
+    }
+
+    /**
+     * @param string|array|null $permissionView
+     */
+    public function setPermissionView($permissionView): void
+    {
+        $this->permissionView = $permissionView;
+    }
+
+    /**
+     * @return array
+     */
+    public function getPermissionEdit(): ?array
+    {
+        return $this->permissionEdit;
+    }
+
+    /**
+     * @param string|array|null $permissionEdit
+     */
+    public function setPermissionEdit($permissionEdit): void
+    {
+        $this->permissionEdit = $permissionEdit;
+    }
+
+    /**
      * @param DataObject\Concrete|null $object
      * @param array $mergedMapping
      *
@@ -1205,11 +1249,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         $activeGroupIds = $classificationStore->getActiveGroups();
 
         if ($activeGroupIds) {
-            foreach ($activeGroupIds as $groupId => $enabled) {
-                if ($enabled) {
-                    $activeGroups[$groupId] = $enabled;
-                }
-            }
+            $activeGroups = array_filter($activeGroupIds);
         }
 
         $class = $object->getClass();
@@ -1218,21 +1258,23 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         if ($inheritanceAllowed) {
             $parent = DataObject\Service::hasInheritableParentObject($object);
             if ($parent) {
-                $activeGroups = $this->recursiveGetActiveGroupsIds($parent, $activeGroups);
+                $activeGroups += $this->recursiveGetActiveGroupsIds($parent, $activeGroups);
             }
         }
 
         return $activeGroups;
     }
 
-    /** Override point for Enriching the layout definition before the layout is returned to the admin interface.
+    /**
+     * Override point for Enriching the layout definition before the layout is returned to the admin interface.
+     *
      * @param DataObject\Concrete $object
      * @param array $context additional contextual data
+     *
+     * @throws \Exception
      */
     public function enrichLayoutDefinition($object, $context = [])
     {
-        $groupCollectionMapping = $this->recursiveGetActiveGroupCollectionMapping($object);
-
         $this->activeGroupDefinitions = [];
         $activeGroupIds = $this->recursiveGetActiveGroupsIds($object);
 
@@ -1240,38 +1282,35 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
             return;
         }
 
-        $filteredGroupIds = [];
+        $filteredGroupIds = array_keys($activeGroupIds, true, true);
 
-        foreach ($activeGroupIds as $groupId => $enabled) {
-            if ($enabled) {
-                $filteredGroupIds[] = $groupId;
-            }
-        }
-
-        $condition = 'ID in (' . implode(',', $filteredGroupIds) . ')';
         $groupList = new DataObject\Classificationstore\GroupConfig\Listing();
-        $groupList->setCondition($condition);
-        $groupList->setOrder(['ASC', 'ASC']);
-        $groupList = $groupList->load();
+        $groupList->setCondition('`id` in (' . implode(',', array_fill(0, count($filteredGroupIds), '?')) . ')', $filteredGroupIds);
+
+        $groupList->setOrderKey(['id']);
+        $groupList->setOrder(['ASC']);
 
         /** @var DataObject\Classificationstore\GroupConfig $group */
-        foreach ($groupList as $group) {
+        foreach ($groupList->load() as $group) {
             $keyList = [];
 
             $relation = new DataObject\Classificationstore\KeyGroupRelation\Listing();
-            $relation->setCondition('groupId = ' . $relation->quote($group->getId()));
+            $relation->setCondition('`groupId` = ?', $group->getId());
             $relation->setOrderKey(['sorter', 'id']);
             $relation->setOrder(['ASC', 'ASC']);
-            $relation = $relation->load();
             /** @var DataObject\Classificationstore\KeyGroupRelation $keyGroupRelation */
-            foreach ($relation as $keyGroupRelation) {
+            foreach ($relation->load() as $keyGroupRelation) {
                 if (!$keyGroupRelation->isEnabled()) {
                     continue;
                 }
-                $definition = \Pimcore\Model\DataObject\Classificationstore\Service::getFieldDefinitionFromKeyConfig($keyGroupRelation);
+                $definition = DataObject\Classificationstore\Service::getFieldDefinitionFromKeyConfig($keyGroupRelation);
 
                 // changes here also have an effect here: "bundles/AdminBundle/Resources/public/js/pimcore/object/tags/classificationstore.js"
-                $fallbackTooltip = $definition->getName() . ' - ' . $keyGroupRelation->getDescription();
+                $fallbackTooltip = $definition->getName();
+                if (!empty($keyGroupRelation->getDescription())) {
+                    $fallbackTooltip .= ' - ' . $keyGroupRelation->getDescription();
+                }
+
                 $definition->setTooltip($definition->getTooltip() ?: $fallbackTooltip);
 
                 if (method_exists($definition, '__wakeup')) {
@@ -1296,7 +1335,7 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                     'name' => $keyGroupRelation->getName(),
                     'id' => $keyGroupRelation->getKeyId(),
                     'description' => $keyGroupRelation->getDescription(),
-                    'definition' => $definition
+                    'definition' => $definition,
                 ];
             }
 
@@ -1304,35 +1343,28 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
                 'name' => $group->getName(),
                 'id' => $group->getId(),
                 'description' => $group->getDescription(),
-                'keys' => $keyList
+                'keys' => $keyList,
             ];
         }
 
-        if ($groupCollectionMapping) {
+        $groupCollectionMapping = $this->recursiveGetActiveGroupCollectionMapping($object);
+        if (!empty($groupCollectionMapping)) {
             $collectionIds = array_values($groupCollectionMapping);
 
             $relation = new DataObject\Classificationstore\CollectionGroupRelation\Listing();
-            $condition = 'colId IN (' . implode(',', $collectionIds) . ')';
-            $relation->setCondition($condition);
-            $relation = $relation->load();
+            $relation->setCondition('`colId` in (' . implode(',', array_fill(0, count($collectionIds), '?')) . ')', $collectionIds);
 
             $sorting = [];
             /** @var DataObject\Classificationstore\CollectionGroupRelation $item */
-            foreach ($relation as $item) {
+            foreach ($relation->load() as $item) {
                 $sorting[$item->getGroupId()] = $item->getSorter();
             }
 
-            usort($this->activeGroupDefinitions, function ($a, $b) use ($sorting) {
-                $s1 = $sorting[$a['id']] ? $sorting[$a['id']] : 0;
-                $s2 = $sorting[$b['id']] ? $sorting[$b['id']] : 0;
+            usort($this->activeGroupDefinitions, static function ($a, $b) use ($sorting) {
+                $s1 = $sorting[$a['id']] ?: 0;
+                $s2 = $sorting[$b['id']] ?: 0;
 
-                if ($s1 > $s2) {
-                    return 1;
-                } elseif ($s2 > $s1) {
-                    return -1;
-                } else {
-                    return 0;
-                }
+                return $s1 <=> $s2;
             });
         }
     }
@@ -1436,5 +1468,82 @@ class Classificationstore extends Data implements CustomResourcePersistingInterf
         $this->disallowAddRemove = $disallowAddRemove;
 
         return $this;
+    }
+
+    /** { @inheritdoc } */
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof DataObject\Classificationstore) {
+            $validLanguages = array_merge(['default'], Tool::getValidLanguages());
+            $result = [];
+            $activeGroups = $value->getActiveGroups();
+            if ($activeGroups) {
+                foreach ($activeGroups as $groupId => $active) {
+                    if (!$active) {
+                        continue;
+                    }
+
+                    $groupConfig = DataObject\Classificationstore\GroupConfig::getById($groupId);
+                    $result[$groupConfig->getName()] = [];
+
+                    $relation = new DataObject\Classificationstore\KeyGroupRelation\Listing();
+                    $relation->setCondition('groupId = ' . $relation->quote($groupId));
+                    $relation = $relation->load();
+
+                    foreach ($validLanguages as $validLanguage) {
+                        foreach ($relation as $key) {
+                            $keyId = $key->getKeyId();
+
+                            $csValue = $value->getLocalizedKeyValue($groupId, $keyId, $validLanguage, true, true);
+                            $keyConfig = DataObject\Classificationstore\DefinitionCache::get($keyId);
+                            $fd = DataObject\Classificationstore\Service::getFieldDefinitionFromKeyConfig($keyConfig);
+                            if ($fd instanceof NormalizerInterface) {
+                                $csValue = $fd->normalize($csValue, $params);
+                            }
+                            if ($csValue !== null) {
+                                $result[$groupConfig->getName()][$validLanguage][$key->getName()] = $csValue;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return $result;
+        }
+
+        return null;
+    }
+
+    /** { @inheritdoc } */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $activeGroups = [];
+            $resultData = [];
+            foreach ($value as $groupName => $groupData) {
+                $groupConfig = DataObject\Classificationstore\GroupConfig::getByName($groupName);
+                $activeGroups[$groupConfig->getId()] = true;
+                $resultData[$groupConfig->getId()] = [];
+
+                foreach ($groupData as $language => $languageData) {
+                    foreach ($languageData as $fieldKey => $fieldData) {
+                        $keyConfig = DataObject\Classificationstore\KeyConfig::getByName($fieldKey);
+                        $fd = DataObject\Classificationstore\Service::getFieldDefinitionFromKeyConfig($keyConfig);
+                        if ($fd instanceof NormalizerInterface) {
+                            $fieldData = $fd->denormalize($fieldData, $params);
+                        }
+                        $resultData[$groupConfig->getId()][$keyConfig->getId()][$language] = $fieldData;
+                    }
+                }
+            }
+
+            $result = new DataObject\Classificationstore();
+            $result->setActiveGroups($activeGroups);
+            $result->setItems($resultData);
+
+            return $result;
+        }
+
+        return null;
     }
 }

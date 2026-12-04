@@ -1,26 +1,26 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset;
 
 use Pimcore\Event\AssetEvents;
 use Pimcore\Event\Model\AssetEvent;
+use Pimcore\Loader\ImplementationLoader\Exception\UnsupportedException;
 use Pimcore\Model;
 use Pimcore\Model\Asset;
+use Pimcore\Model\Asset\MetaData\ClassDefinition\Data\Data;
 use Pimcore\Model\Element;
 
 /**
@@ -37,6 +37,7 @@ class Service extends Model\Element\Service
      * @var Model\User|null
      */
     protected $_user;
+
     /**
      * @var array
      */
@@ -101,7 +102,7 @@ class Service extends Model\Element\Service
 
         // triggers actions after the complete asset cloning
         \Pimcore::getEventDispatcher()->dispatch(AssetEvents::POST_COPY, new AssetEvent($new, [
-            'base_element' => $source // the element used to make a copy
+            'base_element' => $source, // the element used to make a copy
         ]));
 
         return $new;
@@ -142,7 +143,7 @@ class Service extends Model\Element\Service
 
         // triggers actions after the complete asset cloning
         \Pimcore::getEventDispatcher()->dispatch(AssetEvents::POST_COPY, new AssetEvent($new, [
-            'base_element' => $source // the element used to make a copy
+            'base_element' => $source, // the element used to make a copy
         ]));
 
         return $new;
@@ -188,6 +189,7 @@ class Service extends Model\Element\Service
     public static function gridAssetData($asset, $fields = null, $requestedLanguage = null, $params = [])
     {
         $data = Element\Service::gridElementData($asset);
+        $loader = null;
 
         if ($asset instanceof Asset && !empty($fields)) {
             $data = [
@@ -210,20 +212,33 @@ class Service extends Model\Element\Service
                         $data[$field] = self::getPreviewThumbnail($asset, ['treepreview' => true, 'width' => 108, 'height' => 70, 'frame' => true]);
                     } elseif ($fieldDef[0] === 'size') {
                         /** @var Asset $asset */
-                        $filename = PIMCORE_ASSET_DIRECTORY . '/' . $asset->getRealFullPath();
-                        $size = @filesize($filename);
+                        $size = @filesize($asset->getFileSystemPath());
                         $data[$field] = formatBytes($size);
                     }
                 } else {
                     if (isset($fieldDef[1])) {
                         $language = ($fieldDef[1] === 'none' ? '' : $fieldDef[1]);
-                        $metaData = $asset->getMetadata($fieldDef[0], $language, true);
+                        $rawMetaData = $asset->getMetadata($fieldDef[0], $language, true, true);
                     } else {
-                        $metaData = $asset->getMetadata($field, $requestedLanguage, true);
+                        $rawMetaData = $asset->getMetadata($field, $requestedLanguage, true, true);
                     }
 
-                    if ($metaData instanceof Model\Element\AbstractElement) {
-                        $metaData = $metaData->getFullPath();
+                    $metaData = $rawMetaData['data'] ?? null;
+
+                    if ($rawMetaData) {
+                        $type = $rawMetaData['type'];
+                        if (!$loader) {
+                            $loader = \Pimcore::getContainer()->get('pimcore.implementation_loader.asset.metadata.data');
+                        }
+
+                        $metaData = $rawMetaData['data'] ?? null;
+
+                        try {
+                            /** @var Data $instance */
+                            $instance = $loader->build($type);
+                            $metaData = $instance->getDataForListfolderGrid($rawMetaData['data'] ?? null, $rawMetaData);
+                        } catch (UnsupportedException $e) {
+                        }
                     }
 
                     $data[$field] = $metaData;
@@ -337,11 +352,14 @@ class Service extends Model\Element\Service
     }
 
     /**
+     * @internal
+     *
      * @param array $metadata
+     * @param string $mode
      *
      * @return array
      */
-    public static function minimizeMetadata($metadata)
+    public static function minimizeMetadata($metadata, string $mode)
     {
         if (!is_array($metadata)) {
             return $metadata;
@@ -349,24 +367,22 @@ class Service extends Model\Element\Service
 
         $result = [];
         foreach ($metadata as $item) {
-            $type = $item['type'];
-            switch ($type) {
-                case 'document':
-                case 'asset':
-                case 'object':
-                    {
-                        $element = Element\Service::getElementByPath($type, $item['data']);
-                        if ($element) {
-                            $item['data'] = $element->getId();
-                        } else {
-                            $item['data'] = '';
-                        }
-                    }
+            $loader = \Pimcore::getContainer()->get('pimcore.implementation_loader.asset.metadata.data');
 
-                    break;
-                default:
-                    //nothing to do
+            try {
+                /** @var Data $instance */
+                $instance = $loader->build($item['type']);
+
+                if ($mode == 'grid') {
+                    $transformedData = $instance->getDataFromListfolderGrid($item['data'] ?? null, $item);
+                } else {
+                    $transformedData = $instance->getDataFromEditMode($item['data'] ?? null, $item);
+                }
+
+                $item['data'] = $transformedData;
+            } catch (UnsupportedException $e) {
             }
+
             $result[] = $item;
         }
 
@@ -386,35 +402,25 @@ class Service extends Model\Element\Service
 
         $result = [];
         foreach ($metadata as $item) {
-            $type = $item['type'];
-            switch ($type) {
-                case 'document':
-                case 'asset':
-                case 'object':
-                {
-                    $element = $item['data'];
-                    if (is_numeric($item['data'])) {
-                        $element = Element\Service::getElementById($type, $item['data']);
-                    }
-                    if ($element instanceof Element\ElementInterface) {
-                        $item['data'] = $element->getRealFullPath();
-                    } else {
-                        $item['data'] = '';
-                    }
-                }
+            $loader = \Pimcore::getContainer()->get('pimcore.implementation_loader.asset.metadata.data');
+            $transformedData = $item['data'];
 
-                    break;
-                default:
-                    //nothing to do
+            try {
+                /** @var Data $instance */
+                $instance = $loader->build($item['type']);
+                $transformedData = $instance->getDataForEditMode($item['data'], $item);
+            } catch (UnsupportedException $e) {
             }
 
+            $item['data'] = $transformedData;
             //get the config from an predefined property-set (eg. select)
             $predefined = Model\Metadata\Predefined::getByName($item['name']);
             if ($predefined && $predefined->getType() == $item['type'] && $predefined->getConfig()) {
                 $item['config'] = $predefined->getConfig();
             }
 
-            $result[] = $item;
+            $key = $item['name'] . '~' . $item['language'];
+            $result[$key] = $item;
         }
 
         return $result;

@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -23,13 +22,15 @@ use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\QuantityValue\UnitConversionService;
+use Pimcore\Normalizer\NormalizerInterface;
 
-class QuantityValue extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface
+class QuantityValue extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface, TypeDeclarationSupportInterface, EqualComparisonInterface, VarExporterInterface, NormalizerInterface
 {
     use Extension\ColumnType;
     use Extension\QueryColumnType;
 
     use Model\DataObject\Traits\DefaultValueTrait;
+    use Model\DataObject\ClassDefinition\NullablePhpdocReturnTypeTrait;
 
     /**
      * Static type of this element
@@ -81,7 +82,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      */
     public $queryColumnType = [
         'value' => 'double',
-        'unit' => 'bigint(20)'
+        'unit' => 'varchar(50)',
     ];
 
     /**
@@ -91,7 +92,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      */
     public $columnType = [
         'value' => 'double',
-        'unit' => 'bigint(20)'
+        'unit' => 'varchar(50)',
     ];
 
     /**
@@ -223,7 +224,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      * @see ResourcePersistenceAwareInterface::getDataForResource
      *
      * @param Model\DataObject\Data\QuantityValue $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -235,13 +236,13 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
         if ($data instanceof Model\DataObject\Data\QuantityValue) {
             return [
                 $this->getName() . '__value' => $data->getValue(),
-                $this->getName() . '__unit' => $data->getUnitId()
+                $this->getName() . '__unit' => $data->getUnitId(),
             ];
         }
 
         return [
             $this->getName() . '__value' => null,
-            $this->getName() . '__unit' => null
+            $this->getName() . '__unit' => null,
         ];
     }
 
@@ -249,18 +250,19 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      * @see ResourcePersistenceAwareInterface::getDataFromResource
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\QuantityValue|null
      */
     public function getDataFromResource($data, $object = null, $params = [])
     {
-        if ($data[$this->getName() . '__value'] || $data[$this->getName() . '__unit']) {
-            $quantityValue = new Model\DataObject\Data\QuantityValue((float)$data[$this->getName() . '__value'], $data[$this->getName() . '__unit']);
+        if ($data[$this->getName() . '__value'] !== null || $data[$this->getName() . '__unit']) {
+            $value = $data[$this->getName() . '__value'];
+            $quantityValue = new Model\DataObject\Data\QuantityValue($value !== null ? (float)$value : null, $data[$this->getName() . '__unit']);
 
             if (isset($params['owner'])) {
-                $quantityValue->setOwner($params['owner'], $params['fieldname'], $params['language']);
+                $quantityValue->setOwner($params['owner'], $params['fieldname'], $params['language'] ?? null);
             }
 
             return $quantityValue;
@@ -273,7 +275,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param Model\DataObject\Data\QuantityValue $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -287,7 +289,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      * @see Data::getDataForEditmode
      *
      * @param float $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -297,7 +299,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
         if ($data instanceof Model\DataObject\Data\QuantityValue) {
             return [
                 'value' => $data->getValue(),
-                'unit' => $data->getUnitId()
+                'unit' => $data->getUnitId(),
             ];
         }
 
@@ -327,8 +329,8 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      */
     public function getDataFromEditmode($data, $object = null, $params = [])
     {
-        if ($data['value'] || $data['unit']) {
-            if (is_numeric($data['unit'])) {
+        if (strlen($data['value']) > 0 || $data['unit']) {
+            if ($data['unit']) {
                 if ($data['unit'] == -1 || $data['unit'] == null || empty($data['unit'])) {
                     return new Model\DataObject\Data\QuantityValue($data['value'], null);
                 }
@@ -390,12 +392,6 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
             if ((!empty($value) && !is_numeric($data->getValue()))) {
                 throw new Model\Element\ValidationException('Invalid dimension unit data ' . $this->getName());
             }
-
-            if (!empty($data->getUnitId())) {
-                if (!is_numeric($data->getUnitId())) {
-                    throw new Model\Element\ValidationException('Unit id has to be empty or numeric ' . $data->getUnitId());
-                }
-            }
         }
     }
 
@@ -404,7 +400,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      *
      * @abstract
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param array $params
      *
      * @return string
@@ -412,8 +408,12 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
     public function getForCsvExport($object, $params = [])
     {
         $data = $this->getDataFromObjectParam($object, $params);
-        if ($data instanceof \Pimcore\Model\DataObject\Data\QuantityValue) {
-            return $data->getValue() . '_' . $data->getUnitId();
+        if ($data instanceof Model\DataObject\Data\QuantityValue) {
+            if ($unit = $data->getUnit()) {
+                return $data->getValue() . ' ' . $unit->getAbbreviation();
+            }
+
+            return $data->getValue();
         }
 
         return '';
@@ -421,6 +421,8 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
 
     /**
      * fills object field data values from CSV Import String
+     *
+     * @deprecated
      *
      * @param string $importValue
      * @param null|Model\DataObject\Concrete $object
@@ -430,15 +432,28 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      */
     public function getFromCsvImport($importValue, $object = null, $params = [])
     {
-        $values = explode('_', $importValue);
+        if (strpos($importValue, '_') !== false) {
+            [$number, $unitId] = explode('_', $importValue);
+            $number = (float) str_replace(',', '.', $number);
 
-        $value = null;
-        if (count($values) === 2) {
-            $number = (float) str_replace(',', '.', $values[0]);
-            $value = new Model\DataObject\Data\QuantityValue($number, $values[1]);
+            return new Model\DataObject\Data\QuantityValue($number, $unitId);
         }
 
-        return $value;
+        if (strpos($importValue, ' ') !== false) {
+            [$number, $abbreviation] = explode(' ', $importValue);
+            $number = (float)str_replace(',', '.', $number);
+            $unit = Model\DataObject\QuantityValue\Unit::getByAbbreviation($abbreviation);
+
+            return new Model\DataObject\Data\QuantityValue($number, $unit);
+        }
+
+        if ($importValue) {
+            $number = (float)str_replace(',', '.', $importValue);
+
+            return new Model\DataObject\Data\QuantityValue($number);
+        }
+
+        return null;
     }
 
     /**
@@ -463,7 +478,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
             return [
                 'value' => $data->getValue(),
                 'unit' => $unit ? $unit->getId() : null,
-                'unitAbbr' => $unitAbbreviation
+                'unitAbbr' => $unitAbbreviation,
             ];
         }
 
@@ -475,7 +490,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      *
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param array $params
      *
      * @return array|null
@@ -488,7 +503,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
             return [
                 'value' => $data->getValue(),
                 'unit' => $data->getUnitId(),
-                'unitAbbreviation' => is_object($data->getUnit()) ? $data->getUnit()->getAbbreviation() : ''
+                'unitAbbreviation' => is_object($data->getUnit()) ? $data->getUnit()->getAbbreviation() : '',
             ];
         }
 
@@ -501,7 +516,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      * @deprecated
      *
      * @param mixed $value
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      * @param Model\Webservice\IdMapperInterface|null $idMapper
      *
@@ -536,8 +551,11 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -547,7 +565,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
         if (($params['blockmode'] ?? false) && $value instanceof Model\DataObject\Data\QuantityValue) {
             return [
                 'value' => $value->getValue(),
-                'value2' => $value->getUnitId()
+                'value2' => $value->getUnitId(),
             ];
         } elseif ($params['simple'] ?? false) {
             if (is_array($value)) {
@@ -559,20 +577,23 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
             if (is_array($value)) {
                 return [
                     'value' => $value[$this->getName() . '__value'],
-                    'value2' => $value[$this->getName() . '__unit']
+                    'value2' => $value[$this->getName() . '__unit'],
                 ];
             } else {
                 return [
                     'value' => null,
-                    'value2' => null
+                    'value2' => null,
                 ];
             }
         }
     }
 
     /** See marshal
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -598,6 +619,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
     {
         if (!$this->validUnits) {
             $table = null;
+
             try {
                 $table = null;
 
@@ -663,6 +685,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
     public static function __set_state($data)
     {
         $obj = parent::__set_state($data);
+
         $obj->configureOptions();
 
         return $obj;
@@ -715,7 +738,7 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
      *
      * @return bool
      */
-    public function isEqual($oldValue, $newValue)
+    public function isEqual($oldValue, $newValue): bool
     {
         if ($oldValue === null && $newValue === null) {
             return true;
@@ -729,6 +752,47 @@ class QuantityValue extends Data implements ResourcePersistenceAwareInterface, Q
             return false;
         }
 
-        return $oldValue->getValue() === $newValue->getValue() && $oldValue->getUnitId() === $newValue->getUnitId();
+        return $oldValue->getValue() === $newValue->getValue()
+            && $this->prepareUnitIdForComparison($oldValue->getUnitId()) === $this->prepareUnitIdForComparison($newValue->getUnitId());
+    }
+
+    /**
+     * @param mixed $unitId
+     *
+     * @return string
+     */
+    private function prepareUnitIdForComparison($unitId): string
+    {
+        $unitId = (string) $unitId;
+        if (empty($unitId)) {
+            $unitId = '';
+        }
+
+        return $unitId;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof Model\DataObject\Data\QuantityValue) {
+            return [
+                'value' => $value->getValue(),
+                'unitId' => $value->getUnitId(),
+            ];
+        }
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            return new Model\DataObject\Data\QuantityValue($value['value'], $value['unitId']);
+        }
+
+        return null;
     }
 }

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Templating\Renderer;
@@ -89,7 +90,7 @@ class IncludeRenderer
         $cacheKey = null;
         $cacheConfig = false;
 
-        if ($cacheEnabled) {
+        if ($cacheEnabled && !$editmode) {
             if ($cacheConfig = Frontend::isOutputCacheEnabled()) {
                 // cleanup params to avoid serializing Element\ElementInterface objects
                 $cacheParams = $params;
@@ -140,8 +141,8 @@ class IncludeRenderer
 
         \Pimcore\Cache\Runtime::set('pimcore_editmode', $editmodeBackup);
 
-        // write contents to the cache, if output-cache is enabled
-        if ($cacheConfig && !DeviceDetector::getInstance()->wasUsed()) {
+        // write contents to the cache, if output-cache is enabled & not in editmode
+        if ($cacheConfig && !$editmode && !DeviceDetector::getInstance()->wasUsed()) {
             Cache::save($content, $cacheKey, ['output', 'output_inline'], $cacheConfig['lifetime']);
         }
 
@@ -173,7 +174,7 @@ class IncludeRenderer
      */
     protected function modifyEditmodeContent(PageSnippet $include, $content)
     {
-        $editmodeClass = ' pimcore_editable pimcore_tag_inc ';
+        $editmodeClass = ' pimcore_editable pimcore_tag_inc pimcore_editable_inc ';
 
         // this is if the content that is included does already contain markup/html
         // this is needed by the editmode to highlight included documents

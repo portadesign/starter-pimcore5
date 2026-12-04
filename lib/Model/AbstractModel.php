@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model;
@@ -28,6 +29,7 @@ use Pimcore\Model\DataObject\Traits\ObjectVarTrait;
 abstract class AbstractModel implements ModelInterface
 {
     use ObjectVarTrait;
+
     /**
      * @var \Pimcore\Model\Dao\AbstractDao|null
      */
@@ -104,6 +106,7 @@ abstract class AbstractModel implements ModelInterface
 
         if (!$dao) {
             Logger::critical('No dao implementation found for: ' . $myClass);
+
             throw new \Exception('No dao implementation found for: ' . $myClass);
         }
 
@@ -146,12 +149,13 @@ abstract class AbstractModel implements ModelInterface
             for ($i = 0; $i < $length; $i++) {
                 $classNames = [
                     implode($delimiter, $classParts) . $delimiter . 'Dao',
-                    implode($delimiter, $classParts) . $delimiter . 'Resource'
+                    implode($delimiter, $classParts) . $delimiter . 'Resource',
                 ];
 
                 foreach ($classNames as $tmpClassName) {
                     if (class_exists($tmpClassName) && !in_array($tmpClassName, $forbiddenClassNames)) {
                         $daoClass = $tmpClassName;
+
                         break;
                     }
                 }
@@ -213,16 +217,11 @@ abstract class AbstractModel implements ModelInterface
      */
     public function __sleep()
     {
-        $finalVars = [];
         $blockedVars = ['dao', 'o_dirtyFields'];
-        $vars = get_object_vars($this);
-        foreach ($vars as $key => $value) {
-            if (!in_array($key, $blockedVars)) {
-                $finalVars[] = $key;
-            }
-        }
 
-        return $finalVars;
+        $vars = get_object_vars($this);
+
+        return array_diff(array_keys($vars), $blockedVars);
     }
 
     /**
@@ -249,10 +248,12 @@ abstract class AbstractModel implements ModelInterface
                 return $r;
             } catch (\Exception $e) {
                 Logger::emergency($e);
+
                 throw $e;
             }
         } else {
             Logger::error('Class: ' . get_class($this) . ' => call to undefined method ' . $method);
+
             throw new \Exception('Call to undefined method ' . $method . ' in class ' . get_class($this));
         }
     }
@@ -279,5 +280,17 @@ abstract class AbstractModel implements ModelInterface
     protected static function getModelFactory()
     {
         return \Pimcore::getContainer()->get('pimcore.model.factory');
+    }
+
+    /**
+     * @internal
+     *
+     * @param array $data
+     */
+    protected static function checkCreateData(array $data)
+    {
+        if (isset($data['id'])) {
+            @trigger_error(sprintf('Calling %s including `id` key in the data-array is deprecated and will throw an exception in Pimcore 10', __METHOD__), E_USER_DEPRECATED);
+        }
     }
 }

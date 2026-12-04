@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Log;
@@ -96,8 +97,6 @@ class ApplicationLogger implements LoggerInterface
     }
 
     /**
-     * @deprecated
-     *
      * @param string $component
      */
     public function setComponent($component)
@@ -142,7 +141,7 @@ class ApplicationLogger implements LoggerInterface
      */
     public function log($level, $message, array $context = [])
     {
-        if (!isset($context['component'])) {
+        if (!isset($context['component']) || is_null($context['component'])) {
             $context['component'] = $this->component;
         }
 
@@ -194,7 +193,7 @@ class ApplicationLogger implements LoggerInterface
     {
         $validMethods = [
             'log', 'logException', 'emergency', 'critical', 'error',
-            'alert', 'warning', 'notice', 'info', 'debug'
+            'alert', 'warning', 'notice', 'info', 'debug',
         ];
 
         $previousCall = null;
@@ -377,7 +376,7 @@ class ApplicationLogger implements LoggerInterface
         $this->log($priority, $message, [
             'relatedObject' => $relatedObject,
             'fileObject' => $fileObject,
-            'component' => $component
+            'component' => $component,
          ]);
     }
 

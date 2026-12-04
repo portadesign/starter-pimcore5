@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -163,6 +164,7 @@ class Placeholder
                         $placeholderConfig = new \Pimcore\Config\Config($configArray, null);
                     } catch (\Exception $e) {
                         Logger::warn('PlaceholderConfig is not a valid JSON string. PlaceholderConfig for ' . $placeholderClass . ' ignored.');
+
                         continue;
                     }
                 } else {
@@ -176,7 +178,7 @@ class Placeholder
                     'placeholderConfig' => $placeholderConfig,
                     'document' => $document,
                     'params' => $params,
-                    'contentString' => $contentString];
+                    'contentString' => $contentString, ];
             }
         }
 
@@ -238,6 +240,7 @@ class Placeholder
                     $className = $classPrefix . $placeholder['placeholderClass'];
                     if (Tool::classExists($className)) {
                         $placeholderObject = new $className();
+
                         break;
                     }
                 }

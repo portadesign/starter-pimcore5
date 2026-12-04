@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -24,6 +25,9 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\StartPayme
 use Pimcore\Bundle\EcommerceFrameworkBundle\PriceSystem\PriceInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since v6.8.0 and will be moved to package "payment-provider-klarna" in Pimcore 10.
+ */
 class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
     /**
@@ -75,7 +79,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
         $resolver->setRequired([
             'mode',
             'eid',
-            'shared_secret_key'
+            'shared_secret_key',
         ]);
 
         $resolver
@@ -118,7 +122,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
         $required = [
             'purchase_country' => null,
             'locale' => null,
-            'merchant_reference' => null
+            'merchant_reference' => null,
         ];
 
         $check = array_intersect_key($config, $required);
@@ -161,11 +165,11 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
     {
         // check required fields
         $required = [
-            'klarna_order' => null
+            'klarna_order' => null,
         ];
 
         $authorizedData = [
-            'klarna_order' => null
+            'klarna_order' => null,
         ];
 
         // check fields
@@ -182,7 +186,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
         $order->fetch();
 
         $statMap = [
-            'checkout_complete' => StatusInterface::STATUS_AUTHORIZED, 'created' => StatusInterface::STATUS_CLEARED
+            'checkout_complete' => StatusInterface::STATUS_AUTHORIZED, 'created' => StatusInterface::STATUS_CLEARED,
         ];
 
         return new Status(
@@ -196,7 +200,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
                 'klarna_amount' => $order['cart']['total_price_including_tax'],
                 'klarna_marshal' => json_encode($order->marshal()),
                 'klarna_reservation' => $order['reservation'],
-                'klarna_reference' => $order['reference']
+                'klarna_reference' => $order['reference'],
             ]
         );
     }
@@ -233,7 +237,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
 
             if ($order['status'] == 'checkout_complete') {
                 $order->update([
-                    'status' => 'created'
+                    'status' => 'created',
                 ]);
             }
 
@@ -246,7 +250,7 @@ class Klarna extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewo
                     : StatusInterface::STATUS_CANCELLED,
                 [
                     'klarna_amount' => $order['cart']['total_price_including_tax'],
-                    'klarna_marshal' => json_encode($order->marshal())
+                    'klarna_marshal' => json_encode($order->marshal()),
                 ]
             );
         }

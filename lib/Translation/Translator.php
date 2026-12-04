@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Translation;
@@ -20,7 +21,6 @@ use Pimcore\Tool;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Translation\Exception\InvalidArgumentException;
 use Symfony\Component\Translation\MessageCatalogue;
-use Symfony\Component\Translation\MessageCatalogueInterface;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Component\Translation\TranslatorInterface as LegacyTranslatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -28,11 +28,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class Translator implements LegacyTranslatorInterface, TranslatorInterface, TranslatorBagInterface
 {
     /**
-     * @var TranslatorInterface|TranslatorBagInterface
+     * @var LegacyTranslatorInterface|TranslatorBagInterface
      */
     protected $translator;
 
     /**
+     * @deprecated
+     *
      * @var bool
      */
     protected $caseInsensitive = false;
@@ -46,6 +48,11 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
      * @var string
      */
     protected $adminPath = '';
+
+    /**
+     * @var array
+     */
+    protected $adminTranslationMapping = [];
 
     /**
      * If true, the translator will just return the translation key instead of actually translating
@@ -71,6 +78,10 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
             throw new InvalidArgumentException(sprintf('The Translator "%s" must implement TranslatorInterface and TranslatorBagInterface.', get_class($translator)));
         }
 
+        if ($caseInsensitive === true) {
+            @trigger_error('Case-insensitive support is deprecated and will be removed in Pimcore 10', \E_USER_DEPRECATED);
+        }
+
         $this->translator = $translator;
         $this->caseInsensitive = $caseInsensitive;
     }
@@ -91,17 +102,36 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
         }
 
         $id = (string) $id;
+
+        if ($domain === 'admin' && !empty($this->adminTranslationMapping)) {
+            if (null === $locale) {
+                $locale = $this->getLocale();
+            }
+
+            if (array_key_exists($locale, $this->adminTranslationMapping)) {
+                $locale = $this->adminTranslationMapping[$locale];
+            }
+        }
+
         $catalogue = $this->getCatalogue($locale);
         $locale = $catalogue->getLocale();
 
         $this->lazyInitialize($domain, $locale);
 
-        if (isset($parameters['%count%'])) {
-            $id = $this->translator->trans($id, $parameters, $domain, $locale);
+        $originalId = $id;
+        if ($this->caseInsensitive && in_array($domain, ['messages', 'admin'])) {
+            $id = mb_strtolower($id);
         }
 
-        $term = $this->getFromCatalogue($catalogue, $id, $domain, $locale);
-        $term = strtr($term, $parameters);
+        if (isset($parameters['%count%']) && strpos($id, '|') !== false) {
+            $term = $this->translator->transChoice($id, $parameters['%count%'], $parameters, $domain, $locale);
+        } else {
+            $term = $this->translator->trans($id, $parameters, $domain, $locale);
+        }
+
+        // only check for empty translation on original ID - we don't want to create empty
+        // translations for normalized IDs when case insensitive
+        $term = $this->checkForEmptyTranslation($originalId, $term, $parameters, $domain, $locale);
 
         // check for an indexed array, that used the ZF1 vsprintf() notation for parameters
         if (isset($parameters[0])) {
@@ -119,28 +149,12 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
     public function transChoice($id, $number, array $parameters = [], $domain = null, $locale = null)
     {
         @trigger_error(
-            'transChoice is deprecated since version 6.0.1 and will be removed in 7.0.0. ' .
+            'transChoice is deprecated since version 6.0.1 and will be removed in Pimcore 10. ' .
             ' Use the trans() method with "%count%" parameter.',
             E_USER_DEPRECATED
         );
 
         return $this->trans($id, ['%count%' => $number] + $parameters, $domain, $locale);
-    }
-
-    protected function getFromCatalogue(MessageCatalogueInterface $catalogue, $id, $domain, $locale)
-    {
-        $originalId = $id;
-        if ($this->caseInsensitive && in_array($domain, ['messages', 'admin'])) {
-            $id = mb_strtolower($id);
-        }
-
-        $term = $catalogue->get($id, $domain);
-
-        // only check for empty translation on original ID - we don't want to create empty
-        // translations for normalized IDs when case insensitive
-        $term = $this->checkForEmptyTranslation($originalId, $term, $domain, $locale);
-
-        return $term;
     }
 
     /**
@@ -191,7 +205,7 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
                 if ($domain == 'admin') {
                     $jsonFiles = [
                         $locale . '.json' => 'en.json',
-                        $locale . '.extended.json' => 'en.extended.json'
+                        $locale . '.extended.json' => 'en.extended.json',
                     ];
 
                     foreach ($jsonFiles as $sourceFile => $fallbackFile) {
@@ -262,6 +276,7 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
     /**
      * @param string $id
      * @param string $translated
+     * @param array $parameters
      * @param string $domain
      * @param string $locale
      *
@@ -269,21 +284,34 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
      *
      * @throws \Exception
      */
-    protected function checkForEmptyTranslation($id, $translated, $domain, $locale)
+    protected function checkForEmptyTranslation($id, $translated, $parameters, $domain, $locale)
     {
+        if (empty($id)) {
+            return $translated;
+        }
+
         $normalizedId = $id;
         if ($this->caseInsensitive) {
             $normalizedId = mb_strtolower($id);
         }
 
+        //translate only plural form(seperated by pipe "|") with count param
+        if (isset($parameters['%count%']) && $translated && strpos($normalizedId, '|') !== false) {
+            $normalizedId = $id = $translated;
+            // Symfony 3.4 compatibility: use transChoice() for pluralization
+            $translated = $this->translator->transChoice($normalizedId, $parameters['%count%'], $parameters, $domain, $locale);
+        }
+
         $lookForFallback = empty($translated);
-        if (empty($id)) {
+        if ($normalizedId != $translated && $translated) {
             return $translated;
-        } elseif ($normalizedId != $translated && $translated) {
-            return $translated;
-        } elseif ($normalizedId == $translated && !$this->getCatalogue($locale)->has($normalizedId, $domain)) {
-            $backend = $this->getBackendForDomain($domain);
-            if ($backend) {
+        } elseif ($normalizedId == $translated) {
+            if ($this->getCatalogue($locale)->has($normalizedId, $domain)) {
+                $translated = $this->getCatalogue($locale)->get($normalizedId, $domain);
+                if ($normalizedId != $translated && $translated) {
+                    return $translated;
+                }
+            } elseif ($backend = $this->getBackendForDomain($domain)) {
                 if (strlen($id) > 190) {
                     throw new \Exception("Message ID's longer than 190 characters are invalid!");
                 }
@@ -320,9 +348,6 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
                 // put it into the catalogue, otherwise when there are more calls to the same key during one process
                 // the key would be inserted/updated several times, what would be redundant
                 $this->getCatalogue($locale)->set($normalizedId, $id, $domain);
-
-                $translated = $id; // use the original translation key, this is necessary if using case-insensitive configuration
-                $lookForFallback = true;
             }
         }
 
@@ -338,34 +363,34 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
                     $fallbackValue = $catalogue->get($normalizedId, $domain);
                 }
 
-                if ($fallbackValue) {
+                if ($fallbackValue && $normalizedId != $fallbackValue) {
                     // update fallback value in original catalogue otherwise multiple calls to the same id will not work
                     $this->getCatalogue($locale)->set($normalizedId, $fallbackValue, $domain);
 
-                    return $fallbackValue;
+                    return strtr($fallbackValue, $parameters);
                 }
             }
 
-            return $id;
+            if ($this->caseInsensitive) {
+                return $id;
+            }
         }
 
-        if (empty($translated)) {
-            return $id;
-        } else {
-            return $translated;
-        }
+        return !empty($translated) ? $translated : $id;
     }
 
     /**
      * @param string $domain
      *
      * @return string|null
+     *
+     * @deprecated will be removed in Pimcore 10
      */
     protected function getBackendForDomain($domain)
     {
         $backends = [
             'messages' => 'website',
-            'admin' => 'admin'
+            'admin' => 'admin',
         ];
 
         if (isset($backends[$domain])) {
@@ -389,6 +414,22 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
     public function setAdminPath($adminPath)
     {
         $this->adminPath = $adminPath;
+    }
+
+    /**
+     * @return array
+     */
+    public function getAdminTranslationMapping(): array
+    {
+        return $this->adminTranslationMapping;
+    }
+
+    /**
+     * @param array $adminTranslationMapping
+     */
+    public function setAdminTranslationMapping(array $adminTranslationMapping): void
+    {
+        $this->adminTranslationMapping = $adminTranslationMapping;
     }
 
     /**
@@ -426,6 +467,11 @@ class Translator implements LegacyTranslatorInterface, TranslatorInterface, Tran
         return $text;
     }
 
+    /**
+     * @deprecated
+     *
+     * @return bool
+     */
     public function getCaseInsensitive(): bool
     {
         return $this->caseInsensitive;

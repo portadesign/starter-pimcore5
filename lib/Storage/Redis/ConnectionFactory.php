@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Storage\Redis;
@@ -24,6 +24,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 class ConnectionFactory
 {
     const DEFAULT_CONNECT_TIMEOUT = 2.5;
+
     const DEFAULT_CONNECT_RETRIES = 1;
 
     /**
@@ -105,11 +106,11 @@ class ConnectionFactory
         ];
     }
 
-    final private function __construct()
+    private function __construct()
     {
     }
 
-    final private function __clone()
+    private function __clone()
     {
     }
 }

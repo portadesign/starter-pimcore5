@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\InstallBundle\Command;
@@ -119,7 +119,7 @@ class InstallCommand extends Command
                 'description' => 'MySQL SSL certificate path (if empty non-ssl connection assumed)',
                 'mode' => InputOption::VALUE_OPTIONAL,
                 'default' => '',
-                'group' => 'db_credentials'
+                'group' => 'db_credentials',
             ],
             'skip-database-structure' => [
                 'description' => 'Skipping creation of database structure during install',
@@ -177,6 +177,11 @@ class InstallCommand extends Command
                 null,
                 InputOption::VALUE_NONE,
                 'Do not abort if a <comment>system.yml</comment> file already exists'
+            )->addOption(
+                'skip-database-config',
+                null,
+                InputOption::VALUE_NONE,
+                'Do not write a database config file: <comment>database.yml</comment>'
             );
 
         foreach ($this->getOptions() as $name => $config) {
@@ -200,6 +205,10 @@ class InstallCommand extends Command
             throw new \RuntimeException(sprintf('The system.yml config file already exists in "%s". You can run this command with the --ignore-existing-config flag to ignore this error.', $configFile));
         }
 
+        if ($input->getOption('skip-database-config')) {
+            $this->installer->setSkipDatabaseConfig(true);
+        }
+
         $this->io = new PimcoreStyle($input, $output);
 
         foreach ($this->getOptions() as $name => $config) {
@@ -220,7 +229,7 @@ class InstallCommand extends Command
                     sprintf(
                         'Consider using the interactive prompt or the <comment>%s</comment> environment variable instead.',
                         $config['env']
-                    )
+                    ),
                 ]);
 
                 $this->io->newLine();
@@ -342,7 +351,7 @@ class InstallCommand extends Command
         }
 
         $this->io->writeln(sprintf(
-            'Running installation. You can find a detailed install log in <comment>var/installer/logs/%s.log</comment>',
+            'Running installation. You can find a detailed install log in <comment>var/logs/%s.log</comment>',
             $this->getApplication()->getKernel()->getEnvironment()
         ));
 

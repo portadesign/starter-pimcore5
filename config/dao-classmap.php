@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 return [
     'Pimcore\\Model\\Redirect\\Listing' => 'Pimcore\\Model\\Redirect\\Listing\\Dao',
     'Pimcore\\Model\\Site' => 'Pimcore\\Model\\Site\\Dao',
@@ -26,6 +39,8 @@ return [
     'Pimcore\\Model\\Translation\\AbstractTranslation\\Listing' => 'Pimcore\\Model\\Translation\\AbstractTranslation\\Listing\\Dao',
     'Pimcore\\Model\\Translation\\Admin' => 'Pimcore\\Model\\Translation\\Admin\\Dao',
     'Pimcore\\Model\\Translation\\Website' => 'Pimcore\\Model\\Translation\\Website\\Dao',
+    'Pimcore\\Model\\Translation' => 'Pimcore\\Model\\Translation\\Dao',
+    'Pimcore\\Model\\Translation\\Listing' => 'Pimcore\\Model\\Translation\\Listing\\Dao',
     'Pimcore\\Model\\Glossary\\Listing' => 'Pimcore\\Model\\Glossary\\Listing\\Dao',
     'Pimcore\\Model\\Document\\Link' => 'Pimcore\\Model\\Document\\Link\\Dao',
     'Pimcore\\Model\\Document\\Hardlink' => 'Pimcore\\Model\\Document\\Hardlink\\Dao',
@@ -63,6 +78,27 @@ return [
     'Pimcore\\Model\\Document\\Tag\\Input' => 'Pimcore\\Model\\Document\\Tag\\Dao',
     'Pimcore\\Model\\Document\\Tag\\Href' => 'Pimcore\\Model\\Document\\Tag\\Dao',
     'Pimcore\\Model\\Document\\Tag\\Areablock' => 'Pimcore\\Model\\Document\\Tag\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Textarea' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Select' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Link' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Checkbox' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Multiselect' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Area' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Table' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Image' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Block' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Multihref' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Numeric' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Renderlet' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Pdf' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Video' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Snippet' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Wysiwyg' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Date' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Embed' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Input' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Href' => 'Pimcore\\Model\\Document\\Editable\\Dao',
+    'Pimcore\\Model\\Document\\Editable\\Areablock' => 'Pimcore\\Model\\Document\\Editable\\Dao',
     'Pimcore\\Model\\Document\\Snippet' => 'Pimcore\\Model\\Document\\Snippet\\Dao',
     'Pimcore\\Model\\Document\\Newsletter' => 'Pimcore\\Model\\Document\\Newsletter\\Dao',
     'Pimcore\\Model\\Document\\Page' => 'Pimcore\\Model\\Document\\Page\\Dao',
@@ -166,5 +202,5 @@ return [
     'Pimcore\\Model\\Metadata\\Predefined\\Listing' => 'Pimcore\\Model\\Metadata\\Predefined\\Listing\\Dao',
     'Pimcore\\Model\\Metadata\\Predefined' => 'Pimcore\\Model\\Metadata\\Predefined\\Dao',
     'Pimcore\\Model\\Property\\Predefined\\Listing' => 'Pimcore\\Model\\Property\\Predefined\\Listing\\Dao',
-    'Pimcore\\Model\\Property\\Predefined' => 'Pimcore\\Model\\Property\\Predefined\\Dao'
+    'Pimcore\\Model\\Property\\Predefined' => 'Pimcore\\Model\\Property\\Predefined\\Dao',
 ];

@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.settings.web2print");
@@ -320,8 +320,18 @@ pimcore.settings.web2print = Class.create({
         tabPanel.setActiveItem("pimcore_settings_web2print");
     },
 
-    save: function () {
+    getValues: function () {
         var values = this.layout.getForm().getFieldValues();
+        Object.keys(values).forEach(function (key) {
+            if (key.includes('displayfield')) {
+                delete values[key];
+            }
+        });
+        return values;
+    },
+
+    save: function () {
+        var values = this.getValues();
 
         Ext.Ajax.request({
             url: Routing.generate('pimcore_admin_settings_setweb2print'),

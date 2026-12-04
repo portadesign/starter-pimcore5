@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Controller;
@@ -21,6 +22,7 @@ use Pimcore\Http\Request\Resolver\ResponseHeaderResolver;
 use Pimcore\Http\Request\Resolver\ViewModelResolver;
 use Pimcore\Model\Document;
 use Pimcore\Templating\Model\ViewModel;
+use Pimcore\Templating\Renderer\EditableRenderer;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\FilterControllerEvent;
@@ -95,6 +97,8 @@ abstract class FrontendController extends Controller implements EventedControlle
      *
      * @param Request $request
      * @param string $engine
+     *
+     * @deprecated
      */
     protected function enableViewAutoRender(Request $request = null, $engine = 'php')
     {
@@ -109,6 +113,8 @@ abstract class FrontendController extends Controller implements EventedControlle
      * Disable view autorendering for the current request
      *
      * @param Request $request
+     *
+     * @deprecated
      */
     protected function disableViewAutoRender(Request $request = null)
     {
@@ -148,16 +154,35 @@ abstract class FrontendController extends Controller implements EventedControlle
      * @param Document\PageSnippet|null $document
      *
      * @return null|Document\Tag
+     *
+     * @deprecated since v6.8 and will be removed in Pimcore 10. Use getDocumentEditable() instead.
      */
     public function getDocumentTag($type, $inputName, array $options = [], Document\PageSnippet $document = null)
+    {
+        return $this->getDocumentEditable($type, $inputName, $options, $document);
+    }
+
+    /**
+     * Loads a document editable
+     *
+     * e.g. `$this->getDocumentEditable('input', 'foobar')`
+     *
+     * @param string $type
+     * @param string $inputName
+     * @param array $options
+     * @param Document\PageSnippet|null $document
+     *
+     * @return null|Document\Tag
+     */
+    public function getDocumentEditable($type, $inputName, array $options = [], Document\PageSnippet $document = null)
     {
         if (null === $document) {
             $document = $this->document;
         }
 
-        $tagRenderer = $this->container->get('pimcore.templating.tag_renderer');
+        $editableRenderer = $this->container->get(EditableRenderer::class);
 
-        return $tagRenderer->getTag($document, $type, $inputName, $options);
+        return $editableRenderer->getEditable($document, $type, $inputName, $options);
     }
 
     /**

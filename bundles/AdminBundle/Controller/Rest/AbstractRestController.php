@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest;
@@ -64,7 +65,7 @@ abstract class AbstractRestController extends AdminController
             parent::checkPermission($permission);
         } catch (AccessDeniedHttpException $ex) {
             throw new ResponseException($this->createErrorResponse([
-                'msg' => sprintf('Not allowed: permission %s is needed', $permission)
+                'msg' => sprintf('Not allowed: permission %s is needed', $permission),
             ]));
         }
     }
@@ -79,7 +80,7 @@ abstract class AbstractRestController extends AdminController
     {
         if ($wrapInDataProperty) {
             $data = [
-                'data' => $data
+                'data' => $data,
             ];
         }
 
@@ -184,7 +185,7 @@ abstract class AbstractRestController extends AdminController
             $data = $this->decodeJson($request->getContent());
         } catch (\Exception $e) {
             $this->getLogger()->error('Failed to decode JSON data for request {request}', [
-                'request' => $request->getPathInfo()
+                'request' => $request->getPathInfo(),
             ]);
 
             $data = null;
@@ -198,7 +199,7 @@ abstract class AbstractRestController extends AdminController
             }
 
             throw new ResponseException($this->createErrorResponse([
-                'msg' => $message
+                'msg' => $message,
             ]));
         }
 

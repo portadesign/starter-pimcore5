@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\ProductList;
@@ -22,8 +23,11 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\Model\AbstractCategory;
 use Pimcore\Bundle\EcommerceFrameworkBundle\Model\IndexableInterface;
 use Pimcore\Tool;
 use Psr\Http\Message\ResponseInterface;
-use Zend\Paginator\Adapter\AdapterInterface;
 
+/**
+ * @deprecated since version 6.7.0 and will be removed in Pimcore 10.
+ *
+ */
 class DefaultFactFinder implements ProductListInterface
 {
     /**
@@ -256,6 +260,11 @@ class DefaultFactFinder implements ProductListInterface
      */
     public function __construct(ConfigInterface $tenantConfig)
     {
+        @trigger_error(
+            'Class ' . self::class . ' is deprecated since version 6.7.0 and will be removed in Pimcore 10.',
+            E_USER_DEPRECATED
+        );
+
         $this->tenantName = $tenantConfig->getTenantName();
         $this->tenantConfig = $tenantConfig;
 
@@ -480,14 +489,17 @@ class DefaultFactFinder implements ProductListInterface
                 case self::VARIANT_MODE_INCLUDE:
                 case self::VARIANT_MODE_HIDE:
                     $id = $item['id'];
+
                     break;
 
                 case self::VARIANT_MODE_INCLUDE_PARENT_OBJECT:
                     $id = $item['record']['MasterProductID'];
+
                     break;
 
                 case self::VARIANT_MODE_VARIANTS_ONLY:
                     throw new InvalidConfigException('Variant Mode ' . $this->getVariantMode() . ' not supported.');
+
                     break;
             }
 
@@ -548,10 +560,12 @@ class DefaultFactFinder implements ProductListInterface
         switch ($this->getVariantMode()) {
             case self::VARIANT_MODE_HIDE:
                 $filter['duplicateFilter'] = 'NONE';
+
                 break;
 
             case self::VARIANT_MODE_INCLUDE:
                 $filter['duplicateFilter'] = 'NONE';
+
                 break;
 
             default:
@@ -749,7 +763,7 @@ class DefaultFactFinder implements ProductListInterface
 
             foreach ($field['elements'] as $item) {
                 $groups[] = [
-                    'value' => $item['name'], 'count' => $item['recordCount']
+                    'value' => $item['name'], 'count' => $item['recordCount'],
                 ];
             }
         }
@@ -967,7 +981,9 @@ class DefaultFactFinder implements ProductListInterface
     /**
      * Return a fully configured Paginator Adapter from this method.
      *
-     * @return AdapterInterface
+     * @deprecated will be removed in Pimcore 10
+     *
+     * @return self
      */
     public function getPaginatorAdapter()
     {

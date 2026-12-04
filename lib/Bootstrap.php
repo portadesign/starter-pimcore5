@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -78,8 +79,8 @@ class Bootstrap
         // activate inheritance for cli-scripts
         \Pimcore::unsetAdminMode();
         Document::setHideUnpublished(true);
-        DataObject\AbstractObject::setHideUnpublished(true);
-        DataObject\AbstractObject::setGetInheritedValues(true);
+        DataObject::setHideUnpublished(true);
+        DataObject::setGetInheritedValues(true);
         DataObject\Localizedfield::setGetFallbackValues(true);
 
         // CLI has no memory/time limits
@@ -104,8 +105,7 @@ class Bootstrap
 
     public static function setProjectRoot()
     {
-        // this should already be defined at this point, but we include a fallback here
-        // fot backwards compatibility
+        // this should already be defined at this point, but we include a fallback for backwards compatibility here
         if (!defined('PIMCORE_PROJECT_ROOT')) {
             define(
                 'PIMCORE_PROJECT_ROOT',
@@ -161,7 +161,7 @@ class Bootstrap
     }
 
     /**
-     * @deprecated 7.0.0 Typo in name; use Bootstrap::bootstrap() instead
+     * @deprecated Pimcore 10 Typo in name; use Bootstrap::bootstrap() instead
      * @see Bootstrap::bootstrap()
      */
     public static function boostrap()
@@ -188,11 +188,13 @@ class Bootstrap
                 foreach (['PIMCORE_ENVIRONMENT', 'SYMFONY_ENV', 'APP_ENV'] as $varName) {
                     if (isset($_SERVER[$varName]) || isset($_ENV[$varName])) {
                         $envVarName = $varName;
+
                         break;
                     }
 
                     if (isset($_SERVER['REDIRECT_' . $varName]) || isset($_ENV['REDIRECT_' . $varName])) {
                         $envVarName = 'REDIRECT_' . $varName;
+
                         break;
                     }
                 }
@@ -210,13 +212,13 @@ class Bootstrap
 
     public static function defineConstants()
     {
+        self::prepareEnvVariables();
+
         // load custom constants
         $customConstantsFile = PIMCORE_PROJECT_ROOT . '/app/constants.php';
         if (file_exists($customConstantsFile)) {
             include_once $customConstantsFile;
         }
-
-        self::prepareEnvVariables();
 
         $resolveConstant = function (string $name, $default, bool $define = true) {
             // return constant if defined
@@ -286,6 +288,10 @@ class Bootstrap
         } else {
             $kernelDebug = null;
         }
+
+        /**
+         * @deprecated Will be removed in Pimcore 10
+         */
         define('PIMCORE_KERNEL_DEBUG', $kernelDebug);
     }
 

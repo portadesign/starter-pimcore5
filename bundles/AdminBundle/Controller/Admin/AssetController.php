@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -17,6 +18,7 @@ namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
 use Pimcore\Bundle\AdminBundle\Controller\Traits\AdminStyleTrait;
 use Pimcore\Bundle\AdminBundle\Controller\Traits\ApplySchedulerDataTrait;
 use Pimcore\Bundle\AdminBundle\Helper\GridHelperService;
+use Pimcore\Bundle\AdminBundle\Security\CsrfProtectionHandler;
 use Pimcore\Config;
 use Pimcore\Controller\Configuration\TemplatePhp;
 use Pimcore\Controller\EventedControllerInterface;
@@ -26,6 +28,8 @@ use Pimcore\Event\Admin\ElementAdminStyleEvent;
 use Pimcore\Event\AdminEvents;
 use Pimcore\Event\AssetEvents;
 use Pimcore\File;
+use Pimcore\Helper\TemporaryFileHelperTrait;
+use Pimcore\Loader\ImplementationLoader\Exception\UnsupportedException;
 use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\Asset;
@@ -34,6 +38,7 @@ use Pimcore\Tool;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\GenericEvent;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\File\MimeType\MimeTypeGuesser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,6 +46,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBagInterface;
 use Symfony\Component\HttpKernel\Event\FilterControllerEvent;
 use Symfony\Component\HttpKernel\Event\FilterResponseEvent;
+use Symfony\Component\Process\Process;
 use Symfony\Component\Routing\Annotation\Route;
 
 /**
@@ -51,6 +57,7 @@ class AssetController extends ElementControllerBase implements EventedController
     use AdminStyleTrait;
     use ElementEditLockHelperTrait;
     use ApplySchedulerDataTrait;
+    use TemporaryFileHelperTrait;
 
     /**
      * @var Asset\Service
@@ -120,7 +127,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 $data['data'] = false;
             }
         } elseif ($asset instanceof Asset\Document) {
-            $data['pdfPreviewAvailable'] = (bool) $this->getDocumentPreviewPdf($asset);
+            $data['pdfPreviewAvailable'] = (bool)$this->getDocumentPreviewPdf($asset);
         } elseif ($asset instanceof Asset\Video) {
             $videoInfo = [];
 
@@ -149,13 +156,13 @@ class AssetController extends ElementControllerBase implements EventedController
                 'id' => $asset->getId(),
                 'treepreview' => true,
                 'hdpi' => true,
-                '_dc' => time()
+                '_dc' => time(),
             ]);
 
             if ($asset->isAnimated()) {
                 $previewUrl = $this->generateUrl('pimcore_admin_asset_getasset', [
                     'id' => $asset->getId(),
-                    '_dc' => time()
+                    '_dc' => time(),
                 ]);
             }
 
@@ -167,7 +174,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 $imageInfo['dimensions']['height'] = $asset->getHeight();
             }
 
-            $imageInfo['exiftoolAvailable'] = (bool) \Pimcore\Tool\Console::getExecutable('exiftool');
+            $imageInfo['exiftoolAvailable'] = (bool)\Pimcore\Tool\Console::getExecutable('exiftool');
 
             if (!$asset->getEmbeddedMetaData(false)) {
                 $asset->getEmbeddedMetaData(true, false); // read Exif, IPTC and XPM like in the old days ...
@@ -181,21 +188,21 @@ class AssetController extends ElementControllerBase implements EventedController
         $data['versionDate'] = $asset->getModificationDate();
         $data['filesizeFormatted'] = $asset->getFileSize(true);
         $data['filesize'] = $asset->getFileSize();
-        $data['url'] = Tool::getHostUrl(null, $request) . $asset->getRealFullPath();
         $data['fileExtension'] = File::getFileExtension($asset->getFilename());
         $data['idPath'] = Element\Service::getIdPath($asset);
         $data['userPermissions'] = $asset->getUserPermissions();
+        $data['url'] = $request->getSchemeAndHttpHost() . $asset->getFrontendFullPath();
 
         $this->addAdminStyle($asset, ElementAdminStyleEvent::CONTEXT_EDITOR, $data);
 
         $data['php'] = [
             'classes' => array_merge([get_class($asset)], array_values(class_parents($asset))),
-            'interfaces' => array_values(class_implements($asset))
+            'interfaces' => array_values(class_implements($asset)),
         ];
 
         $event = new GenericEvent($this, [
             'data' => $data,
-            'asset' => $asset
+            'asset' => $asset,
         ]);
         $eventDispatcher->dispatch(AdminEvents::ASSET_GET_PRE_SEND_DATA, $event);
         $data = $event->getArgument('data');
@@ -255,15 +262,15 @@ class AssetController extends ElementControllerBase implements EventedController
                 $userIds = $this->getAdminUser()->getRoles();
                 $userIds[] = $this->getAdminUser()->getId();
 
-                $condition = 'parentId = ' . $db->quote($asset->getId()) . ' and
+                $condition = 'parentId = ' . $db->quote($asset->getId()) . ' AND
                 (
-                (select list from users_workspaces_asset where userId in (' . implode(',', $userIds) . ') and LOCATE(CONCAT(path,filename),cpath)=1  ORDER BY LENGTH(cpath) DESC LIMIT 1)=1
-                or
-                (select list from users_workspaces_asset where userId in (' . implode(',', $userIds) . ') and LOCATE(cpath,CONCAT(path,filename))=1  ORDER BY LENGTH(cpath) DESC LIMIT 1)=1
-                    )';
+                    (SELECT list FROM users_workspaces_asset WHERE userId IN (' . implode(',', $userIds) . ') AND LOCATE(CONCAT(path,filename),cpath)=1 ORDER BY LENGTH(cpath) DESC, FIELD(userId, ' . $this->getAdminUser()->getId() . ') DESC, list DESC LIMIT 1)=1
+                    or
+                    (SELECT list FROM users_workspaces_asset WHERE userId IN (' . implode(',', $userIds) . ') AND LOCATE(cpath,CONCAT(path,filename))=1 ORDER BY LENGTH(cpath) DESC, FIELD(userId, ' . $this->getAdminUser()->getId() . ') DESC, list DESC LIMIT 1)=1
+                )';
             }
 
-            if (! is_null($filter)) {
+            if (!is_null($filter)) {
                 $db = Db::get();
 
                 $condition = '(' . $condition . ')' . ' AND  CAST(assets.filename AS CHAR CHARACTER SET utf8) COLLATE utf8_general_ci LIKE ' . $db->quote($filter);
@@ -279,7 +286,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
             $beforeListLoadEvent = new GenericEvent($this, [
                 'list' => $childsList,
-                'context' => $allParams
+                'context' => $allParams,
             ]);
             $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
             /** @var Asset\Listing $childsList */
@@ -311,7 +318,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 'overflow' => !is_null($filter) && ($filteredTotalCount > $limit),
                 'nodes' => $assets,
                 'filter' => $request->get('filter') ? $request->get('filter') : '',
-                'inSearch' => intval($request->get('inSearch'))
+                'inSearch' => intval($request->get('inSearch')),
             ]);
         } else {
             return $this->adminJson($assets);
@@ -339,7 +346,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 $response['asset'] = [
                     'id' => $res['asset']->getId(),
                     'path' => $res['asset']->getFullPath(),
-                    'type' => $res['asset']->getType()
+                    'type' => $res['asset']->getType(),
                 ];
             }
 
@@ -347,7 +354,7 @@ class AssetController extends ElementControllerBase implements EventedController
         } catch (\Exception $e) {
             return $this->adminJson([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ]);
         }
     }
@@ -371,7 +378,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 'msg' => $res['success'] ? 'Success' : 'Error',
                 'id' => $res['asset'] ? $res['asset']->getId() : null,
                 'fullpath' => $res['asset'] ? $res['asset']->getRealFullPath() : null,
-                'type' => $res['asset'] ? $res['asset']->getType() : null
+                'type' => $res['asset'] ? $res['asset']->getType() : null,
             ]);
             $response->headers->set('Content-Type', 'text/html');
 
@@ -379,7 +386,7 @@ class AssetController extends ElementControllerBase implements EventedController
         } catch (\Exception $e) {
             return $this->adminJson([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ]);
         }
     }
@@ -394,7 +401,6 @@ class AssetController extends ElementControllerBase implements EventedController
      */
     protected function addAsset(Request $request, Config $config)
     {
-        $success = false;
         $defaultUploadPath = $config['assets']['default_upload_path'] ?? '/';
 
         if (array_key_exists('Filedata', $_FILES)) {
@@ -430,6 +436,7 @@ class AssetController extends ElementControllerBase implements EventedController
             for ($retries = 0; $retries < $maxRetries; $retries++) {
                 try {
                     $newParent = Asset\Service::createFolderByPath($newPath);
+
                     break;
                 } catch (\Exception $e) {
                     if ($retries < ($maxRetries - 1)) {
@@ -476,29 +483,30 @@ class AssetController extends ElementControllerBase implements EventedController
         $filename = $this->getSafeFilename($parentAsset->getRealFullPath(), $filename);
         $asset = null;
 
-        if ($parentAsset->isAllowed('create')) {
-            if (is_file($sourcePath) && filesize($sourcePath) < 1) {
-                throw new \Exception('File is empty!');
-            } elseif (!is_file($sourcePath)) {
-                throw new \Exception('Something went wrong, please check upload_max_filesize and post_max_size in your php.ini and write permissions of ' . PIMCORE_PUBLIC_VAR);
-            }
-
-            $asset = Asset::create($parentId, [
-                'filename' => $filename,
-                'sourcePath' => $sourcePath,
-                'userOwner' => $this->getAdminUser()->getId(),
-                'userModification' => $this->getAdminUser()->getId()
-            ]);
-            $success = true;
-
-            @unlink($sourcePath);
-        } else {
-            Logger::debug('prevented creating asset because of missing permissions, parent asset is ' . $parentAsset->getRealFullPath());
+        if (!$parentAsset->isAllowed('create')) {
+            throw $this->createAccessDeniedHttpException(
+                'Missing the permission to create new assets in the folder: ' . $parentAsset->getRealFullPath()
+            );
         }
 
+        if (is_file($sourcePath) && filesize($sourcePath) < 1) {
+            throw new \Exception('File is empty!');
+        } elseif (!is_file($sourcePath)) {
+            throw new \Exception('Something went wrong, please check upload_max_filesize and post_max_size in your php.ini and write permissions of ' . PIMCORE_PUBLIC_VAR);
+        }
+
+        $asset = Asset::create($parentId, [
+            'filename' => $filename,
+            'sourcePath' => $sourcePath,
+            'userOwner' => $this->getAdminUser()->getId(),
+            'userModification' => $this->getAdminUser()->getId(),
+        ]);
+
+        @unlink($sourcePath);
+
         return [
-            'success' => $success,
-            'asset' => $asset
+            'success' => true,
+            'asset' => $asset,
         ];
     }
 
@@ -543,7 +551,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $asset = Asset::getById($request->get('id'));
 
         $newFilename = Element\Service::getValidKey($_FILES['Filedata']['name'], 'asset');
-        $mimetype = Tool\Mime::detect($_FILES['Filedata']['tmp_name'], $newFilename);
+        $mimetype = MimeTypeGuesser::getInstance()->guess($_FILES['Filedata']['tmp_name']);
         $newType = Asset::getTypeFromMimeMapping($mimetype, $newFilename);
 
         if ($newType != $asset->getType()) {
@@ -551,7 +559,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
             return $this->adminJson([
                 'success' => false,
-                'message' => sprintf($translator->trans('asset_type_change_not_allowed', [], 'admin'), $asset->getType(), $newType)
+                'message' => sprintf($translator->trans('asset_type_change_not_allowed', [], 'admin'), $asset->getType(), $newType),
             ]);
         }
 
@@ -563,7 +571,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $newFileExt = File::getFileExtension($newFilename);
         $currentFileExt = File::getFileExtension($asset->getFilename());
         if ($newFileExt != $currentFileExt) {
-            $newFilename = preg_replace('/\.' . $currentFileExt . '$/i', '.'.$newFileExt, $asset->getFilename());
+            $newFilename = preg_replace('/\.' . $currentFileExt . '$/i', '.' . $newFileExt, $asset->getFilename());
             $newFilename = Element\Service::getSaveCopyName('asset', $newFilename, $asset->getParent());
             $asset->setFilename($newFilename);
         }
@@ -574,7 +582,7 @@ class AssetController extends ElementControllerBase implements EventedController
             $response = $this->adminJson([
                 'id' => $asset->getId(),
                 'path' => $asset->getRealFullPath(),
-                'success' => true
+                'success' => true,
             ]);
 
             // set content-type to text/html, otherwise (when application/json is sent) chrome will complain in
@@ -606,7 +614,7 @@ class AssetController extends ElementControllerBase implements EventedController
                     'filename' => $request->get('name'),
                     'type' => 'folder',
                     'userOwner' => $this->getAdminUser()->getId(),
-                    'userModification' => $this->getAdminUser()->getId()
+                    'userModification' => $this->getAdminUser()->getId(),
                 ]);
                 $success = true;
             }
@@ -630,7 +638,7 @@ class AssetController extends ElementControllerBase implements EventedController
             $parentAsset = Asset::getById($request->get('id'));
 
             $list = new Asset\Listing();
-            $list->setCondition('path LIKE ?', [$parentAsset->getRealFullPath() . '/%']);
+            $list->setCondition('path LIKE ?', [$list->escapeLike($parentAsset->getRealFullPath()) . '/%']);
             $list->setLimit(intval($request->get('amount')));
             $list->setOrderKey('LENGTH(path)', false);
             $list->setOrder('DESC');
@@ -650,7 +658,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 if ($asset->isLocked()) {
                     return $this->adminJson([
                         'success' => false,
-                        'message' => 'prevented deleting asset, because it is locked: ID: ' . $asset->getId()
+                        'message' => 'prevented deleting asset, because it is locked: ID: ' . $asset->getId(),
                     ]);
                 } else {
                     $asset->delete();
@@ -686,8 +694,8 @@ class AssetController extends ElementControllerBase implements EventedController
                 'settings' => $asset->isAllowed('settings'),
                 'rename' => $asset->isAllowed('rename'),
                 'publish' => $asset->isAllowed('publish'),
-                'view' => $asset->isAllowed('view')
-            ]
+                'view' => $asset->isAllowed('view'),
+            ],
         ];
 
         // set type specific settings
@@ -699,7 +707,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
             $folderThumbs = [];
             $children = new Asset\Listing();
-            $children->setCondition('path LIKE ?', [$asset->getRealFullPath() . '/%']);
+            $children->setCondition('path LIKE ?', [$children->escapeLike($asset->getRealFullPath()) . '/%']);
             $children->addConditionParam('type IN (\'image\', \'video\', \'document\')', 'AND');
             $children->setLimit(35);
 
@@ -783,7 +791,7 @@ class AssetController extends ElementControllerBase implements EventedController
     {
         $params = [
             'id' => $asset->getId(),
-            'treepreview' => true
+            'treepreview' => true,
         ];
 
         if ($hdpi) {
@@ -906,7 +914,7 @@ class AssetController extends ElementControllerBase implements EventedController
             $publicDir = new Asset\WebDAV\Folder($homeDir);
             $objectTree = new Asset\WebDAV\Tree($publicDir);
             $server = new \Sabre\DAV\Server($objectTree);
-            $server->setBaseUri($this->generateUrl('pimcore_admin_webdav'));
+            $server->setBaseUri($this->generateUrl('pimcore_admin_webdav', ['path' => '/']));
 
             // lock plugin
             $lockBackend = new \Sabre\DAV\Locks\Backend\File(PIMCORE_SYSTEM_TEMP_DIRECTORY . '/webdav-locks.dat');
@@ -931,12 +939,13 @@ class AssetController extends ElementControllerBase implements EventedController
      * @Route("/save", name="pimcore_admin_asset_save", methods={"PUT","POST"})
      *
      * @param Request $request
+     * @param EventDispatcherInterface $eventDispatcher
      *
      * @return JsonResponse
      *
      * @throws \Exception
      */
-    public function saveAction(Request $request)
+    public function saveAction(Request $request, EventDispatcherInterface $eventDispatcher)
     {
         $asset = Asset::getById($request->get('id'));
 
@@ -948,8 +957,18 @@ class AssetController extends ElementControllerBase implements EventedController
             // metadata
             if ($request->get('metadata')) {
                 $metadata = $this->decodeJson($request->get('metadata'));
-                $metadata = Asset\Service::minimizeMetadata($metadata);
-                $asset->setMetadata($metadata);
+
+                $metadataEvent = new GenericEvent($this, [
+                    'id' => $asset->getId(),
+                    'metadata' => $metadata,
+                ]);
+                $eventDispatcher->dispatch(AdminEvents::ASSET_METADATA_PRE_SET, $metadataEvent);
+
+                $metadata = $metadataEvent->getArgument('metadata');
+                $metadataValues = $metadata['values'];
+
+                $metadataValues = Asset\Service::minimizeMetadata($metadataValues, 'editor');
+                $asset->setMetadataRaw($metadataValues);
             }
 
             // properties
@@ -1003,7 +1022,12 @@ class AssetController extends ElementControllerBase implements EventedController
             }
 
             $asset->setUserModification($this->getAdminUser()->getId());
-            $asset->save();
+            if ($request->get('task') === 'session') {
+                // save to session only
+                Asset\Service::saveElementToSession($asset);
+            } else {
+                $asset->save();
+            }
 
             $treeData = $this->getTreeNodeConfig($asset);
 
@@ -1011,9 +1035,9 @@ class AssetController extends ElementControllerBase implements EventedController
                 'success' => true,
                 'data' => [
                     'versionDate' => $asset->getModificationDate(),
-                    'versionCount' => $asset->getVersionCount()
+                    'versionCount' => $asset->getVersionCount(),
                 ],
-                'treeData' => $treeData
+                'treeData' => $treeData,
             ]);
         } else {
             throw $this->createAccessDeniedHttpException();
@@ -1125,6 +1149,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $thumbnail = null;
         $thumbnailName = $request->get('thumbnail');
         $thumbnailFile = null;
+        $deleteThumbnail = true;
 
         if ($request->get('config')) {
             $config = $this->decodeJson($request->get('config'));
@@ -1135,27 +1160,28 @@ class AssetController extends ElementControllerBase implements EventedController
                     'width' => 3500,
                     'dpi' => 72,
                     'format' => 'JPEG',
-                    'quality' => 85
+                    'quality' => 85,
                 ],
                 'print' => [
                     'resize_mode' => 'scaleByWidth',
                     'width' => 6000,
                     'dpi' => 300,
                     'format' => 'JPEG',
-                    'quality' => 95
+                    'quality' => 95,
                 ],
                 'office' => [
                     'resize_mode' => 'scaleByWidth',
                     'width' => 1190,
                     'dpi' => 144,
                     'format' => 'JPEG',
-                    'quality' => 90
+                    'quality' => 90,
                 ],
             ];
 
             $config = $predefined[$request->get('type')];
         } elseif ($thumbnailName) {
             $thumbnail = $image->getThumbnail($thumbnailName);
+            $deleteThumbnail = false;
         }
 
         if ($config) {
@@ -1164,16 +1190,16 @@ class AssetController extends ElementControllerBase implements EventedController
 
             if ($config['resize_mode'] == 'scaleByWidth') {
                 $thumbnailConfig->addItem('scaleByWidth', [
-                    'width' => $config['width']
+                    'width' => $config['width'],
                 ]);
             } elseif ($config['resize_mode'] == 'scaleByHeight') {
                 $thumbnailConfig->addItem('scaleByHeight', [
-                    'height' => $config['height']
+                    'height' => $config['height'],
                 ]);
             } else {
                 $thumbnailConfig->addItem('resize', [
                     'width' => $config['width'],
-                    'height' => $config['height']
+                    'height' => $config['height'],
                 ]);
             }
 
@@ -1189,11 +1215,12 @@ class AssetController extends ElementControllerBase implements EventedController
             }
 
             $thumbnail = $image->getThumbnail($thumbnailConfig);
-            $thumbnailFile = $thumbnail->getFileSystemPath();
+            $thumbnailFile = $this->getLocalFile($thumbnail->getFileSystemPath());
 
             $exiftool = \Pimcore\Tool\Console::getExecutable('exiftool');
             if ($thumbnailConfig->getFormat() == 'JPEG' && $exiftool && isset($config['dpi']) && $config['dpi']) {
-                \Pimcore\Tool\Console::exec($exiftool . ' -overwrite_original -xresolution=' . escapeshellarg((int) $config['dpi']) . ' -yresolution=' . escapeshellarg((int) $config['dpi']) . ' -resolutionunit=inches ' . escapeshellarg($thumbnailFile));
+                $process = new Process([$exiftool, '-overwrite_original', '-xresolution=' . (int)$config['dpi'], '-yresolution=' . (int)$config['dpi'], '-resolutionunit=inches', $thumbnailFile]);
+                $process->run();
             }
         }
         if ($thumbnail) {
@@ -1212,7 +1239,7 @@ class AssetController extends ElementControllerBase implements EventedController
             $response->headers->set('Content-Type', $thumbnail->getMimeType());
             $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $downloadFilename);
             $this->addThumbnailCacheHeaders($response);
-            $response->deleteFileAfterSend(true);
+            $response->deleteFileAfterSend($deleteThumbnail);
 
             return $response;
         }
@@ -1292,7 +1319,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         if ($request->get('treepreview')) {
-            $thumbnailConfig = Asset\Image\Thumbnail\Config::getPreviewConfig((bool) $request->get('hdpi'));
+            $thumbnailConfig = Asset\Image\Thumbnail\Config::getPreviewConfig((bool)$request->get('hdpi'));
         }
 
         $cropPercent = $request->get('cropPercent');
@@ -1301,7 +1328,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 'width' => $request->get('cropWidth'),
                 'height' => $request->get('cropHeight'),
                 'y' => $request->get('cropTop'),
-                'x' => $request->get('cropLeft')
+                'x' => $request->get('cropLeft'),
             ]);
 
             $hash = md5(Tool\Serialize::serialize(array_merge($request->request->all(), $request->query->all())));
@@ -1313,7 +1340,7 @@ class AssetController extends ElementControllerBase implements EventedController
         if ($fileinfo) {
             return $this->adminJson([
                 'width' => $thumbnail->getWidth(),
-                'height' => $thumbnail->getHeight()]);
+                'height' => $thumbnail->getHeight(), ]);
         }
 
         $thumbnailFile = $thumbnail->getFileSystemPath();
@@ -1355,7 +1382,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $thumbnail = array_merge($request->request->all(), $request->query->all());
 
         if ($request->get('treepreview')) {
-            $thumbnail = Asset\Image\Thumbnail\Config::getPreviewConfig((bool) $request->get('hdpi'));
+            $thumbnail = Asset\Image\Thumbnail\Config::getPreviewConfig((bool)$request->get('hdpi'));
         }
 
         $time = null;
@@ -1418,7 +1445,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         if ($request->get('treepreview')) {
-            $thumbnail = Asset\Image\Thumbnail\Config::getPreviewConfig((bool) $request->get('hdpi'));
+            $thumbnail = Asset\Image\Thumbnail\Config::getPreviewConfig((bool)$request->get('hdpi'));
         }
 
         $page = 1;
@@ -1646,7 +1673,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $allParams = array_merge($request->request->all(), $request->query->all());
 
         $filterPrepareEvent = new GenericEvent($this, [
-            'requestParams' => $allParams
+            'requestParams' => $allParams,
         ]);
         $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_FILTER_PREPARE, $filterPrepareEvent);
 
@@ -1666,7 +1693,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
         $conditionFilters = [];
         $list = new Asset\Listing();
-        $conditionFilters[] = 'path LIKE ' . ($folder->getRealFullPath() == '/' ? "'/%'" : $list->quote($folder->getRealFullPath() . '/%')) ." AND type != 'folder'";
+        $conditionFilters[] = 'path LIKE ' . ($folder->getRealFullPath() == '/' ? "'/%'" : $list->quote($list->escapeLike($folder->getRealFullPath()) . '/%')) . " AND type != 'folder'";
 
         if (!$this->getAdminUser()->isAdmin()) {
             $userIds = $this->getAdminUser()->getRoles();
@@ -1687,7 +1714,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
         $beforeListLoadEvent = new GenericEvent($this, [
             'list' => $list,
-            'context' => $allParams
+            'context' => $allParams,
         ]);
         $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
         /** @var Asset\Listing $list */
@@ -1714,7 +1741,7 @@ class AssetController extends ElementControllerBase implements EventedController
                         'filename' => $asset->getFilename(),
                         'filenameDisplay' => htmlspecialchars($filenameDisplay),
                         'url' => $this->getThumbnailUrl($asset, true, true),
-                        'idPath' => $data['idPath'] = Element\Service::getIdPath($asset)
+                        'idPath' => $data['idPath'] = Element\Service::getIdPath($asset),
                     ];
                 }
             }
@@ -1725,7 +1752,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
         $afterListLoadEvent = new GenericEvent($this, [
             'list' => $result,
-            'context' => $allParams
+            'context' => $allParams,
         ]);
         $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_AFTER_LIST_LOAD, $afterListLoadEvent);
         $result = $afterListLoadEvent->getArgument('list');
@@ -1766,14 +1793,14 @@ class AssetController extends ElementControllerBase implements EventedController
                     'targetId' => $request->get('targetId'),
                     'type' => 'child',
                     'transactionId' => $transactionId,
-                    'saveParentId' => true
-                ]
+                    'saveParentId' => true,
+                ],
             ]];
 
             if ($asset->hasChildren()) {
                 // get amount of children
                 $list = new Asset\Listing();
-                $list->setCondition('path LIKE ?', [$asset->getRealFullPath() . '/%']);
+                $list->setCondition('path LIKE ?', [$list->escapeLike($asset->getRealFullPath()) . '/%']);
                 $list->setOrderKey('LENGTH(path)', false);
                 $list->setOrder('ASC');
                 $childIds = $list->loadIdList();
@@ -1788,8 +1815,8 @@ class AssetController extends ElementControllerBase implements EventedController
                                 'targetParentId' => $request->get('targetId'),
                                 'sourceParentId' => $request->get('sourceId'),
                                 'type' => 'child',
-                                'transactionId' => $transactionId
-                            ]
+                                'transactionId' => $transactionId,
+                            ],
                         ]];
                     }
                 }
@@ -1803,13 +1830,13 @@ class AssetController extends ElementControllerBase implements EventedController
                     'sourceId' => $request->get('sourceId'),
                     'targetId' => $request->get('targetId'),
                     'type' => $request->get('type'),
-                    'transactionId' => $transactionId
-                ]
+                    'transactionId' => $transactionId,
+                ],
             ]];
         }
 
         return $this->adminJson([
-            'pastejobs' => $pasteJobs
+            'pastejobs' => $pasteJobs,
         ]);
     }
 
@@ -1873,6 +1900,7 @@ class AssetController extends ElementControllerBase implements EventedController
             }
         } else {
             Logger::error('could not execute copy/paste because of missing permissions on target [ ' . $targetId . ' ]');
+
             throw $this->createAccessDeniedHttpException();
         }
 
@@ -1918,7 +1946,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 //add a condition if id numbers are specified
                 $conditionFilters[] = 'id IN (' . implode(',', $quotedSelectedIds) . ')';
             }
-            $conditionFilters[] = 'path LIKE ' . $db->quote($parentPath . '/%') .' AND type != ' . $db->quote('folder');
+            $conditionFilters[] = 'path LIKE ' . $db->quote($db->escapeLike($parentPath) . '/%') . ' AND type != ' . $db->quote('folder');
             if (!$this->getAdminUser()->isAdmin()) {
                 $userIds = $this->getAdminUser()->getRoles();
                 $userIds[] = $this->getAdminUser()->getId();
@@ -1945,8 +1973,8 @@ class AssetController extends ElementControllerBase implements EventedController
                         'selectedIds' => implode(',', $selectedIds),
                         'offset' => $i * $filesPerJob,
                         'limit' => $filesPerJob,
-                        'jobId' => $jobId
-                    ]
+                        'jobId' => $jobId,
+                    ],
                 ]];
             }
         }
@@ -1954,7 +1982,7 @@ class AssetController extends ElementControllerBase implements EventedController
         return $this->adminJson([
             'success' => true,
             'jobs' => $jobs,
-            'jobId' => $jobId
+            'jobId' => $jobId,
         ]);
     }
 
@@ -1999,7 +2027,7 @@ class AssetController extends ElementControllerBase implements EventedController
                     //add a condition if id numbers are specified
                     $conditionFilters[] = 'id IN (' . implode(',', $selectedIds) . ')';
                 }
-                $conditionFilters[] = "type != 'folder' AND path LIKE " . $db->quote($parentPath . '/%');
+                $conditionFilters[] = "type != 'folder' AND path LIKE " . $db->quote($db->escapeLike($parentPath) . '/%');
                 if (!$this->getAdminUser()->isAdmin()) {
                     $userIds = $this->getAdminUser()->getRoles();
                     $userIds[] = $this->getAdminUser()->getId();
@@ -2022,7 +2050,11 @@ class AssetController extends ElementControllerBase implements EventedController
                     if ($a->isAllowed('view')) {
                         if (!$a instanceof Asset\Folder) {
                             // add the file with the relative path to the parent directory
-                            $zip->addFromString(preg_replace('@^' . preg_quote($asset->getRealPath(), '@') . '@i', '', $a->getRealFullPath()), file_get_contents($a->getFileSystemPath()));
+                            if (stream_is_local($a->getFileSystemPath())) {
+                                $zip->addFile($a->getFileSystemPath(), preg_replace('@^' . preg_quote($asset->getRealPath(), '@') . '@i', '', $a->getRealFullPath()));
+                            } else {
+                                $zip->addFromString(preg_replace('@^' . preg_quote($asset->getRealPath(), '@') . '@i', '', $a->getRealFullPath()), file_get_contents($a->getFileSystemPath()));
+                            }
                         }
                     }
                 }
@@ -2033,7 +2065,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -2083,7 +2115,7 @@ class AssetController extends ElementControllerBase implements EventedController
         if (!is_file($_FILES['Filedata']['tmp_name'])) {
             return $this->adminJson([
                 'success' => false,
-                'message' => 'Something went wrong, please check upload_max_filesize and post_max_size in your php.ini as well as the write permissions on the file system'
+                'message' => 'Something went wrong, please check upload_max_filesize and post_max_size in your php.ini as well as the write permissions on the file system',
             ]);
         }
 
@@ -2111,8 +2143,8 @@ class AssetController extends ElementControllerBase implements EventedController
                         'offset' => $i * $filesPerJob,
                         'limit' => $filesPerJob,
                         'jobId' => $jobId,
-                        'last' => (($i + 1) >= $jobAmount) ? 'true' : ''
-                    ]
+                        'last' => (($i + 1) >= $jobAmount) ? 'true' : '',
+                    ],
                 ]];
             }
             $zip->close();
@@ -2124,7 +2156,7 @@ class AssetController extends ElementControllerBase implements EventedController
         $responseJson = $this->encodeJson([
             'success' => true,
             'jobs' => $jobs,
-            'jobId' => $jobId
+            'jobId' => $jobId,
         ]);
 
         return new Response($responseJson);
@@ -2177,7 +2209,7 @@ class AssetController extends ElementControllerBase implements EventedController
                                 'filename' => $filename,
                                 'sourcePath' => $tmpFile,
                                 'userOwner' => $this->getAdminUser()->getId(),
-                                'userModification' => $this->getAdminUser()->getId()
+                                'userModification' => $this->getAdminUser()->getId(),
                             ]);
 
                             @unlink($tmpFile);
@@ -2195,7 +2227,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -2233,8 +2265,8 @@ class AssetController extends ElementControllerBase implements EventedController
                         'params' => [
                             'parentId' => $request->get('parentId'),
                             'serverPath' => $relativeImportDirectory,
-                            'files' => implode('::', $jobFiles)
-                        ]
+                            'files' => implode('::', $jobFiles),
+                        ],
                     ]];
                     $jobFiles = [];
                 }
@@ -2243,7 +2275,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
         return $this->adminJson([
             'success' => $success,
-            'jobs' => $jobs
+            'jobs' => $jobs,
         ]);
     }
 
@@ -2280,7 +2312,7 @@ class AssetController extends ElementControllerBase implements EventedController
                         'filename' => $filename,
                         'sourcePath' => $absolutePath,
                         'userOwner' => $this->getAdminUser()->getId(),
-                        'userModification' => $this->getAdminUser()->getId()
+                        'userModification' => $this->getAdminUser()->getId(),
                     ]);
                 } else {
                     Logger::debug('prevented creating asset because of missing permissions ');
@@ -2289,7 +2321,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -2337,7 +2369,7 @@ class AssetController extends ElementControllerBase implements EventedController
                 'filename' => $filename,
                 'data' => $data,
                 'userOwner' => $this->getAdminUser()->getId(),
-                'userModification' => $this->getAdminUser()->getId()
+                'userModification' => $this->getAdminUser()->getId(),
             ]);
             $success = true;
         } else {
@@ -2378,15 +2410,18 @@ class AssetController extends ElementControllerBase implements EventedController
      * @Route("/grid-proxy", name="pimcore_admin_asset_gridproxy", methods={"GET", "POST", "PUT"})
      *
      * @param Request $request
+     * @param EventDispatcherInterface $eventDispatcher
+     * @param GridHelperService $gridHelperService
+     * @param CsrfProtectionHandler $csrfProtection
      *
      * @return JsonResponse
      */
-    public function gridProxyAction(Request $request, EventDispatcherInterface $eventDispatcher, GridHelperService $gridHelperService)
+    public function gridProxyAction(Request $request, EventDispatcherInterface $eventDispatcher, GridHelperService $gridHelperService, CsrfProtectionHandler $csrfProtection)
     {
         $allParams = array_merge($request->request->all(), $request->query->all());
 
         $filterPrepareEvent = new GenericEvent($this, [
-            'requestParams' => $allParams
+            'requestParams' => $allParams,
         ]);
         $language = $request->get('language') != 'default' ? $request->get('language') : null;
 
@@ -2394,11 +2429,29 @@ class AssetController extends ElementControllerBase implements EventedController
 
         $allParams = $filterPrepareEvent->getArgument('requestParams');
 
+        $loader = \Pimcore::getContainer()->get('pimcore.implementation_loader.asset.metadata.data');
+
         if (isset($allParams['data']) && $allParams['data']) {
-            $this->checkCsrfToken($request);
+            $csrfProtection->checkCsrfToken($request);
             if ($allParams['xaction'] == 'update') {
                 try {
                     $data = $this->decodeJson($allParams['data']);
+
+                    $updateEvent = new GenericEvent($this, [
+                        'data' => $data,
+                        'processed' => false,
+                    ]);
+
+                    $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_UPDATE, $updateEvent);
+
+                    $processed = $updateEvent->getArgument('processed');
+
+                    if ($processed) {
+                        // update already processed by event handler
+                        return $this->adminJson(['success' => true]);
+                    }
+
+                    $data = $updateEvent->getArgument('data');
 
                     // save
                     $asset = Asset::getById($data['id']);
@@ -2411,7 +2464,7 @@ class AssetController extends ElementControllerBase implements EventedController
                         throw $this->createAccessDeniedException("Permission denied. You don't have the rights to save this asset.");
                     }
 
-                    $metadata = $asset->getMetadata();
+                    $metadata = $asset->getMetadata(null, null, false, true);
                     $dirty = false;
 
                     unset($data['id']);
@@ -2424,8 +2477,16 @@ class AssetController extends ElementControllerBase implements EventedController
 
                         foreach ($metadata as $idx => &$em) {
                             if ($em['name'] == $key && $em['language'] == $language) {
+                                try {
+                                    $dataImpl = $loader->build($em['type']);
+                                    $value = $dataImpl->getDataFromListfolderGrid($value, $em);
+                                } catch (UnsupportedException $le) {
+                                    Logger::error('could not resolve metadata implementation for ' . $em['type']);
+                                }
+
                                 $em['data'] = $value;
                                 $dirty = true;
+
                                 break;
                             }
                         }
@@ -2433,23 +2494,42 @@ class AssetController extends ElementControllerBase implements EventedController
                         if (!$dirty) {
                             $defaulMetadata = ['title', 'alt', 'copyright'];
                             if (in_array($key, $defaulMetadata)) {
-                                $metadata[] = [
+                                $newEm = [
                                     'name' => $key,
                                     'language' => $language,
                                     'type' => 'input',
-                                    'data' => $value
+                                    'data' => $value,
                                 ];
+
+                                try {
+                                    $dataImpl = $loader->build($newEm['type']);
+                                    $newEm['data'] = $dataImpl->getDataFromListfolderGrid($value, $newEm);
+                                } catch (UnsupportedException $le) {
+                                    Logger::error('could not resolve metadata implementation for ' . $newEm['type']);
+                                }
+
+                                $metadata[] = $newEm;
+
                                 $dirty = true;
                             } else {
                                 $predefined = Model\Metadata\Predefined::getByName($key);
                                 if ($predefined && (empty($predefined->getTargetSubtype())
                                         || $predefined->getTargetSubtype() == $asset->getType())) {
-                                    $metadata[] = [
+                                    $newEm = [
                                         'name' => $key,
                                         'language' => $language,
                                         'type' => $predefined->getType(),
-                                        'data' => $value
+                                        'data' => $value,
                                     ];
+
+                                    try {
+                                        $dataImpl = $loader->build($newEm['type']);
+                                        $newEm['data'] = $dataImpl->getDataFromListfolderGrid($value, $newEm);
+                                    } catch (UnsupportedException $le) {
+                                        Logger::error('could not resolve metadata implementation for ' . $newEm['type']);
+                                    }
+
+                                    $metadata[] = $newEm;
                                     $dirty = true;
                                 }
                             }
@@ -2457,8 +2537,8 @@ class AssetController extends ElementControllerBase implements EventedController
                     }
 
                     if ($dirty) {
-                        $metadata = Asset\Service::minimizeMetadata($metadata);
-                        $asset->setMetadata($metadata);
+                        // $metadata = Asset\Service::minimizeMetadata($metadata, "grid");
+                        $asset->setMetadataRaw($metadata);
                         $asset->save();
 
                         return $this->adminJson(['success' => true]);
@@ -2474,7 +2554,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
             $beforeListLoadEvent = new GenericEvent($this, [
                 'list' => $list,
-                'context' => $allParams
+                'context' => $allParams,
             ]);
             $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
             /** @var Asset\Listing $list */
@@ -2487,7 +2567,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
                 // Like for treeGetChildsByIdAction, so we respect isAllowed method which can be extended (object DI) for custom permissions, so relying only users_workspaces_asset is insufficient and could lead security breach
                 if ($asset->isAllowed('list')) {
-                    $a = Asset\Service::gridAssetData($asset, $allParams['fields'], $allParams['language']);
+                    $a = Asset\Service::gridAssetData($asset, $allParams['fields'], $allParams['language'] ?? '');
                     $assets[] = $a;
                 }
             }
@@ -2496,7 +2576,7 @@ class AssetController extends ElementControllerBase implements EventedController
 
             $afterListLoadEvent = new GenericEvent($this, [
                 'list' => $result,
-                'context' => $allParams
+                'context' => $allParams,
             ]);
             $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_AFTER_LIST_LOAD, $afterListLoadEvent);
             $result = $afterListLoadEvent->getArgument('list');
@@ -2596,7 +2676,7 @@ class AssetController extends ElementControllerBase implements EventedController
         }
 
         $this->checkActionPermission($event, 'assets', [
-            'getImageThumbnailAction', 'getVideoThumbnailAction', 'getDocumentThumbnailAction'
+            'getImageThumbnailAction', 'getVideoThumbnailAction', 'getDocumentThumbnailAction',
         ]);
 
         $this->_assetService = new Asset\Service($this->getAdminUser());

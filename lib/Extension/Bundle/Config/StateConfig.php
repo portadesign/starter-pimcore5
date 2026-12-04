@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Extension\Bundle\Config;
@@ -35,7 +35,7 @@ final class StateConfig
     private static $optionDefaults = [
         'enabled' => false,
         'priority' => 10,
-        'environments' => []
+        'environments' => [],
     ];
 
     /**
@@ -192,6 +192,7 @@ final class StateConfig
 
             if ($options[$option] !== static::$optionDefaults[$option]) {
                 $isDefault = false;
+
                 break;
             }
         }

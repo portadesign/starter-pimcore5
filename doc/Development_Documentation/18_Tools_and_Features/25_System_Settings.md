@@ -10,7 +10,7 @@ Contains general settings about timezone, view suffix, additional path variables
 
  
 ## Localization & Internationalization (i18n/l10n) 
-This settings are used in documents to specify the content language (in properties tab), for objects in localized-fields, 
+These settings are used in documents to specify the content language (in properties tab), for objects in localized-fields, 
 for shared translations, ... simply everywhere the editor can choose or use a language for the content.
 Fallback languages are currently used in object's localized fields and shared translations.
 
@@ -123,3 +123,28 @@ Settings for outbound HTTP connectivity of Pimcore - needed e.g. for Pimcore Upd
 Possibility for configuring different newsletter delivery settings from the default e-mail settings.
  
  
+## Access system config in PHP Controller
+Using `\Pimcore\Config::getSystemConfig()` is deprecated. You can choose one of the following options to access the system configuration:
+
+```php 
+<?php
+
+namespace AppBundle\Controller;
+
+use Pimcore\Controller\FrontendController;
+use Symfony\Component\HttpFoundation\Request;
+use Pimcore\Config;
+
+class DefaultController extends FrontendController
+{
+    public function defaultAction(Request $request, Config $config)
+    {
+        // option 1 - use type-hinting to inject the config service
+        $bar = $config['general']['valid_languages'];
+        
+        // option 2 - use the container parameter 
+        $foo = $this->getParameter('pimcore.config')['general']['valid_languages'];    
+    }
+
+}
+```

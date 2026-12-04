@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -121,7 +122,7 @@ abstract class Kernel extends SymfonyKernel
     {
         $filenames = [
             'extensions.php',
-            sprintf('extensions_%s.php', $this->getEnvironment())
+            sprintf('extensions_%s.php', $this->getEnvironment()),
         ];
 
         $directories = [
@@ -275,14 +276,14 @@ abstract class Kernel extends SymfonyKernel
         // pimcore bundles
         $collection->addBundles([
             new PimcoreCoreBundle(),
-            new PimcoreAdminBundle()
+            new PimcoreAdminBundle(),
         ], 60);
 
         // load development bundles only in matching environments
         if (in_array($this->getEnvironment(), $this->getEnvironmentsForDevBundles(), true)) {
             $collection->addBundles([
                 new DebugBundle(),
-                new WebProfilerBundle()
+                new WebProfilerBundle(),
             ], 80);
 
             // PimcoreGeneratorBundle depends on SensioGeneratorBundle

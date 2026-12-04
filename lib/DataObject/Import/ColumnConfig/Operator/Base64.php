@@ -1,24 +1,25 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\Import\ColumnConfig\Operator;
 
 use Pimcore\DataObject\Import\ColumnConfig\AbstractConfigElement;
 
+/**
+ * @deprecated since v6.9 and will be removed in Pimcore 10.
+ */
 class Base64 extends AbstractOperator
 {
     /**
@@ -51,8 +52,8 @@ class Base64 extends AbstractOperator
         if (!$childs) {
             return;
         } else {
-            /** @var AbstractConfigElement $child */
             for ($i = 0; $i < count($childs); $i++) {
+                /** @var AbstractConfigElement $child */
                 $child = $childs[$i];
                 $child->process($element, $target, $rowData, $colIndex, $context);
             }

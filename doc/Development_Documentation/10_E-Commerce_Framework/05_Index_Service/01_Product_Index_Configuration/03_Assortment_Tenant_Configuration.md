@@ -29,16 +29,25 @@ and may be extended:
    the product index.
   - `Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\ConfigOptimizedMysql`: Provides an optimized mysql implementation 
   of the product index.
-  - `Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\ElasticSearch`: Provides a default [elastic search](https://www.elastic.co/) 
+  - `Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\ElasticSearch`: Provides a default [elasticsearch](https://www.elastic.co/) 
   implementation of the product index.
   - `Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\DefaultFactFinder`: Provides a default [fact finder](http://www.fact-finder.de/) 
-  implementation of the product index.
+  implementation of the product index. (Deprecated since version 6.7.0 and will be removed in Pimcore 10.)
   - `Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\DefaultFindologic`: Provides a default [findologic](https://www.findologic.com/) 
   implementation of the product index.
 
-- **Configuring Assortment Tenants within configuration:** 
+- **Configuring Assortment Tenants within configuration:**
 Each tenant has to be configured within the `index_service` configuration by defining the tenant config class and index 
 attributes. Depending on the *Product Index* implementation, additional configuration may be necessary. 
+
+- **Declare the service:**
+You need to declare the service as well so the class can be used. On your service configuration or for instance at the top of the ecommerce configuration file:
+```
+services:
+    MyBundle\Service\MySubtenantConfig:
+        calls:
+            - [setAttributeFactory, ['@Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\AttributeFactory']]
+```
 
 
 ### Setting current Assortment Tenant for Frontend
@@ -156,7 +165,7 @@ In order to populate the additional mapping data, also following methods have to
 For an complete example have a look at the [sample implementation](https://github.com/pimcore/pimcore/blob/master/bundles/EcommerceFrameworkBundle/IndexService/Config/DefaultMysqlSubTenantConfig.php).
 
 
-### Implementing an Assortment Subtenant for Elastic Search
+### Implementing an Assortment Subtenant for Elasticsearch
 
 In order to populate the additional mapping data, the following method has to be implemented: 
 
@@ -177,4 +186,4 @@ For an complete example have a look at the [sample implementation](https://githu
 
 ---
 
-> Note: This is currently only implemented for MySQL and Elastic Search based product index implementations. 
+> Note: This is currently only implemented for MySQL and elasticsearch based product index implementations. 

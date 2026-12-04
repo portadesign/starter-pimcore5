@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Tests\Helper\DataType;
 
 use Codeception\Module;
@@ -19,7 +32,9 @@ use Pimcore\Tool\Authentication;
 class TestDataHelper extends Module
 {
     const IMAGE = 'sampleimage.jpg';
+
     const DOCUMENT = 'sampledocument.txt';
+
     const HOTSPOT_IMAGE = 'hotspot.jpg';
 
     /**
@@ -73,6 +88,7 @@ class TestDataHelper extends Module
 
         $expected = $language . 'content' . $seed;
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -99,6 +115,7 @@ class TestDataHelper extends Module
         $value = $value[0];
         $value = $value->getSlug();
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -124,6 +141,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = '123' + $seed;
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -149,6 +167,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = 'sometext<br>' . $seed;
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -178,6 +197,7 @@ class TestDataHelper extends Module
 
         $this->assertNotNull($value);
         $this->assertInstanceOf(AbstractObject::class, $value);
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertObjectsEqual($expected, $value);
     }
 
@@ -208,6 +228,7 @@ class TestDataHelper extends Module
         $expectedArray = array_slice($objects, 0, 4);
 
         $this->assertCount(count($expectedArray), $value);
+        $this->assertIsEqual($object, $field, $expectedArray, $value);
 
         for ($i = 0; $i < count($expectedArray); $i++) {
             $this->assertNotNull($value[$i]);
@@ -238,6 +259,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = 7 + ($seed % 3);
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -276,6 +298,7 @@ class TestDataHelper extends Module
             $this->assertInstanceOf(Asset::class, $item);
         }
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertAssetsEqual($expected, $value);
     }
 
@@ -291,7 +314,7 @@ class TestDataHelper extends Module
             'width' => 10,
             'height' => 20,
             'top' => 30,
-            'left' => 40
+            'left' => 40,
         ];
         $result[] = $hotspot1;
 
@@ -300,7 +323,7 @@ class TestDataHelper extends Module
             'width' => 10,
             'height' => 50,
             'top' => 20,
-            'left' => 40
+            'left' => 40,
         ];
 
         $result[] = $hotspot2;
@@ -349,6 +372,7 @@ class TestDataHelper extends Module
         $hotspots = $this->createHotspots();
         $expected = new DataObject\Data\Hotspotimage($asset, $hotspots);
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertAssetsEqual($expected->getImage(), $value->getImage());
         $this->assertEquals($expected->getHotspots(), $value->getHotspots());
     }
@@ -375,6 +399,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = 'de';
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -400,6 +425,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = 'AU';
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -411,7 +437,8 @@ class TestDataHelper extends Module
     public function fillDate(Concrete $object, $field, $seed = 1)
     {
         $setter = 'set' . ucfirst($field);
-        $date = new \DateTime();
+
+        $date = new \Carbon\Carbon();
         $date->setDate(2000, 12, 24);
 
         $object->$setter($date);
@@ -432,6 +459,12 @@ class TestDataHelper extends Module
         $expected = new \DateTime();
         $expected->setDate(2000, 12, 24);
 
+        //set time for datetime isEqual comparison
+        if ($field == 'datetime') {
+            $expected->setTime($value->format('H'), $value->format('i'), $value->format('s'));
+        }
+
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals(
             $expected->format('Y-m-d'),
             $value->format('Y-m-d')
@@ -460,6 +493,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = 1 + ($seed % 2);
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -485,6 +519,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = ['1', '2'];
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -506,7 +541,7 @@ class TestDataHelper extends Module
                 'parentId' => 0,
                 'username' => $username,
                 'password' => Authentication::getPasswordHash($username, $username),
-                'active' => true
+                'active' => true,
             ]);
 
             $user->setAdmin(true);
@@ -528,6 +563,7 @@ class TestDataHelper extends Module
         $user = User::getByName('unittestdatauser' . $seed);
         $expected = $user->getId();
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -548,6 +584,32 @@ class TestDataHelper extends Module
      * @param int      $seed
      */
     public function assertCheckbox(Concrete $object, $field, $seed = 1)
+    {
+        $getter = 'get' . ucfirst($field);
+        $value = $object->$getter();
+        $expected = ($seed % 2) == true;
+
+        $this->assertIsEqual($object, $field, $expected, $value);
+        $this->assertEquals($expected, $value);
+    }
+
+    /**
+     * @param Concrete $object
+     * @param string   $field
+     * @param int      $seed
+     */
+    public function fillBooleanSelect(Concrete $object, $field, $seed = 1)
+    {
+        $setter = 'set' . ucfirst($field);
+        $object->$setter(($seed % 2) == true);
+    }
+
+    /**
+     * @param Concrete $object
+     * @param string   $field
+     * @param int      $seed
+     */
+    public function assertBooleanSelect(Concrete $object, $field, $seed = 1)
     {
         $getter = 'get' . ucfirst($field);
         $value = $object->$getter();
@@ -578,6 +640,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
         $expected = '06:4' . $seed % 10;
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertEquals($expected, $value);
     }
 
@@ -683,7 +746,7 @@ class TestDataHelper extends Module
     {
         $longitude = 2.2008440814678;
         $latitude = 102.25112915039;
-        $point = new DataObject\Data\Geopoint($longitude, $latitude);
+        $point = new DataObject\Data\GeoCoordinates($latitude, $longitude);
 
         return $point;
     }
@@ -712,7 +775,7 @@ class TestDataHelper extends Module
         $value = $object->$getter();
 
         $this->assertNotNull($value);
-        $this->assertInstanceOf(DataObject\Data\Geopoint::class, $value);
+        $this->assertInstanceOf(DataObject\Data\GeoCoordinates::class, $value);
 
         $expected = $this->getGeopointFixture();
 
@@ -726,8 +789,8 @@ class TestDataHelper extends Module
     protected function getGeoboundsFixture()
     {
         return new DataObject\Data\Geobounds(
-            new DataObject\Data\Geopoint(150.96588134765625, -33.704920213014425),
-            new DataObject\Data\Geopoint(150.60333251953125, -33.893217379440884)
+            new DataObject\Data\GeoCoordinates(-33.704920213014425, 130.96588134765625),
+            new DataObject\Data\GeoCoordinates(-17.893217379440884, 150.60333251953125)
         );
     }
 
@@ -781,9 +844,9 @@ class TestDataHelper extends Module
     protected function getGeopolygonFixture()
     {
         return [
-            new DataObject\Data\Geopoint(150.54428100585938, -33.464671118242684),
-            new DataObject\Data\Geopoint(150.73654174804688, -33.913733814316245),
-            new DataObject\Data\Geopoint(151.2542724609375, -33.9946115848146)
+            new DataObject\Data\GeoCoordinates(-33.464671118242684, 150.54428100585938),
+            new DataObject\Data\GeoCoordinates(-33.913733814316245, 150.73654174804688),
+            new DataObject\Data\GeoCoordinates(-33.9946115848146, 151.2542724609375),
         ];
     }
 
@@ -821,7 +884,7 @@ class TestDataHelper extends Module
             $expectedPoint = $expected[$i];
 
             $this->assertNotNull($point);
-            $this->assertInstanceOf(DataObject\Data\Geopoint::class, $point);
+            $this->assertInstanceOf(DataObject\Data\GeoCoordinates::class, $point);
             $this->assertEquals($expectedPoint->__toString(), $point->__toString(), 'String representations are equal');
             $this->assertEquals($expectedPoint, $point, 'Objects are equal');
         }
@@ -1051,6 +1114,8 @@ class TestDataHelper extends Module
             $value = $object->$getter();
         }
 
+        $this->assertIsEqual($object, $field, $expectedArray, $value);
+
         $this->assertEquals(
             $this->getElementPaths($expectedArray),
             $this->getElementPaths($value)
@@ -1116,6 +1181,7 @@ class TestDataHelper extends Module
 
         $expected = $this->getObjectsWithMetadataFixture($field, $seed);
 
+        $this->assertIsEqual($object, $field, $expected, $value);
         $this->assertObjectMetadataEqual($expected, $value);
 
         // comparison object is only set on REST tests
@@ -1203,7 +1269,7 @@ class TestDataHelper extends Module
 
         Cache::clearAll();
         Runtime::clear();
-        $object = AbstractObject::getById($object->getId());
+        $object = DataObject::getById($object->getId());
         $value = $object->$getter();
         $value = $value->getItems();
 
@@ -1212,6 +1278,10 @@ class TestDataHelper extends Module
 
         $fieldLazyRelation = $value->getBrickLazyRelation();
         $this->assertEquals(15, count($fieldLazyRelation), 'expected 15 items');
+
+        //isEqual() should return false as there is no implementation
+        $fd = $object->getClass()->getFieldDefinition($field);
+        $this->assertFalse($fd->isEqual($expectedInputValue, $inputValue));
     }
 
     /**
@@ -1274,7 +1344,7 @@ class TestDataHelper extends Module
 
         Cache::clearAll();
         Runtime::clear();
-        $object = AbstractObject::getById($object->getId());
+        $object = DataObject::getById($object->getId());
         $value = $object->$getter();
         $value = $value->getItems();
 
@@ -1285,6 +1355,10 @@ class TestDataHelper extends Module
 
         $fieldLazyRelation = $value->getFieldLazyRelation();
         $this->assertEquals(15, count($fieldLazyRelation), 'expected 15 items');
+
+        //isEqual() should return false as there is no implementation
+        $fd = $object->getClass()->getFieldDefinition($field);
+        $this->assertFalse($fd->isEqual($value, $value));
     }
 
     public function assertElementsEqual(ElementInterface $e1, ElementInterface $e2)
@@ -1385,5 +1459,20 @@ class TestDataHelper extends Module
         $objects = $list->load();
 
         return $objects;
+    }
+
+    /**
+     * @param Concrete $object
+     * @param string $field
+     * @param mixed $expected
+     * @param mixed $value
+     *
+     */
+    private function assertIsEqual($object, $field, $expected, $value)
+    {
+        $fd = $object->getClass()->getFieldDefinition($field);
+        if ($fd instanceof DataObject\ClassDefinition\Data\EqualComparisonInterface) {
+            $this->assertTrue($fd->isEqual($expected, $value), sprintf('Expected isEqual() returns true for data type: %s', ucfirst($field)));
+        }
     }
 }

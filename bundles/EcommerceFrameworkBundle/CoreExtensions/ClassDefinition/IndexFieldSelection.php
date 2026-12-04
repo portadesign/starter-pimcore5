@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\CoreExtensions\ClassDefinition;
@@ -41,7 +42,7 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
     public $queryColumnType = [
         'tenant' => 'varchar(100)',
         'field' => 'varchar(200)',
-        'preSelect' => 'text'
+        'preSelect' => 'text',
     ];
 
     /**
@@ -52,7 +53,7 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
     public $columnType = [
         'tenant' => 'varchar(100)',
         'field' => 'varchar(200)',
-        'preSelect' => 'text'
+        'preSelect' => 'text',
     ];
 
     /**
@@ -63,9 +64,13 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
     public $phpdocType = '\\Pimcore\\Bundle\\EcommerceFrameworkBundle\\CoreExtensions\\ObjectData\\IndexFieldSelection';
 
     public $width;
+
     public $considerTenants = false;
+
     public $multiPreSelect = false;
+
     public $filterGroups = '';
+
     public $predefinedPreSelectOptions = [];
 
     public function __construct()
@@ -139,14 +144,14 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
             return [
                 $this->getName() . '__tenant' => $data->getTenant(),
                 $this->getName() . '__field' => $data->getField(),
-                $this->getName() . '__preSelect' => $data->getPreSelect()
+                $this->getName() . '__preSelect' => $data->getPreSelect(),
             ];
         }
 
         return [
             $this->getName() . '__tenant' => null,
             $this->getName() . '__field' => null,
-            $this->getName() . '__preSelect' => null
+            $this->getName() . '__preSelect' => null,
         ];
     }
 
@@ -197,7 +202,7 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
             return [
                 'tenant' => $data->getTenant(),
                 'field' => $data->getField(),
-                'preSelect' => $data->getPreSelect()
+                'preSelect' => $data->getPreSelect(),
             ];
         }
 
@@ -289,6 +294,8 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
     /**
      * fills object field data values from CSV Import String
      *
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|\Pimcore\Model\DataObject\AbstractObject $object
      * @param array $params
@@ -333,7 +340,7 @@ class IndexFieldSelection extends Data implements ResourcePersistenceAwareInterf
             return [
                 'tenant' => $object->$getter()->getTenant(),
                 'field' => $object->$getter()->getField(),
-                'preSelect' => $preSelect
+                'preSelect' => $preSelect,
             ];
         } else {
             return null;

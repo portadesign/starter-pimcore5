@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\WebDAV;
@@ -97,6 +95,7 @@ class Folder extends DAV\Collection
                 return new Asset\WebDAV\File($asset);
             }
         }
+
         throw new DAV\Exception\NotFound('File not found: ' . $name);
     }
 
@@ -110,7 +109,7 @@ class Folder extends DAV\Collection
 
     /**
      * @param string $name
-     * @param string|null $data
+     * @param string|resource|null $data
      *
      * @throws DAV\Exception\Forbidden
      *
@@ -119,6 +118,9 @@ class Folder extends DAV\Collection
     public function createFile($name, $data = null)
     {
         $tmpFile = PIMCORE_SYSTEM_TEMP_DIRECTORY . '/asset-dav-tmp-file-' . uniqid();
+        if (is_resource($data)) {
+            @rewind($data);
+        }
         file_put_contents($tmpFile, $data);
 
         $user = AdminTool::getCurrentUser();
@@ -128,7 +130,7 @@ class Folder extends DAV\Collection
                 'filename' => Element\Service::getValidKey($name, 'asset'),
                 'sourcePath' => $tmpFile,
                 'userModification' => $user->getId(),
-                'userOwner' => $user->getId()
+                'userOwner' => $user->getId(),
             ]);
 
             unlink($tmpFile);
@@ -136,7 +138,9 @@ class Folder extends DAV\Collection
             return null;
         }
 
-        throw new DAV\Exception\Forbidden();
+        unlink($tmpFile);
+
+        throw new DAV\Exception\Forbidden('Missing "create" permission');
     }
 
     /**
@@ -153,10 +157,10 @@ class Folder extends DAV\Collection
                 'filename' => Element\Service::getValidKey($name, 'asset'),
                 'type' => 'folder',
                 'userModification' => $user->getId(),
-                'userOwner' => $user->getId()
+                'userOwner' => $user->getId(),
             ]);
         } else {
-            throw new DAV\Exception\Forbidden();
+            throw new DAV\Exception\Forbidden('Missing "create" permission');
         }
     }
 
@@ -169,7 +173,7 @@ class Folder extends DAV\Collection
         if ($this->asset->isAllowed('delete')) {
             $this->asset->delete();
         } else {
-            throw new DAV\Exception\Forbidden();
+            throw new DAV\Exception\Forbidden('Missing "delete" permission');
         }
     }
 
@@ -187,7 +191,7 @@ class Folder extends DAV\Collection
             $this->asset->setFilename(Element\Service::getValidKey($name, 'asset'));
             $this->asset->save();
         } else {
-            throw new DAV\Exception\Forbidden();
+            throw new DAV\Exception\Forbidden('Missing "rename" permission');
         }
 
         return $this;

@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Staticroute
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model;
@@ -48,6 +46,8 @@ class Staticroute extends AbstractModel
     public $reverse;
 
     /**
+     * @deprecated
+     *
      * @var string
      */
     public $module;
@@ -58,6 +58,8 @@ class Staticroute extends AbstractModel
     public $controller;
 
     /**
+     * @deprecated
+     *
      * @var string
      */
     public $action;
@@ -250,6 +252,8 @@ class Staticroute extends AbstractModel
     }
 
     /**
+     * @deprecated
+     *
      * @return string
      */
     public function getModule()
@@ -266,6 +270,8 @@ class Staticroute extends AbstractModel
     }
 
     /**
+     * @deprecated
+     *
      * @return string
      */
     public function getAction()
@@ -314,6 +320,8 @@ class Staticroute extends AbstractModel
     }
 
     /**
+     * @deprecated
+     *
      * @param string $module
      *
      * @return $this
@@ -338,6 +346,8 @@ class Staticroute extends AbstractModel
     }
 
     /**
+     * @deprecated
+     *
      * @param string $action
      *
      * @return $this
@@ -599,7 +609,7 @@ class Staticroute extends AbstractModel
             'frontendPath' => $url,
             'params' => $urlParams,
             'reset' => $reset,
-            'encode' => $encode
+            'encode' => $encode,
         ]);
         \Pimcore::getEventDispatcher()->dispatch(FrontendEvents::STATICROUTE_PATH, $event);
         $url = $event->getArgument('frontendPath');
@@ -630,6 +640,7 @@ class Staticroute extends AbstractModel
                 foreach ($siteIds as $siteId) {
                     if ($siteId == Site::getCurrentSite()->getId()) {
                         $siteMatched = true;
+
                         break;
                     }
                 }
@@ -664,6 +675,7 @@ class Staticroute extends AbstractModel
             $module = trim($this->getModule());
 
             // check for dynamic controller / action / module
+            // @TODO: remove in Pimcore 10 - not supported anymore
             $dynamicRouteReplace = function ($item, $params) {
                 if (strpos($item, '%') !== false) {
                     uksort($params, function ($a, $b) {

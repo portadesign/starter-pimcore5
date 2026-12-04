@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Tracking\Tracker;
@@ -35,6 +35,9 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\Tracking\TrackingItemBuilderInterfac
 use Symfony\Bundle\FrameworkBundle\Templating\EngineInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated
+ */
 class Piwik extends Tracker implements
     ProductViewInterface,
     CategoryPageViewInterface,
@@ -139,8 +142,8 @@ class Piwik extends Tracker implements
                 'setEcommerceView',
                 false,
                 false,
-                $category
-            ]
+                $category,
+            ],
         ]);
 
         $this->trackCode($result);
@@ -176,7 +179,7 @@ class Piwik extends Tracker implements
         $calls = $this->buildItemCalls($items);
         $calls[] = [
             'trackEcommerceCartUpdate',
-            $cart->getPriceCalculator()->getGrandTotal()->getAmount()->asNumeric()
+            $cart->getPriceCalculator()->getGrandTotal()->getAmount()->asNumeric(),
         ];
 
         $result = $this->renderCalls($calls);
@@ -220,7 +223,7 @@ class Piwik extends Tracker implements
                 $eventAction,
                 $eventLabel,
                 $eventValue,
-            ]
+            ],
         ]);
 
         $this->trackCode($result);
@@ -240,7 +243,7 @@ class Piwik extends Tracker implements
     private function renderCalls(array $calls): string
     {
         return $this->renderTemplate('calls', [
-            'calls' => $calls
+            'calls' => $calls,
         ]);
     }
 
@@ -259,7 +262,7 @@ class Piwik extends Tracker implements
                 $item->getName(),
                 $item->getCategories(),
                 $item->getPrice(),
-                $item->getQuantity()
+                $item->getQuantity(),
             ];
         }
 

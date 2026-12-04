@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Reports;
@@ -28,6 +28,7 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
+ * @deprecated
  * @Route("/piwik")
  */
 class PiwikController extends ReportsControllerBase
@@ -82,13 +83,13 @@ class PiwikController extends ReportsControllerBase
         $config = $configProvider->getConfig();
 
         $data = [
-            'configured' => false
+            'configured' => false,
         ];
 
         if ($config->isIframeIntegrationConfigured()) {
             $data = [
                 'configured' => true,
-                'url' => $config->generateIframeUrl()
+                'url' => $config->generateIframeUrl(),
             ];
         }
 
@@ -122,7 +123,7 @@ class PiwikController extends ReportsControllerBase
 
             $sites[] = [
                 'id' => $siteConfig->getConfigKey(),
-                'title' => $siteConfig->getTitle($translator)
+                'title' => $siteConfig->getTitle($translator),
             ];
         }
 
@@ -172,7 +173,7 @@ class PiwikController extends ReportsControllerBase
         } catch (\InvalidArgumentException $e) {
             return $this->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], JsonResponse::HTTP_NOT_FOUND);
         }
 
@@ -199,7 +200,7 @@ class PiwikController extends ReportsControllerBase
         $siteId = $sitesManager->addSite($siteConfig);
 
         return $this->json([
-            'site_id' => $siteId
+            'site_id' => $siteId,
         ]);
     }
 
@@ -223,7 +224,7 @@ class PiwikController extends ReportsControllerBase
         $siteId = $sitesManager->updateSite($siteConfig);
 
         return $this->json([
-            'site_id' => $siteId
+            'site_id' => $siteId,
         ]);
     }
 }

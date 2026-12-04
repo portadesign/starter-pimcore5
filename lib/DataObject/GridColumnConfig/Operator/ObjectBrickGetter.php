@@ -1,24 +1,27 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\GridColumnConfig\Operator;
 
 use Pimcore\Model\DataObject\Objectbrick;
 
+/**
+ * Class ObjectBrickGetter
+ *
+ * @deprecated ObjectBrickGetter operator is deprecated since version 6.7 and will be removed in Pimcore 10
+ */
 class ObjectBrickGetter extends AbstractOperator
 {
     /** @var string */
@@ -33,6 +36,11 @@ class ObjectBrickGetter extends AbstractOperator
     public function __construct(\stdClass $config, $context = null)
     {
         parent::__construct($config, $context);
+
+        @trigger_error(
+            'ObjectBrickGetter operator is deprecated since version 6.7 and will be removed in Pimcore 10',
+            E_USER_DEPRECATED
+        );
 
         $this->attr = $config->attr ?? '';
         $this->brickType = $config->brickType ?? '';

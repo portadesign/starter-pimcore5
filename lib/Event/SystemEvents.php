@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Event;
@@ -105,4 +106,18 @@ final class SystemEvents
      * @var string
      */
     const SERVICE_PRE_GET_VALID_KEY = 'pimcore.system.service.preGetValidKey';
+
+    /**
+     * This event is fired before element service returns deep copy instance
+     *
+     * Arguments:
+     *  - copier | deep copy instance
+     *  - element | source element for deep copy
+     *  - context | context info array i.e. 'source' => calling method, 'conversion' => 'marshal'/'unmarshal', 'defaultFilter' => true/false
+     *
+     * @Event("\Symfony\Component\EventDispatcher\GenericEvent")
+     *
+     * @var string
+     */
+    const SERVICE_PRE_GET_DEEP_COPY = 'pimcore.system.service.preGetDeepCopy';
 }

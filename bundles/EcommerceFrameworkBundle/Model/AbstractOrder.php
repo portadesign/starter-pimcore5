@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Model;
@@ -23,11 +24,17 @@ use Pimcore\Logger;
 class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
 {
     const ORDER_STATE_COMMITTED = 'committed';
+
     const ORDER_STATE_CANCELLED = 'cancelled';
+
     const ORDER_STATE_PAYMENT_PENDING = 'paymentPending';
+
     const ORDER_STATE_PAYMENT_INIT = 'paymentInit';
+
     const ORDER_STATE_PAYMENT_AUTHORIZED = 'paymentAuthorized';
+
     const ORDER_STATE_ABORTED = 'aborted';
+
     const ORDER_PAYMENT_STATE_ABORTED_BUT_RESPONSE = 'abortedButResponseReceived';
 
     /**
@@ -77,7 +84,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function getSubTotalNetPrice()
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('getSubTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -86,7 +93,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function setSubTotalNetPrice($subTotalPrice)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setSubTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -117,7 +124,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function getTotalNetPrice()
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('getTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -126,7 +133,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function setTotalNetPrice($totalPrice)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -137,7 +144,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function getTaxInfo()
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('getTaxInfo not implemented for ' . get_class($this));
     }
 
@@ -146,7 +153,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function setTaxInfo($taxInfo)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setTaxInfo not implemented for ' . get_class($this));
     }
 
@@ -205,7 +212,7 @@ class AbstractOrder extends \Pimcore\Model\DataObject\Concrete
      */
     public function setGiftItems($giftItems)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setGiftItems not implemented for ' . get_class($this));
     }
 

@@ -1,28 +1,30 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
 
 use Pimcore\Bundle\AdminBundle\Controller\AdminController;
 use Pimcore\Bundle\AdminBundle\Controller\BruteforceProtectedControllerInterface;
-use Pimcore\Bundle\AdminBundle\EventListener\CsrfProtectionListener;
 use Pimcore\Bundle\AdminBundle\Security\BruteforceProtectionHandler;
+use Pimcore\Bundle\AdminBundle\Security\CsrfProtectionHandler;
 use Pimcore\Config;
 use Pimcore\Controller\Configuration\TemplatePhp;
 use Pimcore\Controller\EventedControllerInterface;
 use Pimcore\Event\Admin\Login\LostPasswordEvent;
 use Pimcore\Event\AdminEvents;
+use Pimcore\Http\ResponseHelper;
 use Pimcore\Logger;
 use Pimcore\Model\User;
 use Pimcore\Templating\Model\ViewModel;
@@ -41,6 +43,16 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 class LoginController extends AdminController implements BruteforceProtectedControllerInterface, EventedControllerInterface
 {
+    /**
+     * @var ResponseHelper
+     */
+    protected $reponseHelper;
+
+    public function __construct(ResponseHelper $responseHelper)
+    {
+        $this->reponseHelper = $responseHelper;
+    }
+
     public function onKernelController(FilterControllerEvent $event)
     {
         // use browser language for login page if possible
@@ -50,6 +62,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
         foreach ($event->getRequest()->getLanguages() as $userLocale) {
             if (in_array($userLocale, $availableLocales)) {
                 $locale = $userLocale;
+
                 break;
             }
         }
@@ -59,7 +72,9 @@ class LoginController extends AdminController implements BruteforceProtectedCont
 
     public function onKernelResponse(FilterResponseEvent $event)
     {
-        $event->getResponse()->headers->set('X-Frame-Options', 'deny', true);
+        $response = $event->getResponse();
+        $response->headers->set('X-Frame-Options', 'deny', true);
+        $this->reponseHelper->disableCache($response, true);
     }
 
     /**
@@ -68,13 +83,13 @@ class LoginController extends AdminController implements BruteforceProtectedCont
      *
      * @TemplatePhp()
      */
-    public function loginAction(Request $request, CsrfProtectionListener $csrfProtectionListener, Config $config)
+    public function loginAction(Request $request, CsrfProtectionHandler $csrfProtection, Config $config)
     {
         if ($request->get('_route') === 'pimcore_admin_login_fallback') {
             return $this->redirectToRoute('pimcore_admin_login', $request->query->all(), Response::HTTP_MOVED_PERMANENTLY);
         }
 
-        $csrfProtectionListener->regenerateCsrfToken();
+        $csrfProtection->regenerateCsrfToken();
 
         $user = $this->getAdminUser();
         if ($user instanceof UserInterface) {
@@ -82,6 +97,13 @@ class LoginController extends AdminController implements BruteforceProtectedCont
         }
 
         $view = $this->buildLoginPageViewModel($config);
+
+        $session_gc_maxlifetime = ini_get('session.gc_maxlifetime');
+        if (empty($session_gc_maxlifetime)) {
+            $session_gc_maxlifetime = 120;
+        }
+
+        $view->csrfTokenRefreshInterval = ((int)$session_gc_maxlifetime - 60) * 1000;
 
         if ($request->get('auth_failed')) {
             $view->error = 'error_auth_failed';
@@ -91,6 +113,18 @@ class LoginController extends AdminController implements BruteforceProtectedCont
         }
 
         return $view;
+    }
+
+    /**
+     * @Route("/login/csrf-token", name="pimcore_admin_login_csrf_token")
+     */
+    public function csrfTokenAction(Request $request, CsrfProtectionHandler $csrfProtection)
+    {
+        $csrfProtection->regenerateCsrfToken();
+
+        return $this->json([
+           'csrfToken' => $csrfProtection->getCsrfToken(),
+        ]);
     }
 
     /**
@@ -118,7 +152,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
      * @Route("/login/lostpassword", name="pimcore_admin_login_lostpassword")
      * @TemplatePhp()
      */
-    public function lostpasswordAction(Request $request, BruteforceProtectionHandler $bruteforceProtectionHandler, CsrfProtectionListener $csrfProtectionListener, Config $config)
+    public function lostpasswordAction(Request $request, BruteforceProtectionHandler $bruteforceProtectionHandler, CsrfProtectionHandler $csrfProtection, Config $config)
     {
         $view = $this->buildLoginPageViewModel($config);
         $error = null;
@@ -147,7 +181,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
 
                 $loginUrl = $this->generateUrl('pimcore_admin_login_check', [
                     'token' => $token,
-                    'reset' => 'true'
+                    'reset' => 'true',
                 ], UrlGeneratorInterface::ABSOLUTE_URL);
 
                 try {
@@ -177,7 +211,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
             }
         }
 
-        $csrfProtectionListener->regenerateCsrfToken();
+        $csrfProtection->regenerateCsrfToken();
 
         return $view;
     }
@@ -198,7 +232,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
             if (strpos($queryString, 'token')) {
                 $url = $this->generateUrl('pimcore_admin_login', [
                     'deeplink' => $deeplink,
-                    'perspective' => $perspective
+                    'perspective' => $perspective,
                 ]);
 
                 $url .= '&' . $queryString;
@@ -207,7 +241,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
             } elseif ($queryString) {
                 return new ViewModel([
                     'tab' => $deeplink,
-                    'perspective' => $perspective
+                    'perspective' => $perspective,
                 ]);
             }
         }
@@ -222,7 +256,7 @@ class LoginController extends AdminController implements BruteforceProtectedCont
 
         $view = new ViewModel([
             'config' => $config,
-            'pluginCssPaths' => $bundleManager->getCssPaths()
+            'pluginCssPaths' => $bundleManager->getCssPaths(),
         ]);
 
         return $view;

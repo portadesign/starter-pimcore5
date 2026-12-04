@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\Controller;
@@ -40,6 +41,7 @@ class PublicServicesController extends Controller
      */
     public function thumbnailAction(Request $request, SessionListener $sessionListener)
     {
+        $errorImage = PIMCORE_WEB_ROOT . '/bundles/pimcoreadmin/img/filetype-not-supported.svg';
         $assetId = $request->get('assetId');
         $thumbnailName = $request->get('thumbnailName');
         $filename = $request->get('filename');
@@ -127,7 +129,7 @@ class PublicServicesController extends Controller
                 if ($imageThumbnail && $thumbnailFile && file_exists($thumbnailFile)) {
                     $actualFileExtension = File::getFileExtension($thumbnailFile);
 
-                    if ($actualFileExtension !== $requestedFileExtension) {
+                    if ($actualFileExtension !== $requestedFileExtension && $thumbnailFile != $errorImage) {
                         // create a copy/symlink to the file with the original file extension
                         // this can be e.g. the case when the thumbnail is called as foo.png but the thumbnail config
                         // is set to auto-optimized format so the resulting thumbnail can be jpeg
@@ -146,7 +148,7 @@ class PublicServicesController extends Controller
                     $headers = [
                         'Cache-Control' => 'public, max-age=' . $lifetime,
                         'Expires' => date('D, d M Y H:i:s T', time() + $lifetime),
-                        'Content-Type' => $imageThumbnail->getMimeType()
+                        'Content-Type' => $imageThumbnail->getMimeType(),
                     ];
 
                     // in certain cases where an event listener starts a session (e.g. when there's a firewall
@@ -157,7 +159,7 @@ class PublicServicesController extends Controller
                         // to check for the constant first
                         $headers[AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER] = true;
                     } else {
-                        // @TODO to be removed in Pimcore 7
+                        // @TODO to be removed in Pimcore 10
                         // Symfony 3.4 doesn't support bypassing the session listener, so we just remove it
                         \Pimcore::getEventDispatcher()->removeSubscriber($sessionListener);
                     }
@@ -167,6 +169,7 @@ class PublicServicesController extends Controller
             } catch (\Exception $e) {
                 $message = "Thumbnail with name '" . $thumbnailName . "' doesn't exist";
                 Logger::error($message);
+
                 throw $this->createNotFoundException($message, $e);
             }
         } else {
@@ -210,7 +213,7 @@ class PublicServicesController extends Controller
         }
 
         return new Response($content, Response::HTTP_OK, [
-            'Content-Type' => 'text/plain'
+            'Content-Type' => 'text/plain',
         ]);
     }
 
@@ -226,6 +229,8 @@ class PublicServicesController extends Controller
 
     /**
      * @param Request $request
+     *
+     * @deprecated
      */
     public function hybridauthAction(Request $request)
     {
@@ -233,6 +238,8 @@ class PublicServicesController extends Controller
     }
 
     /**
+     * @deprecated
+     *
      * @param Request $request
      *
      * @return \Symfony\Component\HttpFoundation\RedirectResponse
@@ -265,11 +272,17 @@ class PublicServicesController extends Controller
      */
     public function customAdminEntryPointAction(Request $request)
     {
-        $url = $this->generateUrl('pimcore_admin_login');
+        $params = $request->query->all();
+        if (isset($params['token'])) {
+            $url = $this->generateUrl('pimcore_admin_login_check', $params);
+        } else {
+            $url = $this->generateUrl('pimcore_admin_login', $params);
+        }
+
         $redirect = new RedirectResponse($url);
 
         $customAdminPathIdentifier = $this->getParameter('pimcore_admin.custom_admin_path_identifier');
-        if (isset($customAdminPathIdentifier) && $request->cookies->get('pimcore_custom_admin') != $customAdminPathIdentifier) {
+        if (!empty($customAdminPathIdentifier) && $request->cookies->get('pimcore_custom_admin') != $customAdminPathIdentifier) {
             $redirect->headers->setCookie(new Cookie('pimcore_custom_admin', $customAdminPathIdentifier, strtotime('+1 year'), '/', null, false, true));
         }
 

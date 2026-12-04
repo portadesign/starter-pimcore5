@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\Image;
@@ -67,13 +65,26 @@ class Thumbnail
         if ($this->hasListeners(FrontendEvents::ASSET_IMAGE_THUMBNAIL)) {
             $event = new GenericEvent($this, [
                 'filesystemPath' => $fsPath,
-                'frontendPath' => $path
+                'frontendPath' => $path,
             ]);
             \Pimcore::getEventDispatcher()->dispatch(FrontendEvents::ASSET_IMAGE_THUMBNAIL, $event);
             $path = $event->getArgument('frontendPath');
         }
 
         return $path;
+    }
+
+    public function getFileSize(): ?int
+    {
+        return filesize($this->getFileSystemPath()) ?: null;
+    }
+
+    /**
+     * @return null|resource
+     */
+    public function getStream()
+    {
+        return fopen($this->getFileSystemPath(), 'rb') ?: null;
     }
 
     /**
@@ -136,7 +147,7 @@ class Thumbnail
         if ($this->hasListeners(AssetEvents::IMAGE_THUMBNAIL)) {
             \Pimcore::getEventDispatcher()->dispatch(AssetEvents::IMAGE_THUMBNAIL, new GenericEvent($this, [
                 'deferred' => $deferred,
-                'generated' => $generated
+                'generated' => $generated,
             ]));
         }
     }
@@ -182,6 +193,10 @@ class Thumbnail
      */
     public function getHtml($options = [], $removeAttributes = [])
     {
+        if (!empty($removeAttributes)) {
+            @trigger_error(sprintf('Calling %s with parameter $removeAttributes is deprecated and will be removed in Pimcore 10', __METHOD__), E_USER_DEPRECATED);
+        }
+
         /** @var Image $image */
         $image = $this->getAsset();
         $attributes = [];
@@ -204,7 +219,7 @@ class Thumbnail
         $w3cImgAttributes = ['alt', 'align', 'border', 'height', 'hspace', 'ismap', 'longdesc', 'usemap',
             'vspace', 'width', 'class', 'dir', 'id', 'lang', 'style', 'title', 'xml:lang', 'onmouseover',
             'onabort', 'onclick', 'ondblclick', 'onmousedown', 'onmousemove', 'onmouseout', 'onmouseup',
-            'onkeydown', 'onkeypress', 'onkeyup', 'itemprop', 'itemscope', 'itemtype'];
+            'onkeydown', 'onkeypress', 'onkeyup', 'itemprop', 'itemscope', 'itemtype', ];
 
         $customAttributes = [];
         if (isset($options['attributes']) && is_array($options['attributes'])) {
@@ -320,8 +335,9 @@ class Thumbnail
         // $this->getConfig() can be empty, the original image is returned
         if ($this->getConfig() && ($this->getConfig()->hasMedias() || $this->getConfig()->getForcePictureTag())) {
             // output the <picture> - element
-            $isWebPAutoSupport = \Pimcore::getContainer()->getParameter('pimcore.config')['assets']['image']['thumbnails']['webp_auto_support'];
-            $isAutoFormat = (strtolower($this->getConfig()->getFormat()) === 'source' && $isWebPAutoSupport) ? true : false;
+            $config = \Pimcore\Config::getSystemConfiguration('assets');
+            $isWebPAutoSupport = $config['image']['thumbnails']['webp_auto_support'] ?? false;
+            $isAutoFormat = ($isWebPAutoSupport && strtolower($this->getConfig()->getFormat()) === 'source') ? true : false;
             $webpSupportBackup = null;
 
             if ($isAutoFormat) {
@@ -426,6 +442,90 @@ class Thumbnail
 
         if (isset($options['useDataSrc']) && $options['useDataSrc']) {
             $htmlImgTag = preg_replace('/ src(set)?=/i', ' data-src$1=', $htmlImgTag);
+        }
+
+        return $htmlImgTag;
+    }
+
+    /**
+     * @param array $options
+     * @param array $removeAttributes
+     *
+     * @return string
+     */
+    public function getImageTag(array $options = [], array $removeAttributes = []): string
+    {
+        /** @var Image $image */
+        $image = $this->getAsset();
+        $attributes = $options['imgAttributes'] ?? [];
+        $callback = $options['imgCallback'] ?? null;
+
+        if (isset($options['previewDataUri'])) {
+            $attributes['src'] = $options['previewDataUri'];
+        } else {
+            $webpSupportBackup = Image\Thumbnail\Processor::setHasWebpSupport(false);
+            $path = $this->getPath(true);
+            Image\Thumbnail\Processor::setHasWebpSupport($webpSupportBackup);
+            $attributes['src'] = $this->addCacheBuster($path, $options, $image);
+        }
+
+        if ($this->getWidth()) {
+            $attributes['width'] = $this->getWidth();
+        }
+
+        if ($this->getHeight()) {
+            $attributes['height'] = $this->getHeight();
+        }
+
+        $altText = $attributes['alt'] ?? '';
+        $titleText = $attributes['title'] ?? '';
+
+        if (empty($titleText) && (!isset($options['disableAutoTitle']) || !$options['disableAutoTitle'])) {
+            if ($image->getMetadata('title')) {
+                $titleText = $image->getMetadata('title');
+            }
+        }
+
+        if (empty($altText) && (!isset($options['disableAutoAlt']) || !$options['disableAutoAlt'])) {
+            if ($image->getMetadata('alt')) {
+                $altText = $image->getMetadata('alt');
+            } elseif (isset($options['defaultalt'])) {
+                $altText = $options['defaultalt'];
+            } else {
+                $altText = $titleText;
+            }
+        }
+
+        // get copyright from asset
+        if ($image->getMetadata('copyright') && (!isset($options['disableAutoCopyright']) || !$options['disableAutoCopyright'])) {
+            if (!empty($altText)) {
+                $altText .= ' | ';
+            }
+            if (!empty($titleText)) {
+                $titleText .= ' | ';
+            }
+            $altText .= ('© ' . $image->getMetadata('copyright'));
+            $titleText .= ('© ' . $image->getMetadata('copyright'));
+        }
+
+        $attributes['alt'] = $altText;
+        if (!empty($titleText)) {
+            $attributes['title'] = $titleText;
+        }
+
+        $attributes['loading'] = 'lazy';
+
+        foreach ($removeAttributes as $attribute) {
+            unset($attributes[$attribute]);
+        }
+
+        if ($callback) {
+            $attributes = $callback($attributes);
+        }
+
+        $htmlImgTag = '';
+        if (!empty($attributes)) {
+            $htmlImgTag = '<img ' . array_to_html_attribute_string($attributes) . ' />';
         }
 
         return $htmlImgTag;

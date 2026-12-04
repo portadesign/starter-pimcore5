@@ -1,19 +1,23 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool;
 
+/**
+ * @deprecated since version 6.8 and will be removed in Pimcore 10.
+ */
 class HybridAuth
 {
     /**
@@ -21,6 +25,11 @@ class HybridAuth
      */
     public static function init()
     {
+        @trigger_error(
+            'Class ' . self::class . ' is deprecated since version 6.8 and will be removed in Pimcore 10. ' .
+            E_USER_DEPRECATED
+        );
+
         $cacheService = \Pimcore::getContainer()->get('pimcore.event_listener.frontend.full_page_cache');
         $cacheService->disable('HybridAuth');
     }

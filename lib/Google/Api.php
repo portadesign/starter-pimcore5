@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Google;
@@ -151,7 +152,7 @@ class Api
     }
 
     /**
-     * @return \Google_Client
+     * @return \Google_Client|false
      */
     public static function getSimpleClient()
     {
@@ -224,13 +225,13 @@ class Api
                         }
                         $result[] = [
                             'id' => str_replace('XX', $i, $item['id']),
-                            'name' => $name
+                            'name' => $name,
                         ];
                     }
                 } else {
                     $result[] = [
                         'id' => $item['id'],
-                        'name' => $translator->trans($item['attributes']['uiName'], [], 'admin')
+                        'name' => $translator->trans($item['attributes']['uiName'], [], 'admin'),
                     ];
                 }
             }

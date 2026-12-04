@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\CartManager;
@@ -20,7 +21,7 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\Model\AbstractSetProductEntry;
 use Pimcore\Bundle\EcommerceFrameworkBundle\Model\CheckoutableInterface;
 use Pimcore\Bundle\EcommerceFrameworkBundle\PriceSystem\PriceInfoInterface;
 use Pimcore\Bundle\EcommerceFrameworkBundle\PriceSystem\PriceInterface;
-use Pimcore\Model\DataObject\AbstractObject;
+use Pimcore\Model\DataObject;
 
 abstract class AbstractCartItem extends \Pimcore\Model\AbstractModel implements CartItemInterface
 {
@@ -45,7 +46,9 @@ abstract class AbstractCartItem extends \Pimcore\Model\AbstractModel implements 
      * @var string
      */
     protected $itemKey;
+
     protected $count;
+
     protected $comment;
 
     /**
@@ -59,6 +62,7 @@ abstract class AbstractCartItem extends \Pimcore\Model\AbstractModel implements 
      * @var CartInterface
      */
     protected $cart;
+
     protected $cartId;
 
     /**
@@ -105,7 +109,7 @@ abstract class AbstractCartItem extends \Pimcore\Model\AbstractModel implements 
         if ($this->product) {
             return $this->product;
         }
-        $this->product = AbstractObject::getById($this->productId);
+        $this->product = DataObject::getById($this->productId);
 
         return $this->product;
     }

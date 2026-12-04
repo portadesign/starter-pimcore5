@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\EventListener\Frontend;
@@ -35,9 +35,11 @@ use Symfony\Component\Templating\EngineInterface;
 class GoogleTagManagerListener
 {
     const BLOCK_HEAD_BEFORE_SCRIPT_TAG = 'beforeScriptTag';
+
     const BLOCK_HEAD_AFTER_SCRIPT_TAG = 'afterScriptTag';
 
     const BLOCK_BODY_BEFORE_NOSCRIPT_TAG = 'beforeNoscriptTag';
+
     const BLOCK_BODY_AFTER_NOSCRIPT_TAG = 'afterNoscriptTag';
 
     use EnabledTrait;
@@ -65,7 +67,7 @@ class GoogleTagManagerListener
      */
     private $headBlocks = [
         self::BLOCK_HEAD_BEFORE_SCRIPT_TAG,
-        self::BLOCK_HEAD_AFTER_SCRIPT_TAG
+        self::BLOCK_HEAD_AFTER_SCRIPT_TAG,
     ];
 
     /**
@@ -73,7 +75,7 @@ class GoogleTagManagerListener
      */
     private $bodyBlocks = [
         self::BLOCK_BODY_BEFORE_NOSCRIPT_TAG,
-        self::BLOCK_BODY_AFTER_NOSCRIPT_TAG
+        self::BLOCK_BODY_AFTER_NOSCRIPT_TAG,
     ];
 
     public function __construct(
@@ -133,7 +135,7 @@ class GoogleTagManagerListener
             '@PimcoreCore/Google/TagManager/codeHead.html.twig',
             $this->headBlocks,
             [
-                'containerId' => $containerId
+                'containerId' => $containerId,
             ]
         );
 
@@ -142,7 +144,7 @@ class GoogleTagManagerListener
             '@PimcoreCore/Google/TagManager/codeBody.html.twig',
             $this->bodyBlocks,
             [
-                'containerId' => $containerId
+                'containerId' => $containerId,
             ]
         );
 

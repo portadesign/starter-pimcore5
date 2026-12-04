@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Tool
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Tool;
@@ -20,18 +18,20 @@ namespace Pimcore\Model\Tool;
 use Pimcore\Model;
 
 /**
+ * @deprecated use Symfony Lock component instead
+ *
  * @method \Pimcore\Model\Tool\Lock\Dao getById(string $key)
  * @method \Pimcore\Model\Tool\Lock\Dao getDao()
  */
 class Lock extends Model\AbstractModel
 {
     /**
-     * @var string
+     * @var string|null
      */
     public $id;
 
     /**
-     * @var int
+     * @var int|null
      */
     public $date;
 
@@ -133,11 +133,11 @@ class Lock extends Model\AbstractModel
      */
     public function setDate($date)
     {
-        $this->date = $date;
+        $this->date = (int)$date;
     }
 
     /**
-     * @return int
+     * @return int|null
      */
     public function getDate()
     {
@@ -153,7 +153,7 @@ class Lock extends Model\AbstractModel
     }
 
     /**
-     * @return string
+     * @return string|null
      */
     public function getId()
     {

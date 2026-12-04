@@ -33,7 +33,7 @@ twig:
         # avoid fetching and using services from templates if possible
         # this is only here for compatibility/dev reasons and may be removed later
         container: '@service_container'
-        pimcore_csrf: '@Pimcore\Bundle\AdminBundle\EventListener\CsrfProtectionListener'
+        pimcore_csrf: '@Pimcore\Bundle\AdminBundle\Security\CsrfProtectionHandler'
 
 # Doctrine Configuration
 doctrine:
@@ -46,6 +46,7 @@ doctrine:
                 charset: UTF8MB4
                 logging: false
                 profiling: false
+                server_version: '5.6'
                 default_table_options:
                     charset: UTF8MB4
                     collate: utf8mb4_general_ci
@@ -136,7 +137,7 @@ pimcore:
                     advancedManyToManyRelation: \Pimcore\Model\DataObject\ClassDefinition\Data\AdvancedManyToManyRelation
                     multiselect: \Pimcore\Model\DataObject\ClassDefinition\Data\Multiselect
                     newsletterActive: \Pimcore\Model\DataObject\ClassDefinition\Data\NewsletterActive
-                    reverseManyToManyObjectRelation: \Pimcore\Model\DataObject\ClassDefinition\Data\ReverseManyToManyObjectRelation
+                    reverseObjectRelation: \Pimcore\Model\DataObject\ClassDefinition\Data\ReverseObjectRelation
                     urlSlug: \Pimcore\Model\DataObject\ClassDefinition\Data\UrlSlug
                     numeric: \Pimcore\Model\DataObject\ClassDefinition\Data\Numeric
                     objectbricks: \Pimcore\Model\DataObject\ClassDefinition\Data\Objectbricks
@@ -168,15 +169,22 @@ pimcore:
                     - \Object_Class_Layout_
 
     documents:
-        tags:
+        editables:
             map:
-                # @TODO: BC layer, to be removed in v7
+                # @TODO: BC layer, to be removed in vPimcore 10
+                href: \Pimcore\Model\Document\Editable\Relation
+                multihref: \Pimcore\Model\Document\Editable\Relations
+
+            prefixes:
+                - \Pimcore\Model\Document\Editable\
+        tags: # @TODO to be removed in Pimcore 10
+            map:
                 href: \Pimcore\Model\Document\Tag\Relation
                 multihref: \Pimcore\Model\Document\Tag\Relations
 
             prefixes:
                 - \Pimcore\Model\Document\Tag\
-                - \Document_Tag_
+                - \Document_Tag_ # @TODO to be removed in Pimcore 10
     newsletter:
         source_adapters:
             defaultAdapter: pimcore.document.newsletter.factory.default

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Web2Print\Processor;
@@ -109,7 +110,7 @@ class WkHtmlToPdf extends Processor
     public function getProcessingOptions()
     {
         $event = new PrintConfigEvent($this, [
-            'options' => []
+            'options' => [],
         ]);
 
         \Pimcore::getEventDispatcher()->dispatch(DocumentEvents::PRINT_MODIFY_PROCESSING_OPTIONS, $event);
@@ -144,7 +145,7 @@ class WkHtmlToPdf extends Processor
      */
     public function getPdfFromString($html, $params = [], $returnFilePath = false)
     {
-        if ($params['adapterConfig']) {
+        if (!empty($params['adapterConfig'])) {
             $this->setOptions($params['adapterConfig']);
         }
         $html = $this->processHtml($html, $params);
@@ -213,7 +214,7 @@ class WkHtmlToPdf extends Processor
             'options' => $this->options,
             'srcUrl' => $srcUrl,
             'dstFile' => $dstFile,
-            'config' => $this->config
+            'config' => $this->config,
         ]);
         \Pimcore::getEventDispatcher()->dispatch(DocumentEvents::PRINT_MODIFY_PROCESSING_CONFIG, $event);
 

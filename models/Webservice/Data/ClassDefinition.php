@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Webservice
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Webservice\Data;
@@ -103,6 +101,11 @@ class ClassDefinition extends Model\Webservice\Data
     public $showVariants = false;
 
     /**
+     * @var bool
+     */
+    public $generateTypeDeclarations = false;
+
+    /**
      * @var string
      */
     public $implementsInterfaces;
@@ -126,10 +129,16 @@ class ClassDefinition extends Model\Webservice\Data
      * @var string
      */
     public $previewUrl;
+
     /**
      * @var string
      */
     public $group;
+
+    /**
+     * @var bool
+     */
+    public $showAppLoggerTab = false;
 
     /**
      * @var string
@@ -140,4 +149,9 @@ class ClassDefinition extends Model\Webservice\Data
      * @var array
      */
     public $compositeIndices;
+
+    /**
+     * @var bool
+     */
+    public $showFieldLookup = false;
 }

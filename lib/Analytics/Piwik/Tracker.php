@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Analytics\Piwik;
@@ -30,16 +30,27 @@ use Pimcore\Event\Analytics\PiwikEvents;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Templating\EngineInterface;
 
+/**
+ * @deprecated
+ */
 class Tracker extends AbstractTracker
 {
     const BLOCK_BEFORE_SCRIPT_TAG = 'beforeScriptTag';
+
     const BLOCK_BEFORE_SCRIPT = 'beforeScript';
+
     const BLOCK_BEFORE_TRACK = 'beforeTrack';
+
     const BLOCK_TRACK = 'track';
+
     const BLOCK_AFTER_TRACK = 'afterTrack';
+
     const BLOCK_BEFORE_ASYNC = 'beforeAsync';
+
     const BLOCK_AFTER_ASYNC = 'afterAsync';
+
     const BLOCK_AFTER_SCRIPT = 'afterScript';
+
     const BLOCK_AFTER_SCRIPT_TAG = 'afterScriptTag';
 
     /**
@@ -78,6 +89,10 @@ class Tracker extends AbstractTracker
         EventDispatcherInterface $eventDispatcher,
         EngineInterface $templatingEngine
     ) {
+        @trigger_error(
+            'Piwik\Tracker has been deprecated and will be removed in Pimcore 10.',
+            E_USER_DEPRECATED
+        );
         parent::__construct($siteIdProvider);
 
         $this->configProvider = $configProvider;
@@ -106,7 +121,7 @@ class Tracker extends AbstractTracker
             'siteId' => $siteId,
             'config' => $config,
             'piwikSiteId' => $config->getPiwikSiteId($siteId->getConfigKey()),
-            'piwikUrl' => $config->getPiwikUrl()
+            'piwikUrl' => $config->getPiwikUrl(),
         ];
 
         $blocks = $this->buildCodeBlocks($config, $siteId);
@@ -179,7 +194,7 @@ class Tracker extends AbstractTracker
 
         $blockData[self::BLOCK_BEFORE_ASYNC] = [
             "_paq.push(['setTrackerUrl', u+'piwik.php']);",
-            sprintf("_paq.push(['setSiteId', '%d']);", $config->getPiwikSiteId($siteId->getConfigKey()))
+            sprintf("_paq.push(['setSiteId', '%d']);", $config->getPiwikSiteId($siteId->getConfigKey())),
         ];
 
         return $blockData;

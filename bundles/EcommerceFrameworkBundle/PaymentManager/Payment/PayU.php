@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -30,9 +31,13 @@ use Pimcore\Model\DataObject\OnlineShopOrder;
 use Pimcore\Model\DataObject\OnlineShopOrderItem;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since v6.8.0 and will be moved to package "payment-provider-payu" in Pimcore 10.
+ */
 class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
     const ORDER_URL = 'https://secure%s.payu.com/api/v2_1/orders';
+
     const AUTHORIZE_URL = 'https://secure%s.payu.com/pl/standard/user/oauth/authorize';
 
     /** @var string $pos_id */
@@ -101,7 +106,7 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
             'pos_id',
             'md5_key',
             'oauth_client_id',
-            'oauth_client_secret'
+            'oauth_client_secret',
         ]);
 
         $resolver
@@ -165,7 +170,7 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
         $orderData['customerIp'] = $config['customerIp'];
         $orderData['merchantPosId'] = $this->posId;
         $orderData['buyer'] = [
-            'email' => $order->getCustomer()->getEmail()
+            'email' => $order->getCustomer()->getEmail(),
         ];
         $orderData['currencyCode'] = $price->getCurrency()->getShortName();
         $orderData['totalAmount'] = (string) (round($price->getAmount()->asNumeric(), 2) * 100);
@@ -212,7 +217,7 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
         $response = $this->client->post($this->authorizeUrl, ['form_params' => [
             'grant_type' => 'client_credentials',
             'client_id' => $this->oauthClientId,
-            'client_secret' => $this->oauthClientSecret
+            'client_secret' => $this->oauthClientSecret,
         ]]);
 
         $response = \GuzzleHttp\json_decode($response->getBody()->getContents());
@@ -235,11 +240,11 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
     {
         $response = $this->client->post($this->orderUrl, [
             'headers' => [
-                'Authorization' => 'Bearer ' . $this->accessToken
+                'Authorization' => 'Bearer ' . $this->accessToken,
             ],
             'json' => $order,
             'allow_redirects' => false,
-            'http_errors' => false
+            'http_errors' => false,
         ]);
 
         $response = \GuzzleHttp\json_decode($response->getBody()->getContents());
@@ -281,11 +286,11 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
             'totalAmount' => null,
             'currencyCode' => null,
             'status' => null,
-            'order' => null
+            'order' => null,
         ];
 
         $authorizedData = [
-            'orderId' => null
+            'orderId' => null,
         ];
 
         // check fields
@@ -340,7 +345,7 @@ class PayU extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramework
                 AbstractOrder::ORDER_STATE_COMMITTED,
                 [
                     'payu_PaymentType' => $response['payMethod']['type'],
-                    'payu_amount' => (string) $price
+                    'payu_amount' => (string) $price,
                 ]
             );
         } else {

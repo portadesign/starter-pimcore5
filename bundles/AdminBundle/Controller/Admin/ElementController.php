@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -104,11 +105,11 @@ class ElementController extends AdminController
                 'subtype' => $subtype,
                 'id' => $el->getId(),
                 'type' => $type,
-                'success' => true
+                'success' => true,
             ]);
         } else {
             return $this->adminJson([
-                'success' => false
+                'success' => false,
             ]);
         }
     }
@@ -124,7 +125,7 @@ class ElementController extends AdminController
         $result = [];
         foreach ($config as $configEntry) {
             $result[] = [
-                'name' => $configEntry
+                'name' => $configEntry,
             ];
         }
 
@@ -268,7 +269,7 @@ class ElementController extends AdminController
         return $this->adminJson([
             'data' => $notes,
             'success' => true,
-            'total' => $list->getTotalCount()
+            'total' => $list->getTotalCount(),
         ]);
     }
 
@@ -293,7 +294,7 @@ class ElementController extends AdminController
         $note->save();
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -362,7 +363,7 @@ class ElementController extends AdminController
             'data' => $results,
             'total' => $total,
             'hasHidden' => $hasHidden,
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -386,7 +387,7 @@ class ElementController extends AdminController
         if ($element instanceof Element\AbstractElement) {
             return $this->adminJson([
                 'success' => true,
-                'jobs' => $element->getDependencies()->getRequiredBy()
+                'jobs' => $element->getDependencies()->getRequiredBy(),
             ]);
         } else {
             return $this->adminJson(['success' => false], Response::HTTP_NOT_FOUND);
@@ -415,8 +416,8 @@ class ElementController extends AdminController
         ) {
             $rewriteConfig = [
                 $request->get('sourceType') => [
-                    $sourceEl->getId() => $targetEl->getId()
-                ]
+                    $sourceEl->getId() => $targetEl->getId(),
+                ],
             ];
 
             if ($element instanceof Document) {
@@ -437,7 +438,7 @@ class ElementController extends AdminController
 
         return $this->adminJson([
             'success' => $success,
-            'message' => $message
+            'message' => $message,
         ]);
     }
 
@@ -459,7 +460,7 @@ class ElementController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -512,9 +513,12 @@ class ElementController extends AdminController
         $data = $this->decodeJson($request->get('data'));
 
         $version = Version::getById($data['id']);
-        $version->setPublic($data['public']);
-        $version->setNote($data['note']);
-        $version->save();
+
+        if ($data['public'] != $version->getPublic() || $data['note'] != $version->getNote()) {
+            $version->setPublic($data['public']);
+            $version->setNote($data['note']);
+            $version->save();
+        }
 
         return $this->adminJson(['success' => true]);
     }
@@ -558,15 +562,17 @@ class ElementController extends AdminController
             if ($ownerType == 'object' && method_exists($source, $methodName)) {
                 $data = $source->$methodName();
                 $editModeData = $fd->getDataForEditmode($data, $source);
-                if (is_array($editModeData)) {
+                // Inherited values show as an empty array
+                if (is_array($editModeData) && !empty($editModeData)) {
                     foreach ($editModeData as $relationObjectAttribute) {
                         $relationObjectAttribute['$$nicepath'] =
                             isset($relationObjectAttribute[$idProperty]) && isset($result[$relationObjectAttribute[$idProperty]]) ? $result[$relationObjectAttribute[$idProperty]] : null;
                         $result[$relationObjectAttribute[$idProperty]] = $relationObjectAttribute;
                     }
                 } else {
-                    $editModeData['$$nicepath'] = $result[$editModeData[$idProperty]];
-                    $result[$editModeData[$idProperty]] = $editModeData;
+                    foreach ($result as $resultItemId => $resultItem) {
+                        $result[$resultItemId] = ['$$nicepath' => $resultItem];
+                    }
                 }
             } else {
                 Logger::error('Loading edit mode data is not supported for ownertype: ' . $ownerType);
@@ -793,7 +799,7 @@ class ElementController extends AdminController
         return $this->adminJson(
             [
                 'data' => $result,
-                'success' => true
+                'success' => true,
             ]
         );
     }
@@ -871,7 +877,7 @@ class ElementController extends AdminController
                 if ($pathFormatter instanceof DataObject\ClassDefinition\PathFormatterInterface) {
                     $result = $pathFormatter->formatPath($result, $source, $targets, [
                         'fd' => $fd,
-                        'context' => $context
+                        'context' => $context,
                     ]);
                 } elseif (method_exists($formatter, 'formatPath')) {
                     @trigger_error(
@@ -889,7 +895,7 @@ class ElementController extends AdminController
                         $targets,
                         [
                             'fd' => $fd,
-                            'context' => $context
+                            'context' => $context,
                         ]
                     );
                 }

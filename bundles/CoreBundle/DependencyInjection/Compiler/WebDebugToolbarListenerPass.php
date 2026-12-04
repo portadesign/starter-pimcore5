@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\DependencyInjection\Compiler;
@@ -20,6 +21,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
+ * @deprecated
  * Overrides the core web debug toolbar listener
  */
 class WebDebugToolbarListenerPass implements CompilerPassInterface
@@ -37,15 +39,15 @@ class WebDebugToolbarListenerPass implements CompilerPassInterface
         $definition->setClass(WebDebugToolbarListener::class);
 
         $definition->addMethodCall('setRequestHelper', [
-            new Reference('Pimcore\Http\RequestHelper')
+            new Reference('Pimcore\Http\RequestHelper'),
         ]);
 
         $definition->addMethodCall('setRequestMatcherFactory', [
-            new Reference('Pimcore\Http\RequestMatcherFactory')
+            new Reference('Pimcore\Http\RequestMatcherFactory'),
         ]);
 
         $definition->addMethodCall('setExcludeRoutes', [
-            $container->getParameter('pimcore.web_profiler.toolbar.excluded_routes')
+            $container->getParameter('pimcore.web_profiler.toolbar.excluded_routes'),
         ]);
     }
 }

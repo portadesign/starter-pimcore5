@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\FilterService\FilterType\Findologic;
@@ -37,7 +38,7 @@ class MultiSelect extends \Pimcore\Bundle\EcommerceFrameworkBundle\FilterService
         $values = [];
         foreach ($productList->getGroupByValues($this->getField($filterDefinition), true) as $value) {
             $values[] = ['value' => $value['label'],
-                'count' => $value['count']];
+                'count' => $value['count'], ];
         }
 
         // add current filter. workaround for findologic behavior
@@ -47,13 +48,14 @@ class MultiSelect extends \Pimcore\Bundle\EcommerceFrameworkBundle\FilterService
                 foreach ($values as $v) {
                     if ($v['value'] == $value) {
                         $add = false;
+
                         break;
                     }
                 }
 
                 if ($add) {
                     array_unshift($values, [
-                        'value' => $value, 'label' => $value, 'count' => null, 'parameter' => null
+                        'value' => $value, 'label' => $value, 'count' => null, 'parameter' => null,
                     ]);
                 }
             }
@@ -65,7 +67,7 @@ class MultiSelect extends \Pimcore\Bundle\EcommerceFrameworkBundle\FilterService
             'currentValue' => $currentFilter[$field],
             'values' => $values,
             'fieldname' => $field,
-            'resultCount' => $productList->count()
+            'resultCount' => $productList->count(),
         ]);
     }
 

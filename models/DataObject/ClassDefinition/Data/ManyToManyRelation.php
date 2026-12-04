@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -22,8 +21,9 @@ use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Relations\AbstractRelations;
 use Pimcore\Model\Document;
 use Pimcore\Model\Element;
+use Pimcore\Normalizer\NormalizerInterface;
 
-class ManyToManyRelation extends AbstractRelations implements QueryResourcePersistenceAwareInterface, OptimizedAdminLoadingInterface
+class ManyToManyRelation extends AbstractRelations implements QueryResourcePersistenceAwareInterface, OptimizedAdminLoadingInterface, TypeDeclarationSupportInterface, VarExporterInterface, NormalizerInterface
 {
     use Model\DataObject\ClassDefinition\Data\Extension\Relation;
     use Extension\QueryColumnType;
@@ -229,7 +229,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                         'dest_id' => $object->getId(),
                         'type' => Element\Service::getElementType($object),
                         'fieldname' => $this->getName(),
-                        'index' => $counter
+                        'index' => $counter,
                     ];
                 }
                 $counter++;
@@ -252,7 +252,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
     {
         $elements = [
             'dirty' => false,
-            'data' => []
+            'data' => [],
         ];
         if (is_array($data) && count($data) > 0) {
             foreach ($data as $element) {
@@ -280,7 +280,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @throws \Exception
@@ -316,7 +316,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
      * @see Data::getDataForEditmode
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -351,7 +351,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
      * @see Data::getDataFromEditmode
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -386,7 +386,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
 
     /**
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -422,15 +422,15 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
     public function getVersionPreview($data, $object = null, $params = [])
     {
         if (is_array($data) && count($data) > 0) {
-            $pathes = [];
+            $paths = [];
 
-            foreach ($data as $e) {
-                if ($e instanceof Element\ElementInterface) {
-                    $pathes[] = get_class($e) . $e->getRealFullPath();
+            foreach ($data as $element) {
+                if ($element instanceof Element\ElementInterface) {
+                    $paths[] = Element\Service::getElementType($element) .' '. $element->getRealFullPath();
                 }
             }
 
-            return implode('<br />', $pathes);
+            return implode('<br />', $paths);
         }
 
         return null;
@@ -545,6 +545,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
     /**
      * fills object field data values from CSV Import String
      *
+     * @deprecated
      * @abstract
      *
      * @param string $importValue
@@ -609,7 +610,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                     $elementType = Element\Service::getElementType($e);
                     $dependencies[$elementType . '_' . $e->getId()] = [
                         'id' => $e->getId(),
-                        'type' => $elementType
+                        'type' => $elementType,
                     ];
                 }
             }
@@ -638,7 +639,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                     $items[] = [
                         'type' => Element\Service::getType($eo),
                         'subtype' => $eo->getType(),
-                        'id' => $eo->getId()
+                        'id' => $eo->getId(),
                     ];
                 }
             }
@@ -886,13 +887,24 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
      */
     public function marshal($value, $object = null, $params = [])
+    {
+        return $this->normalize($value, $params);
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
     {
         if (is_array($value)) {
             $result = [];
@@ -901,7 +913,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                 $id = $element->getId();
                 $result[] = [
                     'type' => $type,
-                    'id' => $id
+                    'id' => $id,
                 ];
             }
 
@@ -912,13 +924,13 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
     }
 
     /** See marshal
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
      * @param mixed $params
      *
      * @return mixed
      */
-    public function unmarshal($value, $object = null, $params = [])
+    public function denormalize($value, $params = [])
     {
         if (is_array($value)) {
             $result = [];
@@ -933,6 +945,16 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
 
             return $result;
         }
+
+        return null;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function unmarshal($value, $object = null, $params = [])
+    {
+        return $this->denormalize($value, $params);
     }
 
     /**
@@ -948,7 +970,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
             $item['id'],
             $item['path'],
             $item['type'],
-            $item['subtype']
+            $item['subtype'],
         ];
 
         return json_encode($parts);
@@ -982,7 +1004,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                         'title' => $item['path'],
                         'raw' => $raw,
                         'gridrow' => $item,
-                        'unique' => $unique
+                        'unique' => $unique,
                     ];
                 }
                 $data['data'] = $newItems;
@@ -992,14 +1014,14 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
                 'type' => 'grid',
                 'columnConfig' => [
                     'id' => [
-                        'width' => 60
+                        'width' => 60,
                     ],
                     'path' => [
-                        'flex' => 2
-                    ]
+                        'flex' => 2,
+                    ],
 
                 ],
-                'html' => $this->getVersionPreview($originalData, $object, $params)
+                'html' => $this->getVersionPreview($originalData, $object, $params),
             ];
 
             $newData = [];
@@ -1074,7 +1096,7 @@ class ManyToManyRelation extends AbstractRelations implements QueryResourcePersi
         if ($data instanceof Element\ElementInterface) {
             $data = [
                 'id' => $data->getId(),
-                'type' => Element\Service::getElementType($data)
+                'type' => Element\Service::getElementType($data),
             ];
         }
 

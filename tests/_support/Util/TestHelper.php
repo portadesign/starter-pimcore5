@@ -1,8 +1,22 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Tests\Util;
 
 use Pimcore\Model\Asset;
+use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\AbstractObject;
 use Pimcore\Model\DataObject as ObjectModel;
 use Pimcore\Model\DataObject\Concrete;
@@ -151,19 +165,19 @@ class TestHelper
             $d = [];
 
             if ($document instanceof Document\PageSnippet) {
-                $elements = $document->getElements();
+                $editables = $document->getEditables();
 
-                ksort($elements);
+                ksort($editables);
 
                 /** @var Document\Tag $value */
-                foreach ($elements as $key => $value) {
+                foreach ($editables as $key => $value) {
                     if ($value instanceof Document\Tag\Video) {
                         // with video can't use frontend(), it includes random id
-                        $d['element_' . $key] = $value->getName() . ':' . $value->type . '_' . $value->id;
+                        $d['editable_' . $key] = $value->getName() . ':' . $value->type . '_' . $value->id;
                     } elseif (!$value instanceof Document\Tag\Block) {
-                        $d['element_' . $key] = $value->getName() . ':' . $value->frontend();
+                        $d['editable_' . $key] = $value->getName() . ':' . $value->frontend();
                     } else {
-                        $d['element_' . $key] = $value->getName();
+                        $d['editable_' . $key] = $value->getName();
                     }
                 }
 
@@ -254,7 +268,7 @@ class TestHelper
 
                             if ($v instanceof ObjectModel\ClassDefinition\Data\Link) {
                                 $fieldValue = serialize($v);
-                            } elseif ($v instanceof ObjectModel\ClassDefinition\Data\Password || $fd instanceof ObjectModel\ClassDefinition\Data\ReverseManyToManyObjectRelation) {
+                            } elseif ($v instanceof ObjectModel\ClassDefinition\Data\Password || $fd instanceof ObjectModel\ClassDefinition\Data\ReverseObjectRelation) {
                                 $fieldValue = null;
                             } else {
                                 $fieldValue = $v->getForCsvExport($item);
@@ -295,7 +309,7 @@ class TestHelper
             return serialize($lData);
         } elseif (method_exists($object, $getter) && $fd instanceof ObjectModel\Data\Link) {
             return serialize($fd);
-        } elseif (method_exists($object, $getter) && !$fd instanceof ObjectModel\ClassDefinition\Data\Password && !$fd instanceof ObjectModel\ClassDefinition\Data\ReverseManyToManyObjectRelation) {
+        } elseif (method_exists($object, $getter) && !$fd instanceof ObjectModel\ClassDefinition\Data\Password && !$fd instanceof ObjectModel\ClassDefinition\Data\ReverseObjectRelation) {
             return $fd->getForCsvExport($object);
         }
     }
@@ -486,6 +500,7 @@ class TestHelper
         $testDataHelper->fillMultiSelect($object, 'multiselect', $seed);
         $testDataHelper->fillUser($object, 'user', $seed);
         $testDataHelper->fillCheckbox($object, 'checkbox', $seed);
+        $testDataHelper->fillBooleanSelect($object, 'booleanSelect', $seed);
         $testDataHelper->fillWysiwyg($object, 'wysiwyg', $seed);
         $testDataHelper->fillPassword($object, 'password', $seed);
         $testDataHelper->fillMultiSelect($object, 'countries', $seed);
@@ -764,7 +779,7 @@ class TestHelper
         }
 
         if ($cleanObjects) {
-            static::cleanUpTree(AbstractObject::getById(1), 'object');
+            static::cleanUpTree(DataObject::getById(1), 'object');
             codecept_debug(sprintf('Number of objects is: %d', static::getObjectCount()));
         }
 

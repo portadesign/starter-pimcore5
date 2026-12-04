@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest\Element;
@@ -113,7 +114,7 @@ abstract class AbstractElementController extends AbstractRestController
             'get' => 'view',
             'delete' => 'delete',
             'update' => 'publish',
-            'create' => 'create'
+            'create' => 'create',
         ];
 
         if (!isset($map[$type])) {
@@ -133,7 +134,7 @@ abstract class AbstractElementController extends AbstractRestController
             );
 
             throw new ResponseException($this->createErrorResponse([
-                'msg' => sprintf('Not allowed: permission %s is needed', $permission)
+                'msg' => sprintf('Not allowed: permission %s is needed', $permission),
             ]));
         }
     }
@@ -179,10 +180,10 @@ abstract class AbstractElementController extends AbstractRestController
         }
 
         if ($wsData instanceof \Pimcore\Model\Webservice\Data\DataObject) {
-            /** @var \Pimcore\Model\Webservice\Data\DataObject key */
+            /** @var \Pimcore\Model\Webservice\Data\DataObject $wsData */
             $wsData->key = \Pimcore\Model\Element\Service::getValidKey($wsData->key, 'object');
         } elseif ($wsData instanceof \Pimcore\Model\Webservice\Data\Document) {
-            /** @var \Pimcore\Model\Webservice\Data\Document key */
+            /** @var \Pimcore\Model\Webservice\Data\Document $wsData */
             $wsData->key = \Pimcore\Model\Element\Service::getValidKey($wsData->key, 'document');
         } elseif ($wsData instanceof \Pimcore\Model\Webservice\Data\Asset) {
             /** @var \Pimcore\Model\Webservice\Data\Asset $wsData */

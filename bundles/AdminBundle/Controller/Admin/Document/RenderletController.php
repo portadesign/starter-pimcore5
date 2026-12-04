@@ -7,18 +7,18 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\Document;
 
 use Pimcore\Bundle\AdminBundle\Controller\AdminController;
-use Pimcore\Document\Tag\TagHandlerInterface;
+use Pimcore\Document\Editable\EditableHandlerInterface;
 use Pimcore\Localization\LocaleServiceInterface;
 use Pimcore\Model\Document;
 use Pimcore\Model\Element\AbstractElement;
@@ -41,7 +41,7 @@ class RenderletController extends AdminController
      *
      * @param Request $request
      * @param ActionRenderer $actionRenderer
-     * @param TagHandlerInterface $tagHandler
+     * @param EditableHandlerInterface $editableHandler
      * @param LocaleServiceInterface $localeService
      *
      * @return Response
@@ -49,7 +49,7 @@ class RenderletController extends AdminController
     public function renderletAction(
         Request $request,
         ActionRenderer $actionRenderer,
-        TagHandlerInterface $tagHandler,
+        EditableHandlerInterface $editableHandler,
         LocaleServiceInterface $localeService
     ) {
         $query = $request->query->all();
@@ -97,7 +97,7 @@ class RenderletController extends AdminController
             $localeService->setLocale($attributes['_locale']);
         }
 
-        $result = $tagHandler->renderAction(new ViewModel(), $controller, $action, $moduleOrBundle, $attributes, $query);
+        $result = $editableHandler->renderAction(new ViewModel(), $controller, $action, $moduleOrBundle, $attributes, $query);
 
         return new Response($result);
     }

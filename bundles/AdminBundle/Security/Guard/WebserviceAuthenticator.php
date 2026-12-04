@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Security\Guard;
@@ -59,18 +60,18 @@ class WebserviceAuthenticator extends AbstractGuardAuthenticator implements Logg
         if ($apiKey = $request->headers->get('x_api-key')) {
             // check for API key header
             return [
-                'apiKey' => $apiKey
+                'apiKey' => $apiKey,
             ];
         } elseif ($apiKey = $request->get('apikey')) {
             // check for API key parameter
             return [
-                'apiKey' => $apiKey
+                'apiKey' => $apiKey,
             ];
         } else {
             // check for existing session user
             if (null !== $pimcoreUser = Authentication::authenticateSession()) {
                 return [
-                    'user' => $pimcoreUser
+                    'user' => $pimcoreUser,
                 ];
             }
         }
@@ -159,7 +160,7 @@ class WebserviceAuthenticator extends AbstractGuardAuthenticator implements Logg
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception)
     {
         $this->logger->warning('Failed to authenticate for webservice request {path}', [
-            'path' => $request->getPathInfo()
+            'path' => $request->getPathInfo(),
         ]);
 
         throw $this->createAccessDeniedException($exception);
@@ -172,7 +173,7 @@ class WebserviceAuthenticator extends AbstractGuardAuthenticator implements Logg
     {
         $this->logger->debug('Successfully authenticated user {user} for webservice request {path}', [
             'user' => $token->getUser()->getUsername(),
-            'path' => $request->getPathInfo()
+            'path' => $request->getPathInfo(),
         ]);
 
         return null;

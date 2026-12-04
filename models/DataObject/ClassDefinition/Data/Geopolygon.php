@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -19,9 +18,10 @@ namespace Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model;
 use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Geo\AbstractGeo;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool\Serialize;
 
-class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface
+class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface, EqualComparisonInterface, VarExporterInterface, NormalizerInterface
 {
     use Extension\ColumnType;
     use Extension\QueryColumnType;
@@ -58,7 +58,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
      * @see ResourcePersistenceAwareInterface::getDataForResource
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string
@@ -72,7 +72,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
      * @see ResourcePersistenceAwareInterface::getDataFromResource
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string
@@ -86,7 +86,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string
@@ -100,7 +100,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -113,7 +113,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
                 foreach ($data as $point) {
                     $points[] = [
                         'latitude' => $point->getLatitude(),
-                        'longitude' => $point->getLongitude()
+                        'longitude' => $point->getLongitude(),
                     ];
                 }
 
@@ -128,7 +128,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
      * @see Data::getDataFromEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return DataObject\Data\Geopoint[]|null
@@ -138,7 +138,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
         if (is_array($data)) {
             $points = [];
             foreach ($data as $point) {
-                $points[] = new DataObject\Data\Geopoint($point['longitude'], $point['latitude']);
+                $points[] = new DataObject\Data\GeoCoordinates($point['latitude'], $point['longitude']);
             }
 
             return $points;
@@ -190,6 +190,8 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param mixed $params
@@ -203,7 +205,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
         if (is_array($rows)) {
             foreach ($rows as $row) {
                 $coords = explode(';', $row);
-                $points[] = new  DataObject\Data\Geopoint($coords[1], $coords[0]);
+                $points[] = new  DataObject\Data\GeoCoordinates($coords[0], $coords[1]);
             }
         }
 
@@ -262,7 +264,7 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
             foreach ($value as $point) {
                 $point = (array) $point;
                 if ($point['longitude'] != null and $point['latitude'] != null) {
-                    $points[] = new DataObject\Data\Geopoint($point['longitude'], $point['latitude']);
+                    $points[] = new DataObject\Data\GeoCoordinates($point['latitude'], $point['longitude']);
                 } else {
                     throw new \Exception('cannot get values from web service import - invalid data');
                 }
@@ -308,8 +310,11 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -324,23 +329,26 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
                 foreach ($value as $point) {
                     $result[] = [
                             $point->getLatitude(),
-                            $point->getLongitude()
+                            $point->getLongitude(),
                         ];
                 }
             }
 
             return [
-                'value' => json_encode($result)
+                'value' => json_encode($result),
             ];
         }
     }
 
     /** See marshal
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
-     * @return string|null
+     * @return mixed|null
      */
     public function unmarshal($value, $object = null, $params = [])
     {
@@ -349,10 +357,76 @@ class Geopolygon extends AbstractGeo implements ResourcePersistenceAwareInterfac
             $result = [];
             if (is_array($value)) {
                 foreach ($value as $point) {
-                    $result[] = new DataObject\Data\Geopoint($point[1], $point[0]);
+                    $result[] = new DataObject\Data\GeoCoordinates($point[0], $point[1]);
                 }
             }
-            $result = Serialize::serialize($result);
+
+            return $result;
+        }
+
+        return null;
+    }
+
+    /**
+     *
+     * @param DataObject\Data\Geopoint[]|null $oldValue
+     * @param DataObject\Data\Geopoint[]|null $newValue
+     *
+     * @return bool
+     */
+    public function isEqual($oldValue, $newValue): bool
+    {
+        if ($oldValue === null && $newValue === null) {
+            return true;
+        }
+
+        if (!is_array($oldValue) || !is_array($newValue)
+        || count($oldValue) != count($newValue)) {
+            return false;
+        }
+
+        $fd = new Geopoint();
+
+        $oldValue = array_values($oldValue);
+        $newValue = array_values($newValue);
+
+        foreach ($oldValue as $p => $point) {
+            if (!$fd->isEqual($point, $newValue[$p])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $points = [];
+            $fd = new Geopoint();
+            foreach ($value as $p) {
+                $points[] = $fd->normalize($p);
+            }
+
+            return $points;
+        }
+
+        return null;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $result = [];
+            foreach ($value as $point) {
+                $result[] = new DataObject\Data\GeoCoordinates($point['latitude'], $point['longitude']);
+            }
 
             return $result;
         }

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -101,7 +102,7 @@ class EmailController extends AdminController
         return $this->adminJson([
             'data' => $jsonData,
             'success' => true,
-            'total' => $list->getTotalCount()
+            'total' => $list->getTotalCount(),
         ]);
     }
 
@@ -134,7 +135,7 @@ class EmailController extends AdminController
             return new Response('<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><style>body{background-color:#fff;}</style></head><body><pre>' . $templatingEnginePhp->escape($emailLog->getTextLog()) . '</pre></body></html>');
         } elseif ($request->get('type') == 'html') {
             return new Response($emailLog->getHtmlLog(), 200, [
-                'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'"
+                'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'",
             ]);
         } elseif ($request->get('type') == 'params') {
             try {
@@ -211,15 +212,19 @@ class EmailController extends AdminController
                     switch ($data['objectClassSubType']) {
                         case 'Image':
                             $fullEntry['iconCls'] = 'pimcore_icon_image';
+
                             break;
                         case 'Video':
                             $fullEntry['iconCls'] = 'pimcore_icon_wmv';
+
                             break;
                         case 'Text':
                             $fullEntry['iconCls'] = 'pimcore_icon_txt';
+
                             break;
                         case 'Document':
                             $fullEntry['iconCls'] = 'pimcore_icon_pdf';
+
                             break;
                         default:
                             $fullEntry['iconCls'] = 'pimcore_icon_asset';
@@ -495,7 +500,7 @@ class EmailController extends AdminController
             return $this->adminJson([
                 'success' => true,
                 'data' => $data,
-                'total' => $list->getTotalCount()
+                'total' => $list->getTotalCount(),
             ]);
         }
 

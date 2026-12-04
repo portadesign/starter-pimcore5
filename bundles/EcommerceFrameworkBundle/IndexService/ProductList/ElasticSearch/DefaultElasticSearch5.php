@@ -1,26 +1,40 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\ProductList\ElasticSearch;
 
+use Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\ElasticSearchConfigInterface;
 use Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\ProductList\ProductListInterface;
 
 /**
  * Implementation of product list which works based on the product index of the online shop framework
+ *
+ * @deprecated since version 6.9.0 and will be removed in 10.0.0.
  */
 class DefaultElasticSearch5 extends AbstractElasticSearch
 {
+    public function __construct(ElasticSearchConfigInterface $tenantConfig)
+    {
+        parent::__construct($tenantConfig);
+
+        @trigger_error(
+            'Class ' . self::class . ' is deprecated since version 6.9.0 and will be removed in 10.0.0.',
+            E_USER_DEPRECATED
+        );
+    }
+
     protected function getQueryType()
     {
         switch ($this->getVariantMode()) {
@@ -95,31 +109,31 @@ class DefaultElasticSearch5 extends AbstractElasticSearch
                 $aggregations[$fieldname] = [
                     'filter' => [
                         'bool' => [
-                            'must' => $specificFilters
-                        ]
+                            'must' => $specificFilters,
+                        ],
                     ],
                     'aggs' => [
                         $fieldname => [
-                            'terms' => ['field' => $fieldname, 'size' => self::INTEGER_MAX_VALUE, 'order' => ['_term' => 'asc' ]]
-                        ]
-                    ]
+                            'terms' => ['field' => $fieldname, 'size' => self::INTEGER_MAX_VALUE, 'order' => ['_term' => 'asc' ]],
+                        ],
+                    ],
                 ];
 
                 //necessary to calculate correct counts of search results for filter values
                 if ($this->getVariantMode() == ProductListInterface::VARIANT_MODE_INCLUDE_PARENT_OBJECT) {
                     $aggregations[$fieldname]['aggs'][$fieldname]['aggs'] = [
-                        'objectCount' => ['cardinality' => ['field' => 'system.o_virtualProductId']]
+                        'objectCount' => ['cardinality' => ['field' => 'system.o_virtualProductId']],
                     ];
                 }
             } else {
                 $aggregations[$fieldname] = [
-                    'terms' => ['field' => $fieldname, 'size' => self::INTEGER_MAX_VALUE, 'order' => ['_term' => 'asc' ]]
+                    'terms' => ['field' => $fieldname, 'size' => self::INTEGER_MAX_VALUE, 'order' => ['_term' => 'asc' ]],
                 ];
 
                 //necessary to calculate correct counts of search results for filter values
                 if ($this->getVariantMode() == ProductListInterface::VARIANT_MODE_INCLUDE_PARENT_OBJECT) {
                     $aggregations[$fieldname]['aggs'] = [
-                        'objectCount' => ['cardinality' => ['field' => 'system.o_virtualProductId']]
+                        'objectCount' => ['cardinality' => ['field' => 'system.o_virtualProductId']],
                     ];
                 }
             }
@@ -232,7 +246,7 @@ class DefaultElasticSearch5 extends AbstractElasticSearch
         $params = [];
         $params['index'] = $this->getIndexName();
         $params['type'] = $this->getQueryType();
-        $params['body']['_source'] = false;
+        $params['body']['_source'] = true;
         $params['body']['size'] = $this->getLimit();
         $params['body']['from'] = $this->getOffset();
 

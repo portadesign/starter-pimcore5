@@ -1,28 +1,29 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\Data;
 
 use Pimcore\Model\DataObject\OwnerAwareFieldInterface;
 use Pimcore\Model\DataObject\QuantityValue\Unit;
+use Pimcore\Model\DataObject\Traits\ObjectVarTrait;
 use Pimcore\Model\DataObject\Traits\OwnerAwareFieldTrait;
 
 class QuantityValue implements OwnerAwareFieldInterface
 {
     use OwnerAwareFieldTrait;
+    use ObjectVarTrait;
 
     /**
      * @var float
@@ -30,7 +31,7 @@ class QuantityValue implements OwnerAwareFieldInterface
     protected $value;
 
     /**
-     * @var int
+     * @var string
      */
     protected $unitId;
 
@@ -61,7 +62,7 @@ class QuantityValue implements OwnerAwareFieldInterface
     }
 
     /**
-     * @param int $unitId
+     * @param string $unitId
      */
     public function setUnitId($unitId)
     {
@@ -71,7 +72,7 @@ class QuantityValue implements OwnerAwareFieldInterface
     }
 
     /**
-     * @return int
+     * @return string
      */
     public function getUnitId()
     {

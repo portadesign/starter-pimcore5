@@ -5,12 +5,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool\Glossary;
@@ -45,7 +45,7 @@ class Processor
      */
     private $blockedTags = [
         'a', 'script', 'style', 'code', 'pre', 'textarea', 'acronym',
-        'abbr', 'option', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'
+        'abbr', 'option', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     ];
 
     /**
@@ -79,7 +79,7 @@ class Processor
         }
 
         $options = array_merge([
-            'limit' => -1
+            'limit' => -1,
         ], $options);
 
         if ($this->editmodeResolver->isEditmode()) {
@@ -265,7 +265,7 @@ class Processor
                 'replace' => $r,
                 'search' => $d['text'],
                 'linkType' => $linkType,
-                'linkTarget' => $linkTarget
+                'linkTarget' => $linkTarget,
             ];
         }
 

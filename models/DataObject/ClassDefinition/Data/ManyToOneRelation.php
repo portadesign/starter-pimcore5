@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -23,8 +22,9 @@ use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Relations\AbstractRelations;
 use Pimcore\Model\Document;
 use Pimcore\Model\Element;
+use Pimcore\Normalizer\NormalizerInterface;
 
-class ManyToOneRelation extends AbstractRelations implements QueryResourcePersistenceAwareInterface
+class ManyToOneRelation extends AbstractRelations implements QueryResourcePersistenceAwareInterface, TypeDeclarationSupportInterface, VarExporterInterface, NormalizerInterface
 {
     use Model\DataObject\ClassDefinition\Data\Extension\Relation;
     use Extension\QueryColumnType;
@@ -61,7 +61,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
      */
     public $queryColumnType = [
         'id' => 'int(11)',
-        'type' => "enum('document','asset','object')"
+        'type' => "enum('document','asset','object')",
     ];
 
     /**
@@ -217,7 +217,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
             return [[
                 'dest_id' => $id,
                 'type' => $type,
-                'fieldname' => $this->getName()
+                'fieldname' => $this->getName(),
             ]];
         }
 
@@ -235,7 +235,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
 
         $result = [
             'dirty' => false,
-            'data' => null
+            'data' => null,
         ];
 
         if (!empty($data['dest_id']) && !empty($data['type'])) {
@@ -254,7 +254,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param Asset|Document|DataObject\AbstractObject $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -287,7 +287,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
                 'path' => $data->getRealFullPath(),
                 'subtype' => $data->getType(),
                 'type' => Element\Service::getElementType($data),
-                'published' => Element\Service::isPublished($data)
+                'published' => Element\Service::isPublished($data),
             ];
 
             return $r;
@@ -300,7 +300,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
      * @see Data::getDataFromEditmode
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Asset|Document|DataObject\AbstractObject|null
@@ -316,7 +316,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
 
     /**
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Asset|Document|DataObject\AbstractObject
@@ -350,7 +350,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
     public function getVersionPreview($data, $object = null, $params = [])
     {
         if ($data instanceof Element\AbstractElement) {
-            return $data->getRealFullPath();
+            return Element\Service::getElementType($data).' '.$data->getRealFullPath();
         }
 
         return '';
@@ -429,6 +429,8 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param mixed $params
@@ -471,7 +473,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
             $elementType = Element\Service::getElementType($data);
             $dependencies[$elementType . '_' . $data->getId()] = [
                 'id' => $data->getId(),
-                'type' => $elementType
+                'type' => $elementType,
             ];
         }
 
@@ -495,7 +497,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
             return [
                 'type' => Element\Service::getType($data),
                 'subtype' => $data->getType(),
-                'id' => $data->getId()
+                'id' => $data->getId(),
             ];
         }
 
@@ -576,7 +578,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
             $data = $object->getObjectVar($this->getName());
         }
 
-        if (DataObject\AbstractObject::doHideUnpublished() && ($data instanceof Element\ElementInterface)) {
+        if (DataObject::doHideUnpublished() && ($data instanceof Element\ElementInterface)) {
             if (!Element\Service::isPublished($data)) {
                 return null;
             }
@@ -676,13 +678,24 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
      */
     public function marshal($value, $object = null, $params = [])
+    {
+        return $this->normalize($value, $params);
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
     {
         if ($value) {
             $type = Element\Service::getType($value);
@@ -690,19 +703,17 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
 
             return [
                 'type' => $type,
-                'id' => $id
+                'id' => $id,
             ];
         }
+
+        return null;
     }
 
-    /** See marshal
-     * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
-     * @param mixed $params
-     *
-     * @return mixed
+    /**
+     * { @inheritdoc }
      */
-    public function unmarshal($value, $object = null, $params = [])
+    public function denormalize($value, $params = [])
     {
         if (is_array($value)) {
             $type = $value['type'];
@@ -710,6 +721,23 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
 
             return Element\Service::getElementById($type, $id);
         }
+
+        return null;
+    }
+
+    /** See marshal
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
+     * @param mixed $value
+     * @param DataObject\Concrete $object
+     * @param mixed $params
+     *
+     * @return mixed
+     */
+    public function unmarshal($value, $object = null, $params = [])
+    {
+        return $this->denormalize($value, $params);
     }
 
     /**
@@ -718,7 +746,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
      *
      * @return bool
      */
-    public function isEqual($value1, $value2)
+    public function isEqual($value1, $value2): bool
     {
         $value1 = $value1 ? $value1->getType() . $value1->getId() : null;
         $value2 = $value2 ? $value2->getType() . $value2->getId() : null;
@@ -735,6 +763,22 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
     }
 
     /**
+     * { @inheritdoc }
+     */
+    public function getParameterTypeDeclaration(): ?string
+    {
+        return '?\Pimcore\Model\Element\AbstractElement';
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function getReturnTypeDeclaration(): ?string
+    {
+        return '?\Pimcore\Model\Element\AbstractElement';
+    }
+
+    /**
      * @param DataObject\Listing      $listing
      * @param Element\ElementInterface|array $data  comparison element or ['id' => <element ID>, 'type' => <element type>]
      * @param string                  $operator SQL comparison operator, currently only "=" possible
@@ -746,7 +790,7 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
         if ($data instanceof Element\ElementInterface) {
             $data = [
                 'id' => $data->getId(),
-                'type' => Element\Service::getElementType($data)
+                'type' => Element\Service::getElementType($data),
             ];
         }
 
@@ -759,7 +803,20 @@ class ManyToOneRelation extends AbstractRelations implements QueryResourcePersis
 
             return $listing;
         }
+
         throw new \InvalidArgumentException('Filtering '.__CLASS__.' does only support "=" operator');
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getPhpdocReturnType(): ?string
+    {
+        if ($this->getPhpdocType()) {
+            return $this->getPhpdocType() . '|null';
+        }
+
+        return null;
     }
 }
 

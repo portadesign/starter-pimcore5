@@ -1,62 +1,33 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Element
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Version;
 
-use DeepCopy\TypeMatcher\TypeMatcher;
-use Pimcore\Model\Element\ElementInterface;
-use Pimcore\Model\Element\Service;
+@trigger_error(
+    'Pimcore\Model\Version\MarshalMatcher is deprecated since version 6.8.0 and will be removed in Pimcore 10. ' .
+    ' Use ' . \Pimcore\Model\Element\DeepCopy\MarshalMatcher::class . ' instead.',
+    E_USER_DEPRECATED
+);
 
-class MarshalMatcher extends TypeMatcher
-{
-    /** @var string */
-    private $sourceType;
+class_exists(\Pimcore\Model\Element\DeepCopy\MarshalMatcher::class);
 
-    /** @var int */
-    private $sourceId;
-
+if (false) {
     /**
-     * MarshalMatcher constructor.
-     *
-     * @param string $sourceType
-     * @param int $sourceId
+     * @deprecated use \Pimcore\Model\Element\DeepCopy\MarshalMatcher instead.
      */
-    public function __construct($sourceType, $sourceId)
+    class MarshalMatcher extends \Pimcore\Model\Element\DeepCopy\MarshalMatcher
     {
-        $this->sourceType = $sourceType;
-        $this->sourceId = $sourceId;
-    }
-
-    /**
-     * @param mixed $element
-     *
-     * @return bool
-     */
-    public function matches($element)
-    {
-        if ($element instanceof ElementInterface) {
-            $elementType = Service::getType($element);
-            if ($elementType == $this->sourceType && $element->getId() == $this->sourceId) {
-                return false;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 }

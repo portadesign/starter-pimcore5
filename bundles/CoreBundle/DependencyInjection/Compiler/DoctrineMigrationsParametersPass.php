@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\DependencyInjection\Compiler;
@@ -28,6 +28,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * which are not set if the bundle is not loaded.
  *
  * This pass adds missing parameters which are needed by the bootstrap and initializes them with default values.
+ *
+ * @deprecated
  */
 class DoctrineMigrationsParametersPass implements CompilerPassInterface
 {

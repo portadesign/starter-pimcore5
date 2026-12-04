@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Http\Request\Resolver;
@@ -19,6 +20,9 @@ use Pimcore\Templating\Model\ViewModelInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
+/**
+ * @deprecated
+ */
 class ViewModelResolver extends AbstractRequestResolver
 {
     const ATTRIBUTE_VIEW_MODEL = '_view_model';
@@ -76,6 +80,8 @@ class ViewModelResolver extends AbstractRequestResolver
      */
     public function createViewModel(Request $request = null)
     {
+        @trigger_error(sprintf('Class "%s" is deprecated since v6.8.0 and will be removed in Pimcore 10.', ViewModel::class), E_USER_DEPRECATED);
+
         if (null === $request) {
             $request = $this->getCurrentRequest();
         }

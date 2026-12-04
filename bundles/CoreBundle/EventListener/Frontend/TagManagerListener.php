@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\EventListener\Frontend;
@@ -23,6 +24,9 @@ use Pimcore\Model\Site;
 use Pimcore\Model\Tool\Tag;
 use Symfony\Component\HttpKernel\Event\FilterResponseEvent;
 
+/**
+ * @deprecated
+ */
 class TagManagerListener
 {
     use PimcoreContextAwareTrait;
@@ -159,6 +163,7 @@ class TagManagerListener
                             //disable tag item if expired
                             $tag->items[$itemKey]['disabled'] = true;
                             $tag->save();
+
                             continue;
                         }
 

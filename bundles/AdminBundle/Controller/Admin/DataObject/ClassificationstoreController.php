@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\DataObject;
@@ -306,7 +307,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'storeId' => $config->getStoreId(),
                 'id' => $config->getId(),
                 'name' => $name,
-                'description' => $config->getDescription()
+                'description' => $config->getDescription(),
             ];
             if ($config->getCreationDate()) {
                 $item['creationDate'] = $config->getCreationDate();
@@ -457,7 +458,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'storeId' => $config->getStoreId(),
                 'id' => $config->getId(),
                 'name' => $name,
-                'description' => $config->getDescription()
+                'description' => $config->getDescription(),
             ];
             if ($config->getCreationDate()) {
                 $item['creationDate'] = $config->getCreationDate();
@@ -593,7 +594,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'groupName' => $config->getName(),
                 'groupDescription' => $config->getDescription(),
                 'id' => $config->getColId() . '-' . $config->getGroupId(),
-                'sorter' => (int) $config->getSorter()
+                'sorter' => (int) $config->getSorter(),
             ];
             $data[] = $item;
         }
@@ -673,7 +674,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
         $mapping = [
             'groupName' => DataObject\Classificationstore\GroupConfig\Dao::TABLE_NAME_GROUPS .'.name',
             'keyName' => DataObject\Classificationstore\KeyConfig\Dao::TABLE_NAME_KEYS .'.name',
-            'keyDescription' => DataObject\Classificationstore\KeyConfig\Dao::TABLE_NAME_KEYS. '.description'];
+            'keyDescription' => DataObject\Classificationstore\KeyConfig\Dao::TABLE_NAME_KEYS. '.description', ];
 
         $start = 0;
         $limit = 15;
@@ -756,7 +757,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'keyName' => $config->getName(),
                 'keyDescription' => $config->getDescription(),
                 'id' => $config->getGroupId() . '-' . $config->getKeyId(),
-                'sorter' => $config->getSorter()
+                'sorter' => $config->getSorter(),
             ];
 
             $groupConfig = Classificationstore\GroupConfig::getById($config->getGroupId());
@@ -788,6 +789,11 @@ class ClassificationstoreController extends AdminController implements EventedCo
         $limit = 15;
         $orderKey = 'name';
         $order = 'ASC';
+        $relationIds = $request->get('relationIds');
+
+        if ($relationIds) {
+            $relationIds = json_decode($relationIds, true);
+        }
 
         if ($request->get('dir')) {
             $order = $request->get('dir');
@@ -795,6 +801,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
 
         $allParams = array_merge($request->request->all(), $request->query->all());
         $sortingSettings = \Pimcore\Bundle\AdminBundle\Helper\QueryParams::extractSortingSettings($allParams);
+
         if ($sortingSettings['orderKey'] && $sortingSettings['order']) {
             $orderKey = $sortingSettings['orderKey'];
             $order = $sortingSettings['order'];
@@ -807,7 +814,10 @@ class ClassificationstoreController extends AdminController implements EventedCo
 
         if ($request->get('limit')) {
             $limit = $request->get('limit');
+        } elseif (is_array($relationIds)) {
+            $limit = count($relationIds);
         }
+
         if ($request->get('start')) {
             $start = $request->get('start');
         }
@@ -817,6 +827,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
         if ($limit > 0) {
             $list->setLimit($limit);
         }
+
         $list->setOffset($start);
         $list->setOrder($order);
         $list->setOrderKey($orderKey);
@@ -827,10 +838,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
             $filterString = $request->get('filter');
             $filters = json_decode($filterString);
 
-            $count = 0;
-
             foreach ($filters as $f) {
-                $count++;
                 $fieldname = $mapping[$f->field];
                 $conditionParts[] = $db->quoteIdentifier($fieldname) . ' LIKE ' . $db->quote('%' . $f->value . '%');
             }
@@ -841,15 +849,15 @@ class ClassificationstoreController extends AdminController implements EventedCo
             $conditionParts[] = ' groupId = ' . $list->quote($groupId);
         }
 
-        $relationIds = $request->get('relationIds');
         if ($relationIds) {
-            $relationIds = json_decode($relationIds, true);
             $relationParts = [];
+
             foreach ($relationIds as $relationId) {
                 $keyId = $relationId['keyId'];
                 $groupId = $relationId['groupId'];
-                $relationParts[] = '(keyId = ' . $keyId . ' and groupId = ' . $groupId . ')';
+                $relationParts[] = '(keyId = ' . $list->quote($keyId) . ' AND groupId = ' . $list->quote($groupId) . ')';
             }
+
             $conditionParts[] = '(' . implode(' OR ', $relationParts) . ')';
         }
 
@@ -867,6 +875,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
             $type = $config->getType();
             $definition = json_decode($config->getDefinition());
             $definition = \Pimcore\Model\DataObject\Classificationstore\Service::getFieldDefinitionFromJson($definition, $type);
+            DataObject\Service::enrichLayoutDefinition($definition);
 
             $item = [
                 'keyId' => $config->getKeyId(),
@@ -876,7 +885,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'id' => $config->getGroupId() . '-' . $config->getKeyId(),
                 'sorter' => (int) $config->getSorter(),
                 'layout' => $definition,
-                'mandatory' => $config->isMandatory()
+                'mandatory' => $config->isMandatory(),
             ];
 
             $data[] = $item;
@@ -990,7 +999,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                         'id' => $groupData->getId(),
                         'description' => $groupData->getDescription(),
                         'keys' => [],
-                        'collectionId' => $mappedData[$groupId]['colId']
+                        'collectionId' => $mappedData[$groupId]['colId'],
                     ];
                 }
 
@@ -1021,7 +1030,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                         'name' => $keyData->getName(),
                         'id' => $keyData->getKeyId(),
                         'description' => $keyData->getDescription(),
-                        'definition' => $definition
+                        'definition' => $definition,
                     ];
                     $data[$groupId]['keys'] = $keyList;
                 }
@@ -1070,7 +1079,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'name' => $groupData->getName(),
                 'id' => $groupData->getId(),
                 'description' => $groupData->getDescription(),
-                'keys' => []
+                'keys' => [],
             ];
         }
 
@@ -1101,7 +1110,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'name' => $keyData->getName(),
                 'id' => $keyData->getKeyId(),
                 'description' => $keyData->getDescription(),
-                'definition' => $definition
+                'definition' => $definition,
             ];
             $data[$groupId]['keys'] = $keyList;
         }
@@ -1310,7 +1319,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
             'name' => $name,
             'description' => $config->getDescription(),
             'type' => $config->getType() ? $config->getType() : 'input',
-            'definition' => $config->getDefinition()
+            'definition' => $config->getDefinition(),
         ];
 
         if ($config->getDefinition()) {
@@ -1349,7 +1358,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'fieldtype' => 'input',
                 'name' => $name,
                 'title' => $name,
-                'datatype' => 'data'
+                'datatype' => 'data',
             ];
             $config = new Classificationstore\KeyConfig();
             $config->setName($name);
@@ -1443,7 +1452,7 @@ class ClassificationstoreController extends AdminController implements EventedCo
                 'leaf' => true,
                 'expanded' => true,
                 'description' => $item->getDescription(),
-                'iconCls' => 'pimcore_icon_classificationstore'
+                'iconCls' => 'pimcore_icon_classificationstore',
             ];
 
             $resultItem['qtitle'] = 'ID: ' . $item->getId();

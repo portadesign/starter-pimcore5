@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition;
@@ -47,6 +46,7 @@ class Dao extends Model\Dao\AbstractDao
     public function getNameById($id)
     {
         $name = null;
+
         try {
             if (!empty($id)) {
                 $name = $this->db->fetchOne('SELECT name FROM classes WHERE id = ?', [$id]);
@@ -65,6 +65,7 @@ class Dao extends Model\Dao\AbstractDao
     public function getIdByName($name)
     {
         $id = null;
+
         try {
             if (!empty($name)) {
                 $id = $this->db->fetchOne('SELECT id FROM classes WHERE name = ?', [$name]);
@@ -131,6 +132,7 @@ class Dao extends Model\Dao\AbstractDao
 			) DEFAULT CHARSET=utf8mb4;");
 
         $this->db->query('CREATE TABLE IF NOT EXISTS `' . $objectDatastoreTableRelation . "` (
+              `id` BIGINT(20) NOT NULL PRIMARY KEY  AUTO_INCREMENT,
               `src_id` int(11) NOT NULL DEFAULT '0',
               `dest_id` int(11) NOT NULL DEFAULT '0',
               `type` varchar(50) NOT NULL DEFAULT '',
@@ -295,7 +297,7 @@ class Dao extends Model\Dao\AbstractDao
         $this->db->update('objects', ['o_className' => $newName], ['o_classId' => $this->model->getId()]);
 
         $this->db->updateWhere('object_query_' . $this->model->getId(), [
-            'oo_className' => $newName
+            'oo_className' => $newName,
         ]);
     }
 }

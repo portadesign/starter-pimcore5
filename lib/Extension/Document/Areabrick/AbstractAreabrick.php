@@ -1,29 +1,47 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Extension\Document\Areabrick;
 
 use Pimcore\Extension\Document\Areabrick\Exception\ConfigurationException;
+use Pimcore\Model\Document\Editable;
 use Pimcore\Model\Document\PageSnippet;
-use Pimcore\Model\Document\Tag;
 use Pimcore\Model\Document\Tag\Area\Info;
+use Pimcore\Templating\Renderer\EditableRenderer;
 use Symfony\Component\DependencyInjection\ContainerAwareInterface;
 use Symfony\Component\DependencyInjection\ContainerAwareTrait;
 
 abstract class AbstractAreabrick implements AreabrickInterface, TemplateAreabrickInterface, ContainerAwareInterface
 {
     use ContainerAwareTrait;
+
+    /**
+     * @var EditableRenderer
+     */
+    protected $editableRenderer;
+
+    /**
+     * @deprecated will be removed in Pimcore 10
+     * Called in AreabrickPass
+     *
+     * @param EditableRenderer $editableRenderer
+     */
+    public function setEditableRenderer(EditableRenderer $editableRenderer)
+    {
+        $this->editableRenderer = $editableRenderer;
+    }
 
     /**
      * @var string
@@ -90,9 +108,19 @@ abstract class AbstractAreabrick implements AreabrickInterface, TemplateAreabric
     /**
      * @inheritDoc
      */
-    public function hasViewTemplate()
+    public function hasTemplate()
     {
         return true;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function hasViewTemplate()
+    {
+        @trigger_error(sprintf('%s is deprecated, use hasTemplate() instead', __METHOD__), E_USER_DEPRECATED);
+
+        return $this->hasTemplate();
     }
 
     /**
@@ -134,7 +162,17 @@ abstract class AbstractAreabrick implements AreabrickInterface, TemplateAreabric
      */
     public function getHtmlTagOpen(Info $info)
     {
-        return '<div class="pimcore_area_' . $info->getId() . ' pimcore_area_content">';
+        return '<div class="pimcore_area_' . $info->getId() . ' pimcore_area_content '. $this->getOpenTagCssClass($info) .'">';
+    }
+
+    /**
+     * @param Info $info
+     *
+     * @return string|null
+     */
+    protected function getOpenTagCssClass(Info $info)
+    {
+        return null;
     }
 
     /**
@@ -151,12 +189,25 @@ abstract class AbstractAreabrick implements AreabrickInterface, TemplateAreabric
      * @param string $inputName
      * @param array $options
      *
-     * @return Tag|null
+     * @return Editable|null
+     *
+     * @deprecated since v6.8 and will be removed in Pimcore 10. Use getDocumentEditable() instead.
      */
     protected function getDocumentTag(PageSnippet $document, $type, $inputName, array $options = [])
     {
-        $tagRenderer = $this->container->get('pimcore.templating.tag_renderer');
+        return $this->getDocumentEditable($document, $type, $inputName, $options);
+    }
 
-        return $tagRenderer->getTag($document, $type, $inputName, $options);
+    /**
+     * @param PageSnippet $document
+     * @param string $type
+     * @param string $inputName
+     * @param array $options
+     *
+     * @return Editable|null
+     */
+    protected function getDocumentEditable(PageSnippet $document, $type, $inputName, array $options = [])
+    {
+        return $this->editableRenderer->getEditable($document, $type, $inputName, $options);
     }
 }

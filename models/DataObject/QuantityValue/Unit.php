@@ -1,23 +1,23 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\QuantityValue;
 
 use Pimcore\Cache;
+use Pimcore\Event\DataObjectQuantityValueEvents;
+use Pimcore\Event\Model\DataObject\QuantityValueUnitEvent;
 use Pimcore\Model;
 
 /**
@@ -28,7 +28,7 @@ class Unit extends Model\AbstractModel
     const CACHE_KEY = 'quantityvalue_units_table';
 
     /**
-     * @var int
+     * @var string
      */
     public $id;
 
@@ -48,7 +48,7 @@ class Unit extends Model\AbstractModel
     public $longname;
 
     /**
-     * @var int
+     * @var string
      */
     public $baseunit;
 
@@ -162,16 +162,32 @@ class Unit extends Model\AbstractModel
 
     public function save()
     {
+        $isUpdate = false;
+        if ($this->getId()) {
+            $isUpdate = true;
+            \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_PRE_UPDATE, new QuantityValueUnitEvent($this));
+        } else {
+            \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_PRE_ADD, new QuantityValueUnitEvent($this));
+        }
+
         $this->getDao()->save();
         Cache\Runtime::set(self::CACHE_KEY, null);
         Cache::remove(self::CACHE_KEY);
+
+        if ($isUpdate) {
+            \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_POST_UPDATE, new QuantityValueUnitEvent($this));
+        } else {
+            \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_POST_ADD, new QuantityValueUnitEvent($this));
+        }
     }
 
     public function delete()
     {
+        \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_PRE_DELETE, new QuantityValueUnitEvent($this));
         $this->getDao()->delete();
         Cache\Runtime::set(self::CACHE_KEY, null);
         Cache::remove(self::CACHE_KEY);
+        \Pimcore::getEventDispatcher()->dispatch(DataObjectQuantityValueEvents::UNIT_POST_DELETE, new QuantityValueUnitEvent($this));
     }
 
     /**
@@ -229,14 +245,20 @@ class Unit extends Model\AbstractModel
         return $this->group;
     }
 
+    /**
+     * @param string $id
+     */
     public function setId($id)
     {
-        $this->id = $id;
+        $this->id = (string) $id;
     }
 
+    /**
+     * @return string
+     */
     public function getId()
     {
-        return $this->id;
+        return (string) $this->id;
     }
 
     public function setLongname($longname)

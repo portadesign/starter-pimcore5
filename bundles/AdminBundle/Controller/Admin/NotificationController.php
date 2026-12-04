@@ -1,18 +1,19 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
-
-declare(strict_types=1);
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
 
@@ -52,7 +53,7 @@ class NotificationController extends AdminController
 
             $data[] = [
                 'id' => $recipient->getId(),
-                'text' => $prefix . $recipient->getName()
+                'text' => $prefix . $recipient->getName(),
             ];
         }
 
@@ -102,7 +103,17 @@ class NotificationController extends AdminController
         $this->checkPermission('notifications');
 
         $id = (int) $request->get('id', 0);
-        $notification = $service->findAndMarkAsRead($id, $this->getAdminUser()->getId());
+
+        try {
+            $notification = $service->findAndMarkAsRead($id, $this->getAdminUser()->getId());
+        } catch (\UnexpectedValueException $e) {
+            return $this->adminJson(
+                [
+                    'success' => false,
+                ]
+            );
+        }
+
         $data = $service->format($notification);
 
         return $this->adminJson([
@@ -132,7 +143,7 @@ class NotificationController extends AdminController
 
         $options = [
             'offset' => $request->get('start', 0),
-            'limit' => $request->get('limit', 40)
+            'limit' => $request->get('limit', 40),
         ];
 
         $result = $service->findAll($filter, $options);

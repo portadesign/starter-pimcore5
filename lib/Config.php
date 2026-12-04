@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -117,6 +118,7 @@ class Config implements \ArrayAccess
                     $tmpFile = $path . '/' . $pureName . '_' . $env . '.' . $fileExt;
                     if (file_exists($tmpFile)) {
                         $file = $tmpFile;
+
                         break;
                     }
                 }
@@ -128,6 +130,7 @@ class Config implements \ArrayAccess
                     $tmpFile = $path . '/' . $name;
                     if (file_exists($tmpFile)) {
                         $file = $tmpFile;
+
                         break;
                     }
                 }
@@ -277,15 +280,19 @@ class Config implements \ArrayAccess
                         case 'asset':
                         case 'object':
                             $s = $item->getData();
+
                             break;
                         case 'bool':
                             $s = (bool) $item->getData();
+
                             break;
                         case 'text':
                             $s = (string) $item->getData();
+
                             break;
                         default:
                             $s = null;
+
                             break;
                     }
 
@@ -391,65 +398,65 @@ class Config implements \ArrayAccess
                     'disableusagestatistics' => self::getArrayValue(['general', 'disable_usage_statistics'], $config),
                     'debug_admin_translations' => self::getArrayValue(['general', 'debug_admin_translations'], $config),
                     'instanceIdentifier' => self::getArrayValue(['general', 'instance_identifier'], $config),
-                    'show_cookie_notice' => self::getArrayValue(['general', 'show_cookie_notice'], $config)
+                    'show_cookie_notice' => self::getArrayValue(['general', 'show_cookie_notice'], $config),
                 ],
                 'documents' => [
                     'versions' => [
                         'days' => self::getArrayValue(['documents', 'versions', 'days'], $config),
-                        'steps' => self::getArrayValue(['documents', 'versions', 'steps'], $config)
+                        'steps' => self::getArrayValue(['documents', 'versions', 'steps'], $config),
                     ],
                     'error_pages' => self::getArrayValue(['documents', 'error_pages'], $config),
                     'allowtrailingslash' => self::getArrayValue(['documents', 'allow_trailing_slash'], $config),
-                    'generatepreview' => self::getArrayValue(['documents', 'generate_preview'], $config)
+                    'generatepreview' => self::getArrayValue(['documents', 'generate_preview'], $config),
                 ],
                 'objects' => [
                     'versions' => [
                         'days' => self::getArrayValue(['objects', 'versions', 'days'], $config),
-                        'steps' => self::getArrayValue(['objects', 'versions', 'steps'], $config)
-                    ]
+                        'steps' => self::getArrayValue(['objects', 'versions', 'steps'], $config),
+                    ],
                 ],
                 'assets' => [
                     'versions' => [
                         'days' => self::getArrayValue(['assets', 'versions', 'days'], $config),
-                        'steps' => self::getArrayValue(['assets', 'versions', 'steps'], $config)
+                        'steps' => self::getArrayValue(['assets', 'versions', 'steps'], $config),
                     ],
                     'icc_rgb_profile' => self::getArrayValue(['assets', 'icc_rgb_profile'], $config),
                     'icc_cmyk_profile' => self::getArrayValue(['assets', 'icc_cmyk_profile'], $config),
                     'hide_edit_image' => self::getArrayValue(['assets', 'hide_edit_image'], $config),
-                    'disable_tree_preview' => self::getArrayValue(['assets', 'disable_tree_preview'], $config)
+                    'disable_tree_preview' => self::getArrayValue(['assets', 'disable_tree_preview'], $config),
                 ],
                 'services' => [
                     'google' => [
                         'client_id' => self::getArrayValue(['services', 'google', 'client_id'], $config),
                         'email' => self::getArrayValue(['services', 'google', 'email'], $config),
                         'simpleapikey' => self::getArrayValue(['services', 'google', 'simple_api_key'], $config),
-                        'browserapikey' => self::getArrayValue(['services', 'google', 'browser_api_key'], $config)
-                    ]
+                        'browserapikey' => self::getArrayValue(['services', 'google', 'browser_api_key'], $config),
+                    ],
                 ],
                 'full_page_cache' => [
                     'enabled' => self::getArrayValue(['full_page_cache', 'enabled'], $config),
                     'lifetime' => self::getArrayValue(['full_page_cache', 'lifetime'], $config),
                     'excludePatterns' => self::getArrayValue(['full_page_cache', 'exclude_patterns'], $config),
-                    'excludeCookie' => self::getArrayValue(['full_page_cache', 'exclude_cookie'], $config)
+                    'excludeCookie' => self::getArrayValue(['full_page_cache', 'exclude_cookie'], $config),
                 ],
                 'webservice' => [
-                    'enabled' => self::getArrayValue(['webservice', 'enabled'], $config)
+                    'enabled' => self::getArrayValue(['webservice', 'enabled'], $config),
                 ],
                 'httpclient' => [
                     'adapter' => self::getArrayValue(['httpclient', 'adapter'], $config),
                     'proxy_host' => self::getArrayValue(['httpclient', 'proxy_host'], $config),
                     'proxy_port' => self::getArrayValue(['httpclient', 'proxy_port'], $config),
                     'proxy_user' => self::getArrayValue(['httpclient', 'proxy_user'], $config),
-                    'proxy_pass' => self::getArrayValue(['httpclient', 'proxy_pass'], $config)
+                    'proxy_pass' => self::getArrayValue(['httpclient', 'proxy_pass'], $config),
                 ],
                 'email' => [
                     'sender' => [
                         'name' => self::getArrayValue(['email', 'sender', 'name'], $config),
-                        'email' => self::getArrayValue(['email', 'sender', 'email'], $config)
+                        'email' => self::getArrayValue(['email', 'sender', 'email'], $config),
                     ],
                     'return' => [
                         'name' => self::getArrayValue(['email', 'return', 'name'], $config),
-                        'email' => self::getArrayValue(['email', 'return', 'email'], $config)
+                        'email' => self::getArrayValue(['email', 'return', 'email'], $config),
                     ],
                     'method' => self::getArrayValue(['email', 'method'], $config),
                     'smtp' => [
@@ -460,21 +467,21 @@ class Config implements \ArrayAccess
                         'auth' => [
                             'method' => self::getArrayValue(['email', 'smtp', 'auth_mode'], $config),
                             'username' => self::getArrayValue(['email', 'smtp', 'username'], $config),
-                            'password' => self::getArrayValue(['email', 'smtp', 'password'], $config)
+                            'password' => self::getArrayValue(['email', 'smtp', 'password'], $config),
                         ],
                     ],
                     'debug' => [
-                        'emailaddresses' => self::getArrayValue(['email', 'debug', 'email_addresses'], $config)
-                    ]
+                        'emailaddresses' => self::getArrayValue(['email', 'debug', 'email_addresses'], $config),
+                    ],
                 ],
                 'newsletter' => [
                     'sender' => [
                         'name' => self::getArrayValue(['newsletter', 'sender', 'name'], $config),
-                        'email' => self::getArrayValue(['newsletter', 'sender', 'email'], $config)
+                        'email' => self::getArrayValue(['newsletter', 'sender', 'email'], $config),
                     ],
                     'return' => [
                         'name' => self::getArrayValue(['newsletter', 'return', 'name'], $config),
-                        'email' => self::getArrayValue(['newsletter', 'return', 'name'], $config)
+                        'email' => self::getArrayValue(['newsletter', 'return', 'name'], $config),
                     ],
                     'method' => self::getArrayValue(['newsletter', 'method'], $config),
                     'smtp' => [
@@ -485,26 +492,26 @@ class Config implements \ArrayAccess
                         'auth' => [
                             'method' => self::getArrayValue(['newsletter', 'smtp', 'auth_mode'], $config),
                             'username' => self::getArrayValue(['newsletter', 'smtp', 'username'], $config),
-                            'password' => self::getArrayValue(['newsletter', 'smtp', 'password'], $config)
+                            'password' => self::getArrayValue(['newsletter', 'smtp', 'password'], $config),
                         ],
                     ],
                     'debug' => self::getArrayValue(['newsletter', 'debug', 'email_addresses'], $config),
-                    'usespecific' => self::getArrayValue(['newsletter', 'use_specific'], $config)
+                    'usespecific' => self::getArrayValue(['newsletter', 'use_specific'], $config),
                 ],
                 'branding' => [
                     'login_screen_invert_colors' => self::getArrayValue(['branding', 'login_screen_invert_colors'], $config),
                     'color_login_screen' => self::getArrayValue(['branding', 'color_login_screen'], $config),
-                    'color_admin_interface' => self::getArrayValue(['branding', 'color_admin_interface'], $config)
+                    'color_admin_interface' => self::getArrayValue(['branding', 'color_admin_interface'], $config),
                 ],
                 'applicationlog' => [
                     'mail_notification' => [
                         'send_log_summary' => self::getArrayValue(['applicationlog', 'mail_notification', 'send_log_summary'], $config),
                         'filter_priority' => self::getArrayValue(['applicationlog', 'mail_notification', 'filter_priority'], $config),
-                        'mail_receiver' => self::getArrayValue(['applicationlog', 'mail_notification', 'mail_receiver'], $config)
+                        'mail_receiver' => self::getArrayValue(['applicationlog', 'mail_notification', 'mail_receiver'], $config),
                     ],
                     'archive_treshold' => self::getArrayValue(['applicationlog', 'archive_treshold'], $config),
-                    'archive_alternative_database' => self::getArrayValue(['applicationlog', 'archive_alternative_database'], $config)
-                ]
+                    'archive_alternative_database' => self::getArrayValue(['applicationlog', 'archive_alternative_database'], $config),
+                ],
             ]);
         }
 
@@ -513,7 +520,7 @@ class Config implements \ArrayAccess
 
     /**
      * @deprecated use getSystemConfiguration()/Pimcore\Config service instead
-     * to be removed in v7.0
+     * to be removed in Pimcore 10
      *
      * @return mixed|null|\Pimcore\Config\Config
      *
@@ -523,14 +530,11 @@ class Config implements \ArrayAccess
     {
         $systemConfig = null;
 
-        //try {
         if (\Pimcore\Cache\Runtime::isRegistered('pimcore_config_system')) {
             $systemConfig = \Pimcore\Cache\Runtime::get('pimcore_config_system');
-        } else {
-            if ($config = self::getSystemConfiguration()) {
-                $systemConfig = self::mapLegacyConfiguration($config);
-                self::setSystemConfig($systemConfig);
-            }
+        } elseif ($config = self::getSystemConfiguration()) {
+            $systemConfig = self::mapLegacyConfiguration($config);
+            self::setSystemConfig($systemConfig);
         }
 
         return $systemConfig;
@@ -662,6 +666,7 @@ class Config implements \ArrayAccess
             $config = \Pimcore\Cache\Runtime::get('pimcore_config_perspectives');
         } else {
             $file = self::locateConfigFile('perspectives.php');
+
             try {
                 $config = static::getConfigInstance($file);
                 self::setPerspectivesConfig($config);
@@ -696,24 +701,24 @@ class Config implements \ArrayAccess
                 'treeContextMenu' => [
                     'document' => [
                         'items' => [
-                            'addPrintPage' => self::getWeb2PrintConfig()->get('enableInDefaultView') ? true : false // hide add print documents by default
-                        ]
-                    ]
-                ]
+                            'addPrintPage' => self::getWeb2PrintConfig()->get('enableInDefaultView') ? true : false, // hide add print documents by default
+                        ],
+                    ],
+                ],
             ],
             [
                 'type' => 'assets',
                 'position' => 'left',
                 'expanded' => false,
                 'hidden' => false,
-                'sort' => -2
+                'sort' => -2,
             ],
             [
                 'type' => 'objects',
                 'position' => 'left',
                 'expanded' => false,
                 'hidden' => false,
-                'sort' => -1
+                'sort' => -1,
             ],
         ];
 
@@ -737,31 +742,31 @@ class Config implements \ArrayAccess
                                     [
                                         'id' => 1,
                                         'type' => 'pimcore.layout.portlets.modificationStatistic',
-                                        'config' => null
+                                        'config' => null,
                                     ],
                                     [
                                         'id' => 2,
                                         'type' => 'pimcore.layout.portlets.modifiedAssets',
-                                        'config' => null
-                                    ]
+                                        'config' => null,
+                                    ],
                                 ],
                                 [
                                     [
                                         'id' => 3,
                                         'type' => 'pimcore.layout.portlets.modifiedObjects',
-                                        'config' => null
+                                        'config' => null,
                                     ],
                                     [
                                         'id' => 4,
                                         'type' => 'pimcore.layout.portlets.modifiedDocuments',
-                                        'config' => null
-                                    ]
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
-            ]
+                                        'config' => null,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -837,6 +842,7 @@ class Config implements \ArrayAccess
                 $tmpData = $node;
                 if (!isset($tmpData['id'])) {
                     Logger::error('custom view ID is missing ' . var_export($tmpData, true));
+
                     continue;
                 }
 
@@ -868,11 +874,13 @@ class Config implements \ArrayAccess
                 $customViewId = $resultItem['id'];
                 if (!$customViewId) {
                     Logger::error('custom view id missing ' . var_export($resultItem, true));
+
                     continue;
                 }
                 $customViewCfg = isset($cfConfigMapping[$customViewId]) ? $cfConfigMapping[$customViewId] : null;
                 if (!$customViewCfg) {
                     Logger::error('no custom view config for id  ' . $customViewId);
+
                     continue;
                 }
 
@@ -984,7 +992,7 @@ class Config implements \ArrayAccess
             $item = [
                 'name' => $configName,
                 'icon' => isset($configItem['icon']) ? $configItem['icon'] : null,
-                'iconCls' => isset($configItem['iconCls']) ? $configItem['iconCls'] : null
+                'iconCls' => isset($configItem['iconCls']) ? $configItem['iconCls'] : null,
             ];
             if ($user) {
                 $item['active'] = $configName == $currentConfigName;
@@ -1081,6 +1089,8 @@ class Config implements \ArrayAccess
     /**
      * @internal
      *
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @param string $environment
      */
     public static function setEnvironment($environment)
@@ -1090,6 +1100,8 @@ class Config implements \ArrayAccess
 
     /**
      * @internal
+     *
+     * @deprecated Will be removed in Pimcore 10
      *
      * @return EnvironmentConfigInterface
      */
@@ -1105,6 +1117,8 @@ class Config implements \ArrayAccess
     /**
      * @internal
      *
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @param EnvironmentConfigInterface $environmentConfig
      */
     public static function setEnvironmentConfig(EnvironmentConfigInterface $environmentConfig)
@@ -1114,6 +1128,8 @@ class Config implements \ArrayAccess
 
     /**
      * @return mixed
+     *
+     * @deprecated since v6.9 and will be removed in Pimcore 10.
      */
     public static function getFlag($key)
     {
@@ -1164,6 +1180,8 @@ class Config implements \ArrayAccess
     /**
      * @internal
      *
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @param string $varName
      * @param mixed $default
      *
@@ -1179,6 +1197,8 @@ class Config implements \ArrayAccess
 
     /**
      * @internal
+     *
+     * @deprecated Will be removed in Pimcore 10
      */
     public static function initDebugDevMode()
     {

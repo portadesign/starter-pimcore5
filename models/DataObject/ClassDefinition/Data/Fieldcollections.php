@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -21,10 +20,13 @@ use Pimcore\Model;
 use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\Webservice;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool\Cast;
 
-class Fieldcollections extends Data implements CustomResourcePersistingInterface, LazyLoadingSupportInterface
+class Fieldcollections extends Data implements CustomResourcePersistingInterface, LazyLoadingSupportInterface, TypeDeclarationSupportInterface, NormalizerInterface
 {
+    use DataObject\ClassDefinition\NullablePhpdocReturnTypeTrait;
+
     /**
      * Static type of this element
      *
@@ -100,7 +102,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -144,7 +146,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
                         'data' => $collectionData,
                         'type' => $item->getType(),
                         'oIndex' => $idx,
-                        'title' => $collectionDef->getTitle()
+                        'title' => $collectionDef->getTitle(),
                     ];
                 }
             }
@@ -157,7 +159,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
      * @see Data::getDataFromEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return DataObject\Fieldcollection
@@ -200,8 +202,8 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
                                 'containerKey' => $collectionKey,
                                 'fieldname' => $fieldname,
                                 'index' => $count,
-                                'oIndex' => $oIndex
-                            ]
+                                'oIndex' => $oIndex,
+                            ],
                         ];
 
                         $collectionData[$fd->getName()] = $fd->getDataFromEditmode(
@@ -261,6 +263,8 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param mixed $params
@@ -318,8 +322,8 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
             $params = [
                 'context' => [
                     'containerType' => 'fieldcollection',
-                    'fieldname' => $this->getName()
-                ]
+                    'fieldname' => $this->getName(),
+                ],
             ];
 
             $container->save($object, $params);
@@ -393,7 +397,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
     /**
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -438,7 +442,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
      * @deprecated
      *
      * @param mixed $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      * @param Model\Webservice\IdMapperInterface|null $idMapper
      *
@@ -486,10 +490,11 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
                                     'containerType' => 'fieldcollection',
                                     'containerKey' => $fieldcollection,
                                     'fieldname' => $fd->getName(),
-                                    'index' => $count
-                                ]];
+                                    'index' => $count,
+                                ], ];
 
                             $collectionData[$fd->getName()] = $fd->getFromWebserviceImport($field->value, $object, $params, $idMapper);
+
                             break;
                         }
                     }
@@ -615,6 +620,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
             if ($validationExceptions) {
                 $aggregatedExceptions = new Model\Element\ValidationException();
                 $aggregatedExceptions->setSubItems($validationExceptions);
+
                 throw $aggregatedExceptions;
             }
         }
@@ -694,7 +700,7 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
         $code = '';
 
         $code .= '/**' . "\n";
-        $code .= '* @return ' . $this->getPhpdocType() . "\n";
+        $code .= '* @return ' . $this->getPhpdocReturnType() . "\n";
         $code .= '*/' . "\n";
         $code .= 'public function get' . ucfirst($key) . " () {\n";
 
@@ -783,18 +789,6 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
         $value['type'] = 'html';
 
         return $value;
-    }
-
-    /**
-     * @param array $data
-     * @param DataObject\Concrete $object
-     * @param array $params
-     *
-     * @return mixed
-     */
-    public function getDiffDataFromEditmode($data, $object = null, $params = [])
-    {
-        return parent::getDiffDataFromEditmode($data, $object, $params);
     }
 
     /**
@@ -986,5 +980,77 @@ class Fieldcollections extends Data implements CustomResourcePersistingInterface
     public function supportsInheritance()
     {
         return false;
+    }
+
+    /** { @inheritdoc } */
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof DataObject\Fieldcollection) {
+            $resultItems = [];
+            $items = $value->getItems();
+
+            /** @var DataObject\Fieldcollection\Data\AbstractData $item */
+            foreach ($items as $item) {
+                $type = $item->getType();
+
+                $resultItem = ['type' => $type];
+
+                $fcDef = DataObject\Fieldcollection\Definition::getByKey($type);
+                $fcs = $fcDef->getFieldDefinitions();
+                foreach ($fcs as $fc) {
+                    $getter = 'get' . ucfirst($fc->getName());
+                    $value = $item->$getter();
+
+                    if ($fc instanceof NormalizerInterface) {
+                        $value = $fc->normalize($value, $params);
+                    }
+                    $resultItem[$fc->getName()] = $value;
+                }
+
+                $resultItems[] = $resultItem;
+            }
+
+            return $resultItems;
+        }
+
+        return null;
+    }
+
+    /** { @inheritdoc } */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $resultItems = [];
+            foreach ($value as $idx => $itemData) {
+                $type = $itemData['type'];
+                $fcDef = DataObject\Fieldcollection\Definition::getByKey($type);
+
+                $collectionClass = '\\Pimcore\\Model\\DataObject\\Fieldcollection\\Data\\' . ucfirst($type);
+                /** @var DataObject\Fieldcollection\Data\AbstractData $collection */
+                $collection = \Pimcore::getContainer()->get('pimcore.model.factory')->build($collectionClass);
+                $collection->setObject($params['object'] ?? null);
+                $collection->setIndex($idx);
+                $collection->setFieldname($params['fieldname'] ?? null);
+
+                foreach ($itemData as $fieldKey => $fieldValue) {
+                    if ($fieldKey == 'type') {
+                        continue;
+                    }
+                    $fc = $fcDef->getFieldDefinition($fieldKey);
+                    if ($fc instanceof NormalizerInterface) {
+                        $fieldValue = $fc->denormalize($fieldValue, $params);
+                    }
+                    $collection->set($fieldKey, $fieldValue);
+                }
+                $resultItems[] = $collection;
+            }
+
+            $resultCollection = new DataObject\Fieldcollection();
+            $resultCollection->setItems($resultItems);
+
+            return $resultCollection;
+        }
+
+        return null;
     }
 }

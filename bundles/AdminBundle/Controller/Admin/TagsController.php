@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -37,12 +38,16 @@ class TagsController extends AdminController
      */
     public function addAction(Request $request)
     {
-        $tag = new Tag();
-        $tag->setName(strip_tags($request->get('text')));
-        $tag->setParentId(intval($request->get('parentId')));
-        $tag->save();
+        try {
+            $tag = new Tag();
+            $tag->setName(strip_tags($request->get('text')));
+            $tag->setParentId(intval($request->get('parentId')));
+            $tag->save();
 
-        return $this->adminJson(['success' => true, 'id' => $tag->getId()]);
+            return $this->adminJson(['success' => true, 'id' => $tag->getId()]);
+        } catch (\Exception $e) {
+            return $this->adminJson(['success' => false, 'message' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -105,13 +110,13 @@ class TagsController extends AdminController
     public function treeGetChildrenByIdAction(Request $request)
     {
         $showSelection = $request->get('showSelection') == 'true';
-        $assginmentCId = intval($request->get('assignmentCId'));
-        $assginmentCType = strip_tags($request->get('assignmentCType'));
+        $assignmentCId = intval($request->get('assignmentCId'));
+        $assignmentCType = strip_tags($request->get('assignmentCType'));
 
         $recursiveChildren = false;
         $assignedTagIds = [];
-        if ($assginmentCId && $assginmentCType) {
-            $assignedTags = Tag::getTagsForElement($assginmentCType, $assginmentCId);
+        if ($assignmentCId && $assignmentCType) {
+            $assignedTags = Tag::getTagsForElement($assignmentCType, $assignmentCId);
 
             foreach ($assignedTags as $assignedTag) {
                 $assignedTagIds[$assignedTag->getId()] = $assignedTag;
@@ -129,9 +134,9 @@ class TagsController extends AdminController
         if (!empty($request->get('filter'))) {
             $filterIds = [0];
             $filterTagList = new Tag\Listing();
-            $filterTagList->setCondition('`name` LIKE '. $filterTagList->quote('%'. $request->get('filter') .'%'));
+            $filterTagList->setCondition('LOWER(`name`) LIKE ?', ['%' . $filterTagList->escapeLike(mb_strtolower($request->get('filter'))) . '%']);
             foreach ($filterTagList->load() as $filterTag) {
-                if ($parentId = $filterTag->getParentId() == 0) {
+                if ($filterTag->getParentId() == 0) {
                     $filterIds[] = $filterTag->getId();
                 } else {
                     $ids = explode('/', $filterTag->getIdPath());
@@ -173,8 +178,8 @@ class TagsController extends AdminController
             'leaf' => !$tag->hasChildren(),
             'iconCls' => 'pimcore_icon_element_tags',
             'qtipCfg' => [
-                'title' => 'ID: ' . $tag->getId()
-            ]
+                'title' => 'ID: ' . $tag->getId(),
+            ],
         ];
 
         if ($showSelection) {
@@ -278,22 +283,25 @@ class TagsController extends AdminController
         $idList = [];
         switch ($elementType) {
             case 'object':
-                $object = \Pimcore\Model\DataObject\AbstractObject::getById($elementId);
+                $object = \Pimcore\Model\DataObject::getById($elementId);
                 if ($object) {
                     $idList = $this->getSubObjectIds($object, $eventDispatcher);
                 }
+
                 break;
             case 'asset':
                 $asset = \Pimcore\Model\Asset::getById($elementId);
                 if ($asset) {
                     $idList = $this->getSubAssetIds($asset, $eventDispatcher);
                 }
+
                 break;
             case 'document':
                 $document = \Pimcore\Model\Document::getById($elementId);
                 if ($document) {
                     $idList = $this->getSubDocumentIds($document, $eventDispatcher);
                 }
+
                 break;
         }
 
@@ -327,11 +335,11 @@ class TagsController extends AdminController
              )';
         }
 
-        $childsList->setCondition($condition, $object->getRealFullPath() . '/%');
+        $childsList->setCondition($condition, $childsList->escapeLike($object->getRealFullPath()) . '/%');
 
         $beforeListLoadEvent = new GenericEvent($this, [
             'list' => $childsList,
-            'context' => []
+            'context' => [],
         ]);
         $eventDispatcher->dispatch(AdminEvents::OBJECT_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
         /** @var \Pimcore\Model\DataObject\Listing $childsList */
@@ -359,11 +367,11 @@ class TagsController extends AdminController
             )';
         }
 
-        $childsList->setCondition($condition, $asset->getRealFullPath() . '/%');
+        $childsList->setCondition($condition, $childsList->escapeLike($asset->getRealFullPath()) . '/%');
 
         $beforeListLoadEvent = new GenericEvent($this, [
             'list' => $childsList,
-            'context' => []
+            'context' => [],
         ]);
         $eventDispatcher->dispatch(AdminEvents::ASSET_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
         /** @var \Pimcore\Model\Asset\Listing $childsList */
@@ -391,11 +399,11 @@ class TagsController extends AdminController
             )';
         }
 
-        $childsList->setCondition($condition, $document->getRealFullPath() . '/%');
+        $childsList->setCondition($condition, $childsList->escapeLike($document->getRealFullPath()) . '/%');
 
         $beforeListLoadEvent = new GenericEvent($this, [
             'list' => $childsList,
-            'context' => []
+            'context' => [],
         ]);
         $eventDispatcher->dispatch(AdminEvents::DOCUMENT_LIST_BEFORE_LIST_LOAD, $beforeListLoadEvent);
         /** @var \Pimcore\Model\Document\Listing $childsList */

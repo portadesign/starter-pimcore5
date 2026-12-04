@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\CartManager;
@@ -98,12 +99,13 @@ class Cart extends AbstractCart implements CartInterface
     public static function getById($id)
     {
         $cacheKey = Cart\Dao::TABLE_NAME . '_' . $id;
+
         try {
             $cart = Runtime::get($cacheKey);
         } catch (\Exception $e) {
             try {
                 $cartClass = get_called_class();
-                /* @var CartInterface $cart */
+                // @var Cart $cart
                 $cart = new $cartClass;
                 $cart->setIgnoreReadonly();
                 $cart->getDao()->getById($id);
@@ -159,15 +161,27 @@ class Cart extends AbstractCart implements CartInterface
     }
 
     /**
-     * @param bool|false $countSubItems
+     * @param mixed $countSubItems - use one of COUNT_MAIN_ITEMS_ONLY, COUNT_MAIN_OR_SUB_ITEMS, COUNT_MAIN_AND_SUB_ITEMS
      *
      * @return int
      */
-    public function getItemCount($countSubItems = false)
+    public function getItemCount(/*?string*/ $countSubItems = false)
     {
-        if ($countSubItems) {
-            return parent::getItemCount($countSubItems);
-        } else {
+        if (is_bool($countSubItems) || $countSubItems === null) {
+            @trigger_error(
+                'Use of true/false for $countSubItems is deprecated and will be removed in version 10.0.0. Use one of COUNT_MAIN_ITEMS_ONLY, COUNT_MAIN_OR_SUB_ITEMS, COUNT_MAIN_AND_SUB_ITEMS instead.',
+                E_USER_DEPRECATED
+            );
+        }
+
+        //TODO remove this in Pimcore 10.0.0
+        if ($countSubItems === false) {
+            $countSubItems = self::COUNT_MAIN_ITEMS_ONLY;
+        } elseif ($countSubItems !== self::COUNT_MAIN_ITEMS_ONLY && $countSubItems !== self::COUNT_MAIN_OR_SUB_ITEMS && $countSubItems !== self::COUNT_MAIN_AND_SUB_ITEMS) {
+            $countSubItems = self::COUNT_MAIN_AND_SUB_ITEMS;
+        }
+
+        if ($countSubItems === self::COUNT_MAIN_ITEMS_ONLY) {
             if ($this->itemCount == null) {
                 $itemList = new CartItem\Listing();
                 $itemList->setCartItemClassName($this->getCartItemClassName());
@@ -176,14 +190,27 @@ class Cart extends AbstractCart implements CartInterface
             }
 
             return $this->itemCount;
+        } else {
+            return parent::getItemCount($countSubItems);
         }
     }
 
-    public function getItemAmount($countSubItems = false)
+    public function getItemAmount(/*?string*/ $countSubItems = false)
     {
-        if ($countSubItems) {
-            return parent::getItemAmount($countSubItems);
-        } else {
+        if (is_bool($countSubItems)) {
+            @trigger_error(
+                'Use of true/false for $countSubItems is deprecated and will be removed in version 10.0.0. Use one of COUNT_MAIN_ITEMS_ONLY, COUNT_MAIN_OR_SUB_ITEMS, COUNT_MAIN_AND_SUB_ITEMS instead.',
+                E_USER_DEPRECATED
+            );
+        }
+
+        if ($countSubItems === false) {
+            $countSubItems = self::COUNT_MAIN_ITEMS_ONLY;
+        } elseif ($countSubItems !== self::COUNT_MAIN_ITEMS_ONLY && $countSubItems !== self::COUNT_MAIN_OR_SUB_ITEMS && $countSubItems !== self::COUNT_MAIN_AND_SUB_ITEMS) {
+            $countSubItems = self::COUNT_MAIN_OR_SUB_ITEMS;
+        }
+
+        if ($countSubItems === self::COUNT_MAIN_ITEMS_ONLY) {
             if ($this->itemAmount == null) {
                 $itemList = new CartItem\Listing();
                 $itemList->setCartItemClassName($this->getCartItemClassName());
@@ -192,6 +219,8 @@ class Cart extends AbstractCart implements CartInterface
             }
 
             return $this->itemAmount;
+        } else {
+            return parent::getItemAmount($countSubItems);
         }
     }
 

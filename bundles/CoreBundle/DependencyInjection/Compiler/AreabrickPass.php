@@ -1,23 +1,26 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\DependencyInjection\Compiler;
 
-use Doctrine\Common\Inflector\Inflector;
+use Doctrine\Inflector\Inflector;
+use Doctrine\Inflector\InflectorFactory;
 use Pimcore\Extension\Document\Areabrick\AreabrickInterface;
 use Pimcore\Extension\Document\Areabrick\AreabrickManager;
 use Pimcore\Extension\Document\Areabrick\Exception\ConfigurationException;
+use Pimcore\Templating\Renderer\EditableRenderer;
 use Symfony\Component\Config\Resource\DirectoryResource;
 use Symfony\Component\Config\Resource\FileExistenceResource;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -29,6 +32,16 @@ use Symfony\Component\Finder\Finder;
 
 class AreabrickPass implements CompilerPassInterface
 {
+    /**
+     * @var Inflector
+     */
+    private $inflector;
+
+    public function __construct()
+    {
+        $this->inflector = InflectorFactory::create()->build();
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -67,6 +80,7 @@ class AreabrickPass implements CompilerPassInterface
 
             // handle bricks implementing ContainerAwareInterface
             $this->handleContainerAwareDefinition($container, $definition);
+            $this->handleEditableRendererCall($definition);
         }
 
         // autoload areas from bundles if not yet defined via service config
@@ -125,15 +139,29 @@ class AreabrickPass implements CompilerPassInterface
                 // register brick on the areabrick manager
                 $areaManagerDefinition->addMethodCall('registerService', [
                     $bundleArea['brickId'],
-                    $bundleArea['serviceId']
+                    $bundleArea['serviceId'],
                 ]);
 
                 // handle bricks implementing ContainerAwareInterface
                 $this->handleContainerAwareDefinition($container, $definition, $reflector);
+                $this->handleEditableRendererCall($definition);
             }
         }
 
         return $locatorMapping;
+    }
+
+    /**
+     * @param Definition $definition
+     *
+     * @throws \ReflectionException
+     */
+    private function handleEditableRendererCall(Definition $definition)
+    {
+        $reflector = new \ReflectionClass($definition->getClass());
+        if ($reflector->hasMethod('setEditableRenderer')) {
+            $definition->addMethodCall('setEditableRenderer', [new Reference(EditableRenderer::class)]);
+        }
     }
 
     /**
@@ -169,7 +197,7 @@ class AreabrickPass implements CompilerPassInterface
         $directory = implode(DIRECTORY_SEPARATOR, [
             $metadata['path'],
             'Document',
-            'Areabrick'
+            'Areabrick',
         ]);
 
         // update cache when directory is added/removed
@@ -240,7 +268,7 @@ class AreabrickPass implements CompilerPassInterface
      */
     protected function generateBrickId(\ReflectionClass $reflector)
     {
-        $id = Inflector::tableize($reflector->getShortName());
+        $id = $this->inflector->tableize($reflector->getShortName());
         $id = str_replace('_', '-', $id);
 
         return $id;
@@ -261,12 +289,12 @@ class AreabrickPass implements CompilerPassInterface
     protected function generateServiceId($bundleName, $subNamespace, $className)
     {
         $bundleName = str_replace('Bundle', '', $bundleName);
-        $bundleName = Inflector::tableize($bundleName);
+        $bundleName = $this->inflector->tableize($bundleName);
 
         if (!empty($subNamespace)) {
             $subNamespaceParts = [];
             foreach (explode('\\', $subNamespace) as $subNamespacePart) {
-                $subNamespaceParts[] = Inflector::tableize($subNamespacePart);
+                $subNamespaceParts[] = $this->inflector->tableize($subNamespacePart);
             }
 
             $subNamespace = implode('.', $subNamespaceParts) . '.';
@@ -274,7 +302,7 @@ class AreabrickPass implements CompilerPassInterface
             $subNamespace = '';
         }
 
-        $brickName = Inflector::tableize($className);
+        $brickName = $this->inflector->tableize($className);
 
         return sprintf('%s.area.brick.%s%s', $bundleName, $subNamespace, $brickName);
     }

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -33,6 +34,9 @@ use Pimcore\Localization\LocaleService;
 use Pimcore\Model\DataObject\Objectbrick\Data\PaymentProviderHeidelPay;
 use Pimcore\Model\DataObject\OnlineShopOrder;
 
+/**
+ * @deprecated since v6.8.0 and will be moved to package "pimcore/payment-provider-unzer" in Pimcore 10.
+ */
 class Heidelpay extends AbstractPayment implements PaymentInterface
 {
     /**
@@ -138,6 +142,7 @@ class Heidelpay extends AbstractPayment implements PaymentInterface
         }
 
         $url = null;
+
         try {
             $transaction = $heidelpay->charge(
                 $price->getAmount()->asString(2),
@@ -163,7 +168,7 @@ class Heidelpay extends AbstractPayment implements PaymentInterface
                     'heidelpay_paymentType' => $transaction->getPayment()->getPaymentType()->jsonSerialize(),
                     'heidelpay_paymentReference' => $config['paymentReference'],
                     'heidelpay_responseStatus' => '',
-                    'heidelpay_response' => $transaction->jsonSerialize()
+                    'heidelpay_response' => $transaction->jsonSerialize(),
                 ]
             );
             $orderAgent->updatePayment($paymentStatus);
@@ -227,7 +232,7 @@ class Heidelpay extends AbstractPayment implements PaymentInterface
                         'paymentMethod' => get_class($payment->getPaymentType()),
                         'clientMessage' => '',
                         'merchantMessage' => '',
-                        'chargeId' => $payment->getChargeByIndex(0)->getId()
+                        'chargeId' => $payment->getChargeByIndex(0)->getId(),
                 ]);
 
                 return new Status(
@@ -242,7 +247,7 @@ class Heidelpay extends AbstractPayment implements PaymentInterface
                         'heidelpay_paymentReference' => $paymentInfo->getPaymentReference(),
                         'heidelpay_paymentMethod' => get_class($payment->getPaymentType()),
                         'heidelpay_responseStatus' => 'completed',
-                        'heidelpay_response' => $payment->jsonSerialize()
+                        'heidelpay_response' => $payment->jsonSerialize(),
                     ]
                 );
             } elseif ($payment->isPending()) {
@@ -258,7 +263,7 @@ class Heidelpay extends AbstractPayment implements PaymentInterface
                         'heidelpay_paymentReference' => $paymentInfo->getPaymentReference(),
                         'heidelpay_paymentMethod' => get_class($payment->getPaymentType()),
                         'heidelpay_responseStatus' => 'pending',
-                        'heidelpay_response' => $payment->jsonSerialize()
+                        'heidelpay_response' => $payment->jsonSerialize(),
                     ]
                 );
             }

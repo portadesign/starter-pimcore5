@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Webservice
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Webservice;
@@ -32,7 +30,7 @@ class Tool
         $modelsDir = PIMCORE_PATH.'/models/';
         $files = rscandir($modelsDir);
         $includePatterns = [
-            "/Webservice\/Data/"
+            "/Webservice\/Data/",
         ];
         $classMap = [];
 
@@ -47,6 +45,7 @@ class Tool
                     foreach ($includePatterns as $pattern) {
                         if (preg_match($pattern, $file)) {
                             $match = true;
+
                             break;
                         }
                     }

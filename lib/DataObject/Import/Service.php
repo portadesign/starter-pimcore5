@@ -7,20 +7,16 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\Import;
 
-use DeepCopy\DeepCopy;
 use Pimcore\DataObject\Import\ColumnConfig\ConfigElementInterface;
 use Pimcore\DataObject\Import\ColumnConfig\Operator\Factory\OperatorFactoryInterface;
 use Pimcore\DataObject\Import\ColumnConfig\Operator\OperatorInterface;
@@ -29,12 +25,16 @@ use Pimcore\DataObject\Import\ColumnConfig\Value\ValueInterface;
 use Pimcore\DataObject\Import\Resolver\ResolverInterface;
 use Pimcore\Db;
 use Pimcore\Model\DataObject\ClassDefinition;
+use Pimcore\Model\Element\Service as ElementService;
 use Pimcore\Model\GridConfig;
 use Pimcore\Model\ImportConfig;
 use Pimcore\Model\User;
 use Pimcore\Tool;
 use Psr\Container\ContainerInterface;
 
+/**
+ * @deprecated since v6.9 and will be removed in Pimcore 10.
+ */
 class Service
 {
     const FORBIDDEN_KEYS = ['id', 'fullpath', 'filename', 'published', 'creationDate', 'modificationDate', 'key'];
@@ -297,7 +297,7 @@ class Service
                             $validLanguages = Tool::getValidLanguages();
                         }
                         foreach ($validLanguages as $validLanguage) {
-                            $copier = new DeepCopy();
+                            $copier = ElementService::getDeepCopyInstance(null, ['source' => __METHOD__]);
                             $lfImportColumn = $copier->copy($importColumn);
                             $lfImportColumn->attributes->class = 'LocaleSwitcher';
                             $lfImportColumn->attributes->locale = $validLanguage;

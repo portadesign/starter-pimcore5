@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -39,6 +40,8 @@ class MiscController extends AdminController
     /**
      * @Route("/get-available-modules", name="pimcore_admin_misc_getavailablemodules", methods={"GET"})
      *
+     * @deprecated
+     *
      * @param ControllerDataProvider $provider
      *
      * @return JsonResponse
@@ -50,19 +53,21 @@ class MiscController extends AdminController
 
         $result = array_map(function (BundleInterface $bundle) {
             return [
-                'name' => $bundle->getName()
+                'name' => $bundle->getName(),
             ];
         }, $bundles);
 
         sort($result);
 
         return $this->adminJson([
-            'data' => $result
+            'data' => $result,
         ]);
     }
 
     /**
      * @Route("/get-available-controllers", name="pimcore_admin_misc_getavailablecontrollers", methods={"GET"})
+     *
+     * @deprecated
      *
      * @param Request $request
      * @param ControllerDataProvider $provider
@@ -77,19 +82,44 @@ class MiscController extends AdminController
 
         $result = array_map(function ($controller) {
             return [
-                'name' => $controller
+                'name' => $controller,
             ];
         }, $controllers);
 
         sort($result);
 
         return $this->adminJson([
-            'data' => $result
+            'data' => $result,
+        ]);
+    }
+
+    /**
+     * @Route("/get-available-controller-references", name="pimcore_admin_misc_getavailablecontroller_references", methods={"GET"})
+     *
+     * @param Request $request
+     * @param ControllerDataProvider $provider
+     *
+     * @return JsonResponse
+     */
+    public function getAvailableControllerReferencesAction(Request $request, ControllerDataProvider $provider)
+    {
+        $controllerReferences = $provider->getControllerReferences();
+
+        $result = array_map(function ($controller) {
+            return [
+                'name' => $controller,
+            ];
+        }, $controllerReferences);
+
+        return $this->adminJson([
+            'data' => $result,
         ]);
     }
 
     /**
      * @Route("/get-available-actions", name="pimcore_admin_misc_getavailableactions", methods={"GET"})
+     *
+     * @deprecated
      *
      * @param Request $request
      * @param ControllerDataProvider $provider
@@ -113,14 +143,14 @@ class MiscController extends AdminController
 
         $result = array_map(function ($action) {
             return [
-                'name' => $action
+                'name' => $action,
             ];
         }, $actions);
 
         sort($result);
 
         return $this->adminJson([
-            'data' => $result
+            'data' => $result,
         ]);
     }
 
@@ -137,14 +167,14 @@ class MiscController extends AdminController
 
         $result = array_map(function ($template) {
             return [
-                'path' => $template
+                'path' => $template,
             ];
         }, $templates);
 
         sort($result);
 
         return $this->adminJson([
-            'data' => $result
+            'data' => $result,
         ]);
     }
 
@@ -256,7 +286,7 @@ class MiscController extends AdminController
     public function pingAction(Request $request)
     {
         $response = [
-            'success' => true
+            'success' => true,
         ];
 
         return $this->adminJson($response);
@@ -288,11 +318,11 @@ class MiscController extends AdminController
     public function getValidFilenameAction(Request $request)
     {
         return $this->adminJson([
-            'filename' => \Pimcore\Model\Element\Service::getValidKey($request->get('value'), $request->get('type'))
+            'filename' => \Pimcore\Model\Element\Service::getValidKey($request->get('value'), $request->get('type')),
         ]);
     }
 
-    /* FILEEXPLORER */
+    // FILEEXPLORER
 
     /**
      * @Route("/fileexplorer-tree", name="pimcore_admin_misc_fileexplorertree", methods={"GET"})
@@ -322,7 +352,7 @@ class MiscController extends AdminController
                     'id' => '/fileexplorer' . str_replace(PIMCORE_PROJECT_ROOT, '', $file),
                     'text' => $item,
                     'leaf' => true,
-                    'writeable' => is_writable($file)
+                    'writeable' => is_writable($file),
                 ];
 
                 if (is_dir($file)) {
@@ -362,7 +392,7 @@ class MiscController extends AdminController
             if (is_readable($file)) {
                 $content = file_get_contents($file);
                 $success = true;
-                $writeable = is_writeable($file);
+                $writeable = is_writable($file);
             }
         }
 
@@ -371,7 +401,7 @@ class MiscController extends AdminController
             'content' => $content,
             'writeable' => $writeable,
             'filename' => basename($file),
-            'path' => preg_replace('@^' . preg_quote(PIMCORE_PROJECT_ROOT, '@') . '@', '', $file)
+            'path' => preg_replace('@^' . preg_quote(PIMCORE_PROJECT_ROOT, '@') . '@', '', $file),
         ]);
     }
 
@@ -390,7 +420,7 @@ class MiscController extends AdminController
 
         if ($request->get('content') && $request->get('path')) {
             $file = $this->getFileexplorerPath($request, 'path');
-            if (is_file($file) && is_writeable($file)) {
+            if (is_file($file) && is_writable($file)) {
                 File::put($file, $request->get('content'));
 
                 $success = true;
@@ -398,7 +428,7 @@ class MiscController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -426,7 +456,7 @@ class MiscController extends AdminController
                 throw new \Exception('not allowed');
             }
 
-            if (is_writeable(dirname($file))) {
+            if (is_writable(dirname($file))) {
                 File::put($file, '');
 
                 $success = true;
@@ -434,7 +464,7 @@ class MiscController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -462,7 +492,7 @@ class MiscController extends AdminController
                 throw new \Exception('not allowed');
             }
 
-            if (is_writeable(dirname($file))) {
+            if (is_writable(dirname($file))) {
                 File::mkdir($file);
 
                 $success = true;
@@ -470,7 +500,7 @@ class MiscController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -488,14 +518,14 @@ class MiscController extends AdminController
 
         if ($request->get('path')) {
             $file = $this->getFileexplorerPath($request, 'path');
-            if (is_writeable($file)) {
+            if (is_writable($file)) {
                 unlink($file);
                 $success = true;
             }
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -519,7 +549,7 @@ class MiscController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -563,7 +593,7 @@ class MiscController extends AdminController
         }
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -582,8 +612,9 @@ class MiscController extends AdminController
 
         $limit = intval($request->get('limit'));
         $offset = intval($request->get('start'));
-        $sort = $request->get('sort');
-        $dir = $request->get('dir');
+        $sortInfo = json_decode($request->get('sort'), true)[0];
+        $sort = $sortInfo['property'] ?? null;
+        $dir = $sortInfo['direction'] ?? null;
         $filter = $request->get('filter');
         if (!$limit) {
             $limit = 20;
@@ -615,7 +646,7 @@ class MiscController extends AdminController
         return $this->adminJson([
             'items' => $logs,
             'total' => $total,
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -634,7 +665,7 @@ class MiscController extends AdminController
         $db->query('TRUNCATE TABLE http_error_log');
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -680,7 +711,7 @@ class MiscController extends AdminController
             if (strlen($short) == 2) {
                 $options[] = [
                     'name' => $translation,
-                    'code' => $short
+                    'code' => $short,
                 ];
             }
         }
@@ -703,7 +734,7 @@ class MiscController extends AdminController
         foreach ($locales as $short => $translation) {
             $options[] = [
                 'name' => $translation,
-                'code' => $short
+                'code' => $short,
             ];
         }
 

@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Webservice
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Webservice;
@@ -57,8 +55,7 @@ class Service
         try {
             $folder = Document::getById($id);
             if ($folder instanceof Document\Folder) {
-                $className = Webservice\Data\Mapper::findWebserviceClass($folder, 'out');
-                $apiFolder = Webservice\Data\Mapper::map($folder, $className, 'out');
+                $apiFolder = Webservice\Data\Mapper::map($folder, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Folder\\Out', 'out');
 
                 return $apiFolder;
             }
@@ -66,6 +63,7 @@ class Service
             throw new \Exception('Document Folder with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -82,8 +80,7 @@ class Service
         try {
             $link = Document::getById($id);
             if ($link instanceof Document\Link) {
-                $className = Webservice\Data\Mapper::findWebserviceClass($link, 'out');
-                $apiLink = Webservice\Data\Mapper::map($link, $className, 'out');
+                $apiLink = Webservice\Data\Mapper::map($link, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Link\\Out', 'out');
 
                 return $apiLink;
             }
@@ -91,6 +88,7 @@ class Service
             throw new \Exception('Document Link with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -107,8 +105,7 @@ class Service
         try {
             $link = Document::getById($id);
             if ($link instanceof Document\Hardlink) {
-                $className = Webservice\Data\Mapper::findWebserviceClass($link, 'out');
-                $apiLink = Webservice\Data\Mapper::map($link, $className, 'out');
+                $apiLink = Webservice\Data\Mapper::map($link, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Hardlink\\Out', 'out');
 
                 return $apiLink;
             }
@@ -116,6 +113,7 @@ class Service
             throw new \Exception('Document Hardlink with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -132,8 +130,7 @@ class Service
         try {
             $link = Document::getById($id);
             if ($link instanceof Document\Email) {
-                $className = Webservice\Data\Mapper::findWebserviceClass($link, 'out');
-                $apiLink = Webservice\Data\Mapper::map($link, $className, 'out');
+                $apiLink = Webservice\Data\Mapper::map($link, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Email\\Out', 'out');
 
                 return $apiLink;
             }
@@ -141,6 +138,7 @@ class Service
             throw new \Exception('Document Email with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -159,8 +157,7 @@ class Service
             if ($page instanceof Document\Page) {
                 // load all data (eg. href, snippet, ... which are lazy loaded)
                 Document\Service::loadAllDocumentFields($page);
-                $className = Webservice\Data\Mapper::findWebserviceClass($page, 'out');
-                $apiPage = Webservice\Data\Mapper::map($page, $className, 'out');
+                $apiPage = Webservice\Data\Mapper::map($page, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Page\\Out', 'out');
 
                 return $apiPage;
             }
@@ -168,6 +165,7 @@ class Service
             throw new \Exception('Document Page with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -186,8 +184,7 @@ class Service
             if ($snippet instanceof Document\Snippet) {
                 // load all data (eg. href, snippet, ... which are lazy loaded)
                 Document\Service::loadAllDocumentFields($snippet);
-                $className = Webservice\Data\Mapper::findWebserviceClass($snippet, 'out');
-                $apiSnippet = Webservice\Data\Mapper::map($snippet, $className, 'out');
+                $apiSnippet = Webservice\Data\Mapper::map($snippet, '\\Pimcore\\Model\\Webservice\\Data\\Document\\Snippet\\Out', 'out');
 
                 return $apiSnippet;
             }
@@ -195,6 +192,7 @@ class Service
             throw new \Exception('Document Snippet with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -244,7 +242,7 @@ class Service
                 'orderKey' => $orderKey,
                 'offset' => $offset,
                 'limit' => $limit,
-                'groupBy' => $groupBy
+                'groupBy' => $groupBy,
             ]);
             $list->setUnpublished(1);
 
@@ -264,6 +262,7 @@ class Service
             return $items;
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -289,6 +288,7 @@ class Service
             throw new \Exception('Document with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -313,6 +313,7 @@ class Service
             throw new \Exception('Document with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -334,6 +335,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -355,6 +357,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -376,6 +379,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -397,6 +401,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -418,6 +423,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -439,6 +445,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -460,6 +467,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -481,6 +489,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -502,6 +511,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -523,6 +533,7 @@ class Service
             }
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -543,9 +554,11 @@ class Service
 
                 return $this->create($wsDocument, $document);
             }
+
             throw new \Exception('Unable to create new Document Page.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -570,6 +583,7 @@ class Service
             throw new \Exception('Unable to create new Document Snippet.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -594,6 +608,7 @@ class Service
             throw new \Exception('Unable to create new Document Snippet.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -614,9 +629,11 @@ class Service
 
                 return $this->create($wsDocument, $document);
             }
+
             throw new \Exception('Unable to create new Document Folder.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -637,9 +654,11 @@ class Service
 
                 return $this->create($wsDocument, $document);
             }
+
             throw new \Exception('Unable to create new Document Link.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -660,9 +679,11 @@ class Service
 
                 return $this->create($wsDocument, $document);
             }
+
             throw new \Exception('Unable to create new Document Hardlink.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -683,9 +704,11 @@ class Service
 
                 return $this->create($wsDocument, $asset);
             }
+
             throw new \Exception('Unable to create new Asset Folder.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -719,6 +742,7 @@ class Service
             throw new \Exception('Unable to create new Asset File.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -743,6 +767,7 @@ class Service
             throw new \Exception('Unable to create new Object Folder.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -770,6 +795,7 @@ class Service
             throw new \Exception('Unable to create new Object Concrete.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -795,6 +821,7 @@ class Service
             throw new \Exception('Asset Folder with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -820,6 +847,7 @@ class Service
             throw new \Exception('Asset File with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -895,6 +923,7 @@ class Service
             return $items;
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -919,6 +948,7 @@ class Service
             throw new \Exception('Asset with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -943,6 +973,7 @@ class Service
             throw new \Exception('Object Folder with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -970,6 +1001,7 @@ class Service
             throw new \Exception('Object with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -1057,6 +1089,7 @@ class Service
             return $items;
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -1082,6 +1115,7 @@ class Service
             throw new \Exception('Object with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -1106,6 +1140,7 @@ class Service
             throw new \Exception('Object with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -1291,6 +1326,7 @@ class Service
             throw new \Exception('Class with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }
@@ -1317,6 +1353,7 @@ class Service
             throw new \Exception('Object with given ID (' . $id . ') does not exist.');
         } catch (\Exception $e) {
             Logger::error($e);
+
             throw $e;
         }
     }

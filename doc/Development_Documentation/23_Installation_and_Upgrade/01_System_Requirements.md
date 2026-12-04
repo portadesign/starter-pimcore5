@@ -9,7 +9,8 @@ For production we highly recommend a *nix based system.
 - Nginx
 
 
-### PHP >= 7.2
+### PHP ^7.2 
+PHP 8 is not supported by Pimcore 6.x. 
 Both **mod_php** and **FCGI (FPM)** are supported.  
 
 #### Required Settings and Modules & Extensions
@@ -121,8 +122,3 @@ Pimcore supports always the latest 2 versions of all 4 major desktop browsers at
 - Apple Safari
 
 *Note:* Microsoft Internet Explorer 11 won`t be supported from Pimcore 6.0.0 or higher. More details **[here](https://github.com/pimcore/pimcore/issues/2989)**.
-
-Click [here](http://browserl.ist/?q=last+2+Chrome+versions%2C+last+2+Firefox+versions%2C+last+2+Edge+versions%2C+last+1+IE+versions%2C+last+2+Safari+versions) 
-to check out the latest 2 versions at the current moment of all supported browsers. 
-Please keep in mind that this doesn't necessarily means that they are supported by the latest available Pimcore release, 
-the crucial factor are the versions available at the time of the release.

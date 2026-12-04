@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 /*global localStorage */
@@ -305,7 +305,7 @@ pimcore.helpers.recordElement = function (id, type, name) {
 };
 
 pimcore.helpers.openElement = function (idOrPath, type, subtype) {
-    if (typeof subtype != "undefined") {
+    if (typeof subtype != "undefined" && subtype !== null) {
         if (type == "document") {
             pimcore.helpers.openDocument(idOrPath, subtype);
         }
@@ -954,7 +954,7 @@ pimcore.helpers.addCsrfTokenToUrl = function (url) {
     return url;
 };
 
-pimcore.helpers.uploadDialog = function (url, filename, success, failure) {
+pimcore.helpers.uploadDialog = function (url, filename, success, failure, description) {
 
     if (typeof success != "function") {
         success = function () {
@@ -982,42 +982,54 @@ pimcore.helpers.uploadDialog = function (url, filename, success, failure) {
         modal: true
     });
 
+    var items = [];
+
+    if (description) {
+        items.push({
+           xtype: 'displayfield',
+           value: description
+        });
+    }
+
+    items.push({
+        xtype: 'fileuploadfield',
+        emptyText: t("select_a_file"),
+        fieldLabel: t("file"),
+        width: 470,
+        name: filename,
+        buttonText: "",
+        buttonConfig: {
+            iconCls: 'pimcore_icon_upload'
+        },
+        listeners: {
+            change: function () {
+                uploadForm.getForm().submit({
+                    url: url,
+                    params: {
+                        csrfToken: pimcore.settings['csrfToken']
+                    },
+                    waitMsg: t("please_wait"),
+                    success: function (el, res) {
+                        // content-type in response has to be text/html, otherwise (when application/json is sent)
+                        // chrome will complain in Ext.form.Action.Submit and mark the submission as failed
+                        success(res);
+                        uploadWindowCompatible.close();
+                    },
+                    failure: function (el, res) {
+                        failure(res);
+                        uploadWindowCompatible.close();
+                    }
+                });
+            }
+        }
+    });
+
+
     var uploadForm = new Ext.form.FormPanel({
         fileUpload: true,
         width: 500,
         bodyStyle: 'padding: 10px;',
-        items: [{
-            xtype: 'fileuploadfield',
-            emptyText: t("select_a_file"),
-            fieldLabel: t("file"),
-            width: 470,
-            name: filename,
-            buttonText: "",
-            buttonConfig: {
-                iconCls: 'pimcore_icon_upload'
-            },
-            listeners: {
-                change: function () {
-                    uploadForm.getForm().submit({
-                        url: url,
-                        params: {
-                            csrfToken: pimcore.settings['csrfToken']
-                        },
-                        waitMsg: t("please_wait"),
-                        success: function (el, res) {
-                            // content-type in response has to be text/html, otherwise (when application/json is sent)
-                            // chrome will complain in Ext.form.Action.Submit and mark the submission as failed
-                            success(res);
-                            uploadWindowCompatible.close();
-                        },
-                        failure: function (el, res) {
-                            failure(res);
-                            uploadWindowCompatible.close();
-                        }
-                    });
-                }
-            }
-        }]
+        items: items
     });
 
     uploadWindowCompatible.add(uploadForm);
@@ -2391,7 +2403,7 @@ pimcore.helpers.removeOtherConfigs = function (objectId, classId, gridConfigId, 
     });
 };
 
-pimcore.helpers.saveColumnConfig = function (objectId, classId, configuration, searchType, button, callback, settings, type) {
+pimcore.helpers.saveColumnConfig = function (objectId, classId, configuration, searchType, button, callback, settings, type, context) {
 
     type = type || "object";
 
@@ -2417,6 +2429,7 @@ pimcore.helpers.saveColumnConfig = function (objectId, classId, configuration, s
             gridconfig: Ext.encode(configuration),
             searchType: searchType,
             settings: Ext.encode(settings),
+            context: Ext.encode(context),
             type: type
         };
 
@@ -2585,6 +2598,8 @@ pimcore.helpers.requestNicePathData = function (source, targets, config, fieldCo
             }
         }.bind(this)
     });
+
+    return true;
 };
 
 pimcore.helpers.getNicePathHandlerStore = function (store, config, gridView, responseData) {
@@ -2685,8 +2700,10 @@ pimcore.helpers.exportWarning = function (type, callback) {
         buttons: [{
             text: t("OK"),
             handler: function () {
-                callback(formPanel.getValues());
-                window.close();
+                if (formPanel.isValid()) {
+                    callback(formPanel.getValues());
+                    window.close();
+                }
             }.bind(this)
         },
             {
@@ -3183,4 +3200,20 @@ pimcore.helpers.getProgressWindowListeners = function () {
             }
         }
     };
+};
+
+pimcore.helpers.reloadUserImage = function (userId) {
+    var image = Routing.generate('pimcore_admin_user_getimage', {id: userId, '_dc': Ext.Date.now()});
+
+    if (pimcore.currentuser.id == userId) {
+        Ext.get("pimcore_avatar").query('img')[0].src = image;
+    }
+
+    if (Ext.getCmp("pimcore_user_image_" + userId)) {
+        Ext.getCmp("pimcore_user_image_" + userId).setSrc(image);
+    }
+
+    if (Ext.getCmp("pimcore_profile_image_" + userId)) {
+        Ext.getCmp("pimcore_profile_image_" + userId).setSrc(image);
+    }
 };

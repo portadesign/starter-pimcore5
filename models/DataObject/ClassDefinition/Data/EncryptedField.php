@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -29,9 +28,10 @@ use Pimcore\Model\DataObject\ClassDefinition\Data;
  *
  * How to generate a key: vendor/bin/generate-defuse-key
  */
-class EncryptedField extends Data implements ResourcePersistenceAwareInterface
+class EncryptedField extends Data implements ResourcePersistenceAwareInterface, TypeDeclarationSupportInterface, EqualComparisonInterface, VarExporterInterface
 {
     use Extension\ColumnType;
+    use Model\DataObject\ClassDefinition\NullablePhpdocReturnTypeTrait;
 
     /**
      * don't throw an error it encrypted field cannot be decoded (default)
@@ -154,6 +154,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
         if ($data) {
             try {
                 $key = \Pimcore::getContainer()->getParameter('pimcore.encryption.secret');
+
                 try {
                     $key = Key::loadFromAsciiSafeString($key);
                 } catch (\Exception $e) {
@@ -162,6 +163,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
 
                         return null;
                     }
+
                     throw new \Exception('could not load key');
                 }
 
@@ -191,7 +193,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
      * @see ResourcePersistenceAwareInterface::getDataFromResource
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\EncryptedField|null
@@ -207,7 +209,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
             $field = new Model\DataObject\Data\EncryptedField($this->delegate, $data);
 
             if (isset($params['owner'])) {
-                $field->setOwner($params['owner'], $params['fieldname'], $params['language']);
+                $field->setOwner($params['owner'], $params['fieldname'], $params['language'] ?? null);
             }
 
             return $field;
@@ -220,7 +222,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string|null
@@ -242,7 +244,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
      * @see Data::getDataFromEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\EncryptedField|null
@@ -325,7 +327,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
      *
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param array $params
      *
      * @return string|null
@@ -403,9 +405,16 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
         }
     }
 
-    /** Encode value for packing it into a single column.
+    /**
+     * TODO switch to normalize as as soon as marshal gets kicked out. now it is to early because the delegate has
+     * to implement normalize as well
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
+     * Encode value for packing it into a single column.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -418,11 +427,11 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
             $result = $fd->marshal($value, $object, $params);
             if ($result) {
                 $params['asString'] = true;
-                if ($params['raw']) {
+                if ($params['raw'] ?? false) {
                     $result = $this->encrypt($result, $object, $params);
                 } else {
-                    $result['value'] = $this->encrypt($result['value'], $object, $params);
-                    $result['value2'] = $this->encrypt($result['value2'], $object, $params);
+                    $result['value'] = $this->encrypt($result['value'] ?? null, $object, $params);
+                    $result['value2'] = $this->encrypt($result['value2'] ?? null, $object, $params);
                 }
             }
 
@@ -431,8 +440,13 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
     }
 
     /** See marshal
+     * TODO switch to denormalize as as soon as marshal gets kicked out. now it is to early because the delegate has
+     * to implement denormalize as well
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -442,11 +456,11 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
         $fd = $this->getDelegateDatatypeDefinition();
         if ($fd && $value) {
             $params['asString'] = true;
-            if ($params['raw']) {
+            if ($params['raw'] ?? false) {
                 $value = $this->decrypt($value, $object, $params);
             } else {
-                $value['value'] = $this->decrypt($value['value'], $object, $params);
-                $value['value2'] = $this->decrypt($value['value2'], $object, $params);
+                $value['value'] = $this->decrypt($value['value'] ?? null, $object, $params);
+                $value['value2'] = $this->decrypt($value['value2'] ?? null, $object, $params);
             }
 
             $result = $fd->unmarshal($value, $object, $params);
@@ -460,7 +474,7 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
      *
      * @abstract
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param array $params
      *
      * @return string
@@ -484,6 +498,8 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
@@ -631,5 +647,24 @@ class EncryptedField extends Data implements ResourcePersistenceAwareInterface
     {
         // encrypted data shouldn't be in search index
         return '';
+    }
+
+    /**
+     * @param Model\DataObject\Data\EncryptedField|null $oldValue
+     * @param Model\DataObject\Data\EncryptedField|null $newValue
+     *
+     * @return bool
+     */
+    public function isEqual($oldValue, $newValue): bool
+    {
+        $fd = $this->getDelegateDatatypeDefinition();
+        if ($fd instanceof Model\DataObject\ClassDefinition\Data) {
+            $oldValue = $oldValue instanceof Model\DataObject\Data\EncryptedField ? $oldValue->getPlain() : null;
+            $newValue = $newValue instanceof Model\DataObject\Data\EncryptedField ? $newValue->getPlain() : null;
+
+            return $fd->isEqual($oldValue, $newValue);
+        }
+
+        return false;
     }
 }

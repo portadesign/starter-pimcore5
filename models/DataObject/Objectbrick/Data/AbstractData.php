@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    DataObject\Objectbrick
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\Objectbrick\Data;
@@ -232,23 +230,25 @@ abstract class AbstractData extends Model\AbstractModel implements Model\DataObj
 
     /**
      * @param string $fieldName
+     * @param string|null $language
      *
      * @return mixed
      */
-    public function get($fieldName)
+    public function get($fieldName, $language = null)
     {
-        return $this->{'get'.ucfirst($fieldName)}();
+        return $this->{'get'.ucfirst($fieldName)}($language);
     }
 
     /**
      * @param string $fieldName
      * @param mixed $value
+     * @param string|null $language
      *
      * @return mixed
      */
-    public function set($fieldName, $value)
+    public function set($fieldName, $value, $language = null)
     {
-        return $this->{'set'.ucfirst($fieldName)}($value);
+        return $this->{'set'.ucfirst($fieldName)}($value, $language);
     }
 
     /**

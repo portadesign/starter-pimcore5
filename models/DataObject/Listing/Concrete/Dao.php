@@ -1,24 +1,23 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\Listing\Concrete;
 
+use Doctrine\DBAL\Query\QueryBuilder as DoctrineQueryBuilder;
 use Pimcore\Db\ZendCompatibility\Expression;
-use Pimcore\Db\ZendCompatibility\QueryBuilder;
+use Pimcore\Db\ZendCompatibility\QueryBuilder as ZendCompatibilityQueryBuilder;
 use Pimcore\Model;
 use Pimcore\Model\DataObject;
 use Pimcore\Tool;
@@ -44,18 +43,15 @@ class Dao extends Model\DataObject\Listing\Dao
     protected $totalCount = 0;
 
     /**
-     * @var \Closure
-     */
-    protected $onCreateQueryCallback;
-
-    /**
      * get select query
      *
      * @param array|string|Expression|bool $columns
      *
-     * @return QueryBuilder
+     * @return ZendCompatibilityQueryBuilder
      *
      * @throws \Exception
+     *
+     * @deprecated use getQueryBuilder() instead.
      */
     public function getQuery($columns = '*')
     {
@@ -206,11 +202,13 @@ class Dao extends Model\DataObject\Listing\Dao
     }
 
     /**
-     * @param QueryBuilder $select
+     * @deprecated
+     *
+     * @param ZendCompatibilityQueryBuilder $select
      *
      * @return $this
      */
-    protected function addJoins(QueryBuilder $select)
+    protected function addJoins(ZendCompatibilityQueryBuilder $select)
     {
         // add fielcollection's
         $fieldCollections = $this->model->getFieldCollections();
@@ -249,6 +247,10 @@ CONDITION;
         $objectbricks = $this->model->getObjectbricks();
         if (!empty($objectbricks)) {
             foreach ($objectbricks as $ob) {
+                $brickDefinition = DataObject\Objectbrick\Definition::getByKey($ob);
+                if (!$brickDefinition instanceof DataObject\Objectbrick\Definition) {
+                    continue;
+                }
 
                 // join info
                 $table = 'object_brick_query_' . $ob . '_' . $this->model->getClassId();
@@ -265,7 +267,6 @@ CONDITION
                     ''
                 );
 
-                $brickDefinition = DataObject\Objectbrick\Definition::getByKey($ob);
                 if ($brickDefinition->getFieldDefinition('localizedfields')) {
                     $langugage = $this->getLocalizedBrickLanguage();
                     //TODO wrong pattern
@@ -290,10 +291,81 @@ CONDITION
     }
 
     /**
-     * @param callable $callback
+     * @param DoctrineQueryBuilder $queryBuilder
+     *
+     * @return $this
+     *
+     * @throws \Exception
      */
-    public function onCreateQuery(callable $callback)
+    protected function applyJoins(DoctrineQueryBuilder $queryBuilder)
     {
-        $this->onCreateQueryCallback = $callback;
+        // add fielcollection's
+        $fieldCollections = $this->model->getFieldCollections();
+        if (!empty($fieldCollections)) {
+            foreach ($fieldCollections as $fc) {
+
+                // join info
+                $table = 'object_collection_' . $fc['type'] . '_' . $this->model->getClassId();
+                $name = $fc['type'];
+                if (!empty($fc['fieldname'])) {
+                    $name .= '~' . $fc['fieldname'];
+                }
+
+                // set join condition
+                $condition = <<<CONDITION
+1
+ AND {$this->db->quoteIdentifier($name)}.o_id = {$this->db->quoteIdentifier($this->getTableName())}.o_id
+CONDITION;
+
+                if (!empty($fc['fieldname'])) {
+                    $condition .= <<<CONDITION
+ AND {$this->db->quoteIdentifier($name)}.fieldname = "{$fc['fieldname']}"
+CONDITION;
+                }
+
+                // add join
+                $queryBuilder->leftJoin($this->getTableName(), $table, $this->db->quoteIdentifier($name), $condition);
+            }
+        }
+
+        // add brick's
+        $objectbricks = $this->model->getObjectbricks();
+        if (!empty($objectbricks)) {
+            foreach ($objectbricks as $ob) {
+                $brickDefinition = DataObject\Objectbrick\Definition::getByKey($ob);
+                if (!$brickDefinition instanceof DataObject\Objectbrick\Definition) {
+                    continue;
+                }
+
+                // join info
+                $table = 'object_brick_query_' . $ob . '_' . $this->model->getClassId();
+                $name = $ob;
+
+                // add join
+                $queryBuilder->leftJoin($this->getTableName(), $table, $this->db->quoteIdentifier($name),
+                    <<<CONDITION
+1
+AND {$this->db->quoteIdentifier($name)}.o_id = {$this->db->quoteIdentifier($this->getTableName())}.o_id
+CONDITION
+                );
+
+                if ($brickDefinition->getFieldDefinition('localizedfields')) {
+                    $langugage = $this->getLocalizedBrickLanguage();
+                    //TODO wrong pattern
+                    $localizedTable = 'object_brick_localized_query_' . $ob . '_' . $this->model->getClassId() . '_' . $langugage;
+                    $name = $ob . '_localized';
+
+                    // add join
+                    $queryBuilder->leftJoin($this->getTableName(), $localizedTable, $this->db->quoteIdentifier($name),
+                        <<<CONDITION
+1
+AND {$this->db->quoteIdentifier($name)}.ooo_id = {$this->db->quoteIdentifier($this->getTableName())}.o_id
+CONDITION
+                    );
+                }
+            }
+        }
+
+        return $this;
     }
 }

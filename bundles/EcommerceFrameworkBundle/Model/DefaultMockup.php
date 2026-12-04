@@ -1,25 +1,29 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Model;
 
+use Pimcore\Bundle\EcommerceFrameworkBundle\Exception\UnsupportedException;
 use Pimcore\Logger;
 
 class DefaultMockup implements ProductInterface
 {
     protected $id;
+
     protected $params;
+
     protected $relations;
 
     public function __construct($id, $params, $relations)
@@ -158,7 +162,7 @@ class DefaultMockup implements ProductInterface
     {
         Logger::notice("Getting original object {$this->id}.");
 
-        return \Pimcore\Model\DataObject\AbstractObject::getById($this->id);
+        return \Pimcore\Model\DataObject::getById($this->id);
     }
 
     /**
@@ -181,5 +185,18 @@ class DefaultMockup implements ProductInterface
     public function getOSProductNumber()
     {
         return $this->__call('getOSProductNumber', []);
+    }
+
+    /**
+     * returns array of categories.
+     * has to be overwritten either in pimcore object or mapped sub class.
+     *
+     * @throws UnsupportedException
+     *
+     * @return array
+     */
+    public function getCategories()
+    {
+        return $this->__call('getCategories', []);
     }
 }

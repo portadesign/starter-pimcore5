@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool;
@@ -32,6 +33,7 @@ use Symfony\Component\EventDispatcher\GenericEvent;
 class Newsletter
 {
     public const SENDING_MODE_BATCH = 'batch';
+
     public const SENDING_MODE_SINGLE = 'single';
 
     /**
@@ -156,7 +158,7 @@ class Newsletter
                 'mail' => $mail,
                 'document' => $mail->getDocument(),
                 'sendingContainer' => $sendingContainer,
-                'mailer' => $mailer
+                'mailer' => $mailer,
             ]);
 
             Pimcore::getEventDispatcher()->dispatch(DocumentEvents::NEWSLETTER_PRE_SEND, $event);
@@ -200,14 +202,14 @@ class Newsletter
      *
      * @throws Exception
      *
-     * @deprecated Pimcore\Tool\Newsletter::sendMail is deprecated and will be removed with 7.0,
+     * @deprecated Pimcore\Tool\Newsletter::sendMail is deprecated and will be removed with Pimcore 10,
      * please use the internal:newsletter-document-send command instead.
      */
     public static function sendMail($newsletter, $object, $emailAddress = null, $hostUrl = null): void
     {
         trigger_error(
             sprintf(
-                '%s::%s is deprecated and will be removed with 7.0, please use the %s command instead.',
+                '%s::%s is deprecated and will be removed with Pimcore 10, please use the %s command instead.',
                 static::class,
                 __METHOD__,
                 'internal:newsletter-document-send'
@@ -223,7 +225,7 @@ class Newsletter
             'lastname' => $object->getLastname(),
             'email' => $object->getEmail(),
             'token' => $object->getProperty('token'),
-            'object' => $object
+            'object' => $object,
         ];
 
         $mail = new Mail();
@@ -276,11 +278,11 @@ class Newsletter
     }
 
     /**
-     * @param string|null $classId
+     * @param string $classId
      *
      * @throws Exception
      */
-    public function __construct($classId = null)
+    public function __construct($classId)
     {
         $class = null;
         if (is_numeric($classId)) {
@@ -360,7 +362,6 @@ class Newsletter
         }
 
         $object->setNewsletterActive(true);
-        $object->setCreationDate(time());
         $object->setModificationDate(time());
         $object->setUserModification(0);
         $object->setUserOwner(0);
@@ -368,6 +369,7 @@ class Newsletter
         $object->setKey(File::getValidFilename(uniqid($object->getEmail(), true)));
 
         if (!$onlyCreateVersion) {
+            $object->setCreationDate(time());
             $object->save();
         }
 
@@ -375,7 +377,7 @@ class Newsletter
         $token = base64_encode(json_encode([
             'salt' => md5(microtime()),
             'email' => $object->getEmail(),
-            'id' => $object->getId()
+            'id' => $object->getId(),
         ]));
         $token = str_replace('=', '~', $token); // base64 can contain = which isn't safe in URL's
         $object->setProperty('token', 'text', $token);
@@ -406,7 +408,7 @@ class Newsletter
             'lastname' => $object->getLastname(),
             'email' => $object->getEmail(),
             'token' => $object->getProperty('token'),
-            'object' => $object
+            'object' => $object,
         ];
 
         $params = array_merge($defaultParameters, $params);
@@ -546,8 +548,8 @@ class Newsletter
         $note->setData([
             'ip' => [
                 'type' => 'text',
-                'data' => Tool::getClientIp()
-            ]
+                'data' => Tool::getClientIp(),
+            ],
         ]);
         $note->save();
     }

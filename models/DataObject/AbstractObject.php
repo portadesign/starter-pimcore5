@@ -1,23 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject;
 
-use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Pimcore\Cache;
 use Pimcore\Cache\Runtime;
@@ -39,11 +37,16 @@ use Pimcore\Model\Element;
 class AbstractObject extends Model\Element\AbstractElement
 {
     const OBJECT_TYPE_FOLDER = 'folder';
+
     const OBJECT_TYPE_OBJECT = 'object';
+
     const OBJECT_TYPE_VARIANT = 'variant';
 
     const OBJECT_CHILDREN_SORT_BY_DEFAULT = 'key';
+
     const OBJECT_CHILDREN_SORT_BY_INDEX = 'index';
+
+    const OBJECT_CHILDREN_SORT_ORDER_DEFAULT = 'ASC';
 
     /**
      * @var bool
@@ -152,11 +155,6 @@ class AbstractObject extends Model\Element\AbstractElement
     protected $o_hasSiblings = [];
 
     /**
-     * @var Model\Dependency|null
-     */
-    protected $o_dependencies;
-
-    /**
      * @var array
      */
     protected $o_children = [];
@@ -176,8 +174,22 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     protected $o_childrenSortBy;
 
-    /** @var int */
+    /**
+     * @var string
+     */
+    protected $o_childrenSortOrder;
+
+    /**
+     * @var int
+     */
     protected $o_versionCount = 0;
+
+    private static function checkIfDeprecatedStaticCall($calledClass, $method)
+    {
+        if (self::class === $calledClass) {
+            @trigger_error(sprintf('Calling static methods on %s is deprecated, please use %s instead.', self::class, str_replace(self::class, DataObject::class, $method)), E_USER_DEPRECATED);
+        }
+    }
 
     /**
      * @static
@@ -186,6 +198,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getHideUnpublished()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$hideUnpublished;
     }
 
@@ -196,6 +210,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function setHideUnpublished($hideUnpublished)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::$hideUnpublished = $hideUnpublished;
     }
 
@@ -206,6 +222,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function doHideUnpublished()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$hideUnpublished;
     }
 
@@ -216,6 +234,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function setGetInheritedValues($getInheritedValues)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::$getInheritedValues = $getInheritedValues;
     }
 
@@ -226,6 +246,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getGetInheritedValues()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$getInheritedValues;
     }
 
@@ -238,6 +260,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function doGetInheritedValues(Concrete $object = null)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         if (self::$getInheritedValues && $object !== null) {
             $class = $object->getClass();
 
@@ -254,6 +278,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getTypes()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$types;
     }
 
@@ -267,6 +293,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getById($id, $force = false)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         if (!is_numeric($id) || $id < 1) {
             return null;
         }
@@ -286,7 +314,7 @@ class AbstractObject extends Model\Element\AbstractElement
                 $object = new Model\DataObject();
                 $typeInfo = $object->getDao()->getTypeById($id);
 
-                if ($typeInfo['o_type'] == 'object' || $typeInfo['o_type'] == 'variant' || $typeInfo['o_type'] == 'folder') {
+                if (!empty($typeInfo['o_type']) && ($typeInfo['o_type'] == 'object' || $typeInfo['o_type'] == 'variant' || $typeInfo['o_type'] == 'folder')) {
                     if ($typeInfo['o_type'] == 'folder') {
                         $className = Folder::class;
                     } else {
@@ -332,10 +360,12 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getByPath($path, $force = false)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         $path = Model\Element\Service::correctPath($path);
 
         try {
-            $object = new self();
+            $object = new static();
             $object->getDao()->getByPath($path);
 
             return static::getById($object->getId(), $force);
@@ -353,12 +383,16 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getList($config = [])
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         $className = DataObject::class;
         // get classname
-        if (!in_array(static::class, [__CLASS__, Concrete::class], true)) {
+        if (!in_array(static::class, [__CLASS__, Concrete::class, Folder::class], true)) {
             /** @var Concrete $tmpObject */
             $tmpObject = new static();
-            $className = 'Pimcore\\Model\\DataObject\\' . ucfirst($tmpObject->getClassName());
+            if ($tmpObject instanceof Concrete) {
+                $className = 'Pimcore\\Model\\DataObject\\' . ucfirst($tmpObject->getClassName());
+            }
         }
 
         if (is_array($config)) {
@@ -386,6 +420,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function getTotalCount($config = [])
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         $list = static::getList($config);
         $count = $list->getTotalCount();
 
@@ -417,7 +453,7 @@ class AbstractObject extends Model\Element\AbstractElement
             $list->setUnpublished($includingUnpublished);
             $list->setCondition('o_parentId = ?', $this->getId());
             $list->setOrderKey(sprintf('o_%s', $this->getChildrenSortBy()));
-            $list->setOrder('asc');
+            $list->setOrder($this->getChildrenSortOrder());
             $list->setObjectTypes($objectTypes);
             $this->o_children[$cacheKey] = $list->load();
             $this->o_hasChildren[$cacheKey] = (bool) count($this->o_children[$cacheKey]);
@@ -517,38 +553,40 @@ class AbstractObject extends Model\Element\AbstractElement
     }
 
     /**
-     * @param bool $isNested
-     *
      * @throws \Exception
      */
-    public function delete(bool $isNested = false)
+    protected function doDelete()
+    {
+        // delete children
+        $children = $this->getChildren([self::OBJECT_TYPE_OBJECT, self::OBJECT_TYPE_FOLDER, self::OBJECT_TYPE_VARIANT], true);
+        if (count($children) > 0) {
+            foreach ($children as $child) {
+                $child->delete();
+            }
+        }
+
+        // remove dependencies
+        $d = new Model\Dependency;
+        $d->cleanAllForElement($this);
+
+        // remove all properties
+        $this->getDao()->deleteAllProperties();
+
+        // remove all permissions
+        $this->getDao()->deleteAllPermissions();
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function delete()
     {
         \Pimcore::getEventDispatcher()->dispatch(DataObjectEvents::PRE_DELETE, new DataObjectEvent($this));
 
         $this->beginTransaction();
 
         try {
-            // delete children
-            if ($this->hasChildren([self::OBJECT_TYPE_OBJECT, self::OBJECT_TYPE_FOLDER, self::OBJECT_TYPE_VARIANT])) {
-                // delete also unpublished children
-                $unpublishedStatus = self::doHideUnpublished();
-                self::setHideUnpublished(false);
-                foreach ($this->getChildren([self::OBJECT_TYPE_OBJECT, self::OBJECT_TYPE_FOLDER, self::OBJECT_TYPE_VARIANT], true) as $child) {
-                    $child->delete(true);
-                }
-                self::setHideUnpublished($unpublishedStatus);
-            }
-
-            // remove dependencies
-            $d = $this->getDependencies();
-            $d->cleanAllForElement($this);
-
-            // remove all properties
-            $this->getDao()->deleteAllProperties();
-
-            // remove all permissions
-            $this->getDao()->deleteAllPermissions();
-
+            $this->doDelete();
             $this->getDao()->delete();
 
             $this->commit();
@@ -569,6 +607,7 @@ class AbstractObject extends Model\Element\AbstractElement
             \Pimcore::getEventDispatcher()->dispatch(DataObjectEvents::POST_DELETE_FAILURE, $failureEvent);
 
             Logger::crit($e);
+
             throw $e;
         }
 
@@ -654,6 +693,7 @@ class AbstractObject extends Model\Element\AbstractElement
                     self::setHideUnpublished($hideUnpublishedBackup);
 
                     $this->commit();
+
                     break; // transaction was successfully completed, so we cancel the loop here -> no restart required
                 } catch (\Exception $e) {
                     try {
@@ -668,17 +708,20 @@ class AbstractObject extends Model\Element\AbstractElement
 
                     if ($e instanceof UniqueConstraintViolationException) {
                         throw new Element\ValidationException('unique constraint violation', 0, $e);
-                    } elseif ($e instanceof DeadlockException) {
+                    }
+
+                    if ($e instanceof RetryableException) {
                         // we try to start the transaction $maxRetries times again (deadlocks, ...)
                         if ($retries < ($maxRetries - 1)) {
                             $run = $retries + 1;
-                            $waitTime = rand(1, 5) * 100000; // microseconds
+                            $waitTime = random_int(1, 5) * 100000; // microseconds
                             Logger::warn('Unable to finish transaction (' . $run . ". run) because of the following reason '" . $e->getMessage() . "'. --> Retrying in " . $waitTime . ' microseconds ... (' . ($run + 1) . ' of ' . $maxRetries . ')');
 
                             usleep($waitTime); // wait specified time until we restart the transaction
                         } else {
                             // if the transaction still fail after $maxRetries retries, we throw out the exception
                             Logger::error('Finally giving up restarting the same transaction again and again, last message: ' . $e->getMessage());
+
                             throw $e;
                         }
                     } else {
@@ -737,7 +780,7 @@ class AbstractObject extends Model\Element\AbstractElement
                 throw new \Exception("ParentID and ID is identical, an element can't be the parent of itself.");
             }
 
-            $parent = AbstractObject::getById($this->getParentId());
+            $parent = DataObject::getById($this->getParentId());
 
             if ($parent) {
                 // use the parent's path from the database here (getCurrentFullPath), to ensure the path really exists and does not rely on the path
@@ -761,7 +804,7 @@ class AbstractObject extends Model\Element\AbstractElement
         }
 
         if (Service::pathExists($this->getRealFullPath())) {
-            $duplicate = AbstractObject::getByPath($this->getRealFullPath());
+            $duplicate = DataObject::getByPath($this->getRealFullPath());
             if ($duplicate instanceof self && $duplicate->getId() != $this->getId()) {
                 throw new \Exception('Duplicate full path [ '.$this->getRealFullPath().' ] - cannot save object');
             }
@@ -832,6 +875,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function clearDependentCacheByObjectId($objectId, $additionalTags = [])
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         if (!$objectId) {
             throw new \Exception('object ID missing');
         }
@@ -853,18 +898,6 @@ class AbstractObject extends Model\Element\AbstractElement
     {
         $this->getDao()->saveIndex($index);
         $this->clearDependentCache();
-    }
-
-    /**
-     * @return Model\Dependency
-     */
-    public function getDependencies()
-    {
-        if (!$this->o_dependencies) {
-            $this->o_dependencies = Model\Dependency::getBySourceId($this->getId(), 'object');
-        }
-
-        return $this->o_dependencies;
     }
 
     /**
@@ -1123,10 +1156,12 @@ class AbstractObject extends Model\Element\AbstractElement
 
     /**
      * @param array|null $children
+     * @param array $objectTypes
+     * @param bool $includingUnpublished
      *
      * @return $this
      */
-    public function setChildren($children)
+    public function setChildren($children, array $objectTypes = [self::OBJECT_TYPE_OBJECT, self::OBJECT_TYPE_FOLDER], $includingUnpublished = false)
     {
         if ($children === null) {
             // unset all cached children
@@ -1134,7 +1169,7 @@ class AbstractObject extends Model\Element\AbstractElement
             $this->o_hasChildren = [];
         } elseif (is_array($children)) {
             //default cache key
-            $cacheKey = $this->getListingCacheKey();
+            $cacheKey = $this->getListingCacheKey([$objectTypes, $includingUnpublished]);
             $this->o_children[$cacheKey] = $children;
             $this->o_hasChildren[$cacheKey] = (bool) count($children);
         }
@@ -1148,7 +1183,7 @@ class AbstractObject extends Model\Element\AbstractElement
     public function getParent()
     {
         if ($this->o_parent === null) {
-            $this->setParent(AbstractObject::getById($this->getParentId()));
+            $this->setParent(DataObject::getById($this->getParentId()));
         }
 
         return $this->o_parent;
@@ -1253,10 +1288,9 @@ class AbstractObject extends Model\Element\AbstractElement
 
     public function __sleep()
     {
-        $finalVars = [];
         $parentVars = parent::__sleep();
 
-        $blockedVars = ['o_dependencies', 'o_hasChildren', 'o_versions', 'o_class', 'scheduledTasks', 'o_parent', 'omitMandatoryCheck'];
+        $blockedVars = ['o_hasChildren', 'o_versions', 'o_class', 'scheduledTasks', 'o_parent', 'omitMandatoryCheck'];
 
         if ($this->isInDumpState()) {
             // this is if we want to make a full dump of the object (eg. for a new version), including children for recyclebin
@@ -1267,20 +1301,14 @@ class AbstractObject extends Model\Element\AbstractElement
             $blockedVars = array_merge($blockedVars, ['o_children', 'o_properties']);
         }
 
-        foreach ($parentVars as $key) {
-            if (!in_array($key, $blockedVars)) {
-                $finalVars[] = $key;
-            }
-        }
-
-        return $finalVars;
+        return array_diff($parentVars, $blockedVars);
     }
 
     public function __wakeup()
     {
         if ($this->isInDumpState() && !self::$doNotRestoreKeyAndPath) {
             // set current key and path this is necessary because the serialized data can have a different path than the original element ( element was renamed or moved )
-            $originalElement = AbstractObject::getById($this->getId());
+            $originalElement = DataObject::getById($this->getId());
             if ($originalElement) {
                 $this->setKey($originalElement->getKey());
                 $this->setPath($originalElement->getRealPath());
@@ -1353,6 +1381,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function doNotRestoreKeyAndPath()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$doNotRestoreKeyAndPath;
     }
 
@@ -1361,6 +1391,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function setDoNotRestoreKeyAndPath($doNotRestoreKeyAndPath)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::$doNotRestoreKeyAndPath = $doNotRestoreKeyAndPath;
     }
 
@@ -1404,6 +1436,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function isDirtyDetectionDisabled()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         return self::$disableDirtyDetection;
     }
 
@@ -1412,6 +1446,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function setDisableDirtyDetection(bool $disableDirtyDetection)
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::$disableDirtyDetection = $disableDirtyDetection;
     }
 
@@ -1420,6 +1456,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function disableDirtyDetection()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::setDisableDirtyDetection(true);
     }
 
@@ -1428,6 +1466,8 @@ class AbstractObject extends Model\Element\AbstractElement
      */
     public static function enableDirtyDetection()
     {
+        self::checkIfDeprecatedStaticCall(get_called_class(), __METHOD__);
+
         self::setDisableDirtyDetection(false);
     }
 
@@ -1466,6 +1506,26 @@ class AbstractObject extends Model\Element\AbstractElement
     }
 
     /**
+     * @param string | null $o_reverseSort
+     *
+     * @return AbstractObject
+     */
+    public function setChildrenSortOrder(?string $o_reverseSort): Element\ElementInterface
+    {
+        $this->o_childrenSortOrder = $o_reverseSort;
+
+        return $this;
+    }
+
+    /**
+     * @return string
+     */
+    public function getChildrenSortOrder(): string
+    {
+        return $this->o_childrenSortOrder ?? self::OBJECT_CHILDREN_SORT_ORDER_DEFAULT;
+    }
+
+    /**
      * load lazy loaded fields before cloning
      */
     public function __clone()
@@ -1475,8 +1535,5 @@ class AbstractObject extends Model\Element\AbstractElement
         // note that o_children is currently needed for the recycle bin
         $this->o_hasSiblings = [];
         $this->o_siblings = [];
-        $this->o_dependencies = null;
     }
 }
-
-class_alias(AbstractObject::class, 'Pimcore\\Model\\DataObject');

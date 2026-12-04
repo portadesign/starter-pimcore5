@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -17,12 +18,13 @@ namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
 use Linfo;
 use Pimcore\Analytics\Google\Config\SiteConfigProvider;
 use Pimcore\Bundle\AdminBundle\Controller\AdminController;
-use Pimcore\Bundle\AdminBundle\EventListener\CsrfProtectionListener;
 use Pimcore\Bundle\AdminBundle\HttpFoundation\JsonResponse;
+use Pimcore\Bundle\AdminBundle\Security\CsrfProtectionHandler;
 use Pimcore\Config;
 use Pimcore\Controller\Configuration\TemplatePhp;
 use Pimcore\Controller\EventedControllerInterface;
 use Pimcore\Db\ConnectionInterface;
+use Pimcore\Event\Admin\IndexActionSettingsEvent;
 use Pimcore\Event\Admin\IndexSettingsEvent;
 use Pimcore\Event\AdminEvents;
 use Pimcore\Google;
@@ -66,7 +68,7 @@ class IndexController extends AdminController implements EventedControllerInterf
      * @param SiteConfigProvider $siteConfigProvider
      * @param KernelInterface $kernel
      * @param Executor $maintenanceExecutor
-     * @param CsrfProtectionListener $csrfProtectionListener
+     * @param CsrfProtectionHandler $csrfProtection
      * @param Config $config
      *
      * @return ViewModel
@@ -78,12 +80,12 @@ class IndexController extends AdminController implements EventedControllerInterf
         SiteConfigProvider $siteConfigProvider,
         KernelInterface $kernel,
         Executor $maintenanceExecutor,
-        CsrfProtectionListener $csrfProtectionListener,
+        CsrfProtectionHandler $csrfProtection,
         Config $config
     ) {
         $user = $this->getAdminUser();
         $view = new ViewModel([
-            'config' => $config
+            'config' => $config,
         ]);
 
         $this
@@ -91,7 +93,7 @@ class IndexController extends AdminController implements EventedControllerInterf
             ->addReportConfig($view)
             ->addPluginAssets($view);
 
-        $settings = $this->buildPimcoreSettings($request, $view, $user, $kernel, $maintenanceExecutor, $csrfProtectionListener);
+        $settings = $this->buildPimcoreSettings($request, $view, $user, $kernel, $maintenanceExecutor, $csrfProtection);
         $this->buildGoogleAnalyticsSettings($view, $settings, $siteConfigProvider);
 
         if ($user->getTwoFactorAuthentication('required') && !$user->getTwoFactorAuthentication('enabled')) {
@@ -104,11 +106,15 @@ class IndexController extends AdminController implements EventedControllerInterf
 
             $user->save();
             $settings->getParameters()->add([
-                'twoFactorSetupRequired' => true
+                'twoFactorSetupRequired' => true,
             ]);
         }
 
         // allow to alter settings via an event
+        $settingsEvent = new IndexActionSettingsEvent($settings->getAllParameters());
+        $this->eventDispatcher->dispatch(AdminEvents::INDEX_ACTION_SETTINGS, $settingsEvent);
+        $settings->initialize($settingsEvent->getSettings());
+
         $this->eventDispatcher->dispatch(AdminEvents::INDEX_SETTINGS, new IndexSettingsEvent($settings));
 
         $view->settings = $settings;
@@ -131,6 +137,7 @@ class IndexController extends AdminController implements EventedControllerInterf
     {
         // DB
         $mysqlVersion = null;
+
         try {
             $tables = $db->fetchAll('SELECT TABLE_NAME as name,TABLE_ROWS as rows from information_schema.TABLES
                 WHERE TABLE_ROWS IS NOT NULL AND TABLE_SCHEMA = ?', [$db->getDatabase()]);
@@ -149,7 +156,7 @@ class IndexController extends AdminController implements EventedControllerInterf
                     'cpu' => true,
                     'virtualization' => true,
                     'distro' => true,
-                ]
+                ],
             ]);
             $linfo->scan();
             $systemData = $linfo->getInfo();
@@ -233,11 +240,11 @@ class IndexController extends AdminController implements EventedControllerInterf
      * @param User $user
      * @param KernelInterface $kernel
      * @param ExecutorInterface $maintenanceExecutor
-     * @param CsrfProtectionListener $csrfProtectionListener
+     * @param CsrfProtectionHandler $csrfProtection
      *
      * @return ViewModel
      */
-    protected function buildPimcoreSettings(Request $request, ViewModel $view, User $user, KernelInterface $kernel, ExecutorInterface $maintenanceExecutor, CsrfProtectionListener $csrfProtectionListener)
+    protected function buildPimcoreSettings(Request $request, ViewModel $view, User $user, KernelInterface $kernel, ExecutorInterface $maintenanceExecutor, CsrfProtectionHandler $csrfProtection)
     {
         $config = $view->config;
         $settings = new ViewModel([
@@ -259,7 +266,7 @@ class IndexController extends AdminController implements EventedControllerInterf
                 $this->getAdminUser(),
                 $config['general']['valid_languages'],
                 true
-            )
+            ),
         ]);
 
         // flags
@@ -282,7 +289,7 @@ class IndexController extends AdminController implements EventedControllerInterf
             'asset_tree_paging_limit' => $config['assets']['tree_paging_limit'],
             'document_tree_paging_limit' => $config['documents']['tree_paging_limit'],
             'object_tree_paging_limit' => $config['objects']['tree_paging_limit'],
-            'maxmind_geoip_installed' => (bool) $this->getParameter('pimcore.geoip.db_file')
+            'maxmind_geoip_installed' => (bool) $this->getParameter('pimcore.geoip.db_file'),
         ]);
 
         $dashboardHelper = new \Pimcore\Helper\Dashboard($user);
@@ -300,7 +307,7 @@ class IndexController extends AdminController implements EventedControllerInterf
             ->addMailSettings($settings, $config)
             ->addCustomViewSettings($settings);
 
-        $settings->csrfToken = $csrfProtectionListener->getCsrfToken();
+        $settings->csrfToken = $csrfProtection->getCsrfToken();
 
         return $settings;
     }
@@ -311,6 +318,7 @@ class IndexController extends AdminController implements EventedControllerInterf
     private function getInstanceId()
     {
         $instanceId = 'not-set';
+
         try {
             $instanceId = $this->getParameter('secret');
             $instanceId = sha1(substr($instanceId, 3, -3));
@@ -330,7 +338,7 @@ class IndexController extends AdminController implements EventedControllerInterf
 
         $settings->getParameters()->add([
             'google_analytics_enabled' => (bool)$siteConfigProvider->isSiteReportingConfigured(),
-            'google_webmastertools_enabled' => (bool)Google\Webmastertools::isConfigured()
+            'google_webmastertools_enabled' => (bool)Google\Webmastertools::isConfigured(),
         ]);
     }
 

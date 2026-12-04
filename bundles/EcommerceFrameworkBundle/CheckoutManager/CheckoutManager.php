@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\CheckoutManager;
@@ -31,6 +32,9 @@ use Pimcore\Event\Model\Ecommerce\CheckoutManagerStepsEvent;
 use Pimcore\Model\DataObject\Fieldcollection\Data\PaymentInfo;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
+/**
+ * @deprecated since version 6.1.0 and will be removed in Pimcore 10
+ */
 class CheckoutManager implements CheckoutManagerInterface
 {
     /**
@@ -38,6 +42,7 @@ class CheckoutManager implements CheckoutManagerInterface
      * always concatenated with current cart id
      */
     const CURRENT_STEP = 'checkout_current_step';
+
     const FINISHED = 'checkout_finished';
 
     /**
@@ -122,7 +127,7 @@ class CheckoutManager implements CheckoutManagerInterface
         PaymentInterface $paymentProvider = null
     ) {
         @trigger_error(
-            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in 7.0.0. ' .
+            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in Pimcore 10. ' .
             ' Use ' . \Pimcore\Bundle\EcommerceFrameworkBundle\CheckoutManager\V7\CheckoutManager::class . ' class instead.',
             E_USER_DEPRECATED
         );
@@ -332,6 +337,7 @@ class CheckoutManager implements CheckoutManagerInterface
 
         // delegate commit order to commit order processor
         $order = null;
+
         try {
             $order = $commitOrderProcessor->handlePaymentResponseAndCommitOrderPayment($paymentResponseParams, $this->getPayment());
         } catch (\Exception $e) {
@@ -354,7 +360,7 @@ class CheckoutManager implements CheckoutManagerInterface
     protected function verifyRecurringPayment(PaymentInterface $provider, AbstractOrder $sourceOrder, string $customerId)
     {
 
-        /* @var OrderManager $orderManager */
+        // @var OrderManager $orderManager
         $orderManager = $this->orderManagers->getOrderManager();
 
         if (!$provider->isRecurringPaymentEnabled()) {
@@ -374,22 +380,22 @@ class CheckoutManager implements CheckoutManagerInterface
      */
     public function startAndCommitRecurringOrderPayment(AbstractOrder $sourceOrder, string $customerId)
     {
-        /* @var PaymentInfo $targetPaymentInfo */
+        // @var PaymentInfo $targetPaymentInfo
         $targetPaymentInfo = $this->startOrderPayment();
 
-        /* @var OrderManager $orderManager */
+        // @var OrderManager $orderManager
         $orderManager = $this->orderManagers->getOrderManager();
 
-        /* @var Agent $sourceOrderAgent */
+        // @var Agent $sourceOrderAgent
         $sourceOrderAgent = $orderManager->createOrderAgent($sourceOrder);
 
-        /* @var QPay $paymentProvider */
+        // @var QPay $paymentProvider
         $paymentProvider = $sourceOrderAgent->getPaymentProvider();
         $this->verifyRecurringPayment($paymentProvider, $sourceOrder, $customerId);
 
         $targetOrder = $orderManager->getOrderFromCart($this->getCart());
 
-        /* @var Agent $targetOrderAgent */
+        // @var Agent $targetOrderAgent
         $targetOrderAgent = $orderManager->createOrderAgent($targetOrder);
 
         $targetOrderAgent->setPaymentProvider($paymentProvider, $sourceOrder);

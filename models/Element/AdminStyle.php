@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Element
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Element;
@@ -53,7 +51,7 @@ class AdminStyle
             if ($element->getType() == 'folder') {
                 $this->elementIconClass = 'pimcore_icon_folder';
                 $this->elementQtipConfig = [
-                    'title' => 'ID: ' . $element->getId()
+                    'title' => 'ID: ' . $element->getId(),
                 ];
             } else {
                 if ($element->getClass()->getIcon()) {
@@ -64,12 +62,12 @@ class AdminStyle
 
                 $this->elementQtipConfig = [
                     'title' => 'ID: ' . $element->getId(),
-                    'text' => 'Type: ' . $element->getClass()->getName()
+                    'text' => 'Type: ' . $element->getClass()->getName(),
                 ];
             }
         } elseif ($element instanceof Model\Asset) {
             $this->elementQtipConfig = [
-                'title' => 'ID: ' . $element->getId()
+                'title' => 'ID: ' . $element->getId(),
             ];
 
             if ($element->getType() == 'folder') {
@@ -85,7 +83,7 @@ class AdminStyle
         } elseif ($element instanceof Model\Document) {
             $this->elementQtipConfig = [
                 'title' => 'ID: ' . $element->getId(),
-                'text' => 'Type: ' . $element->getType()
+                'text' => 'Type: ' . $element->getType(),
             ];
 
             $this->elementIconClass = 'pimcore_icon_' . $element->getType();
@@ -109,10 +107,6 @@ class AdminStyle
                 if (!$element->hasChildren() && $element->getType() == 'folder') {
                     $this->elementIconClass = 'pimcore_icon_folder';
                 }
-            }
-
-            if ($element->getProperty('navigation_exclude')) {
-                $this->appendElementCssClass('pimcore_navigation_exclude');
             }
         }
     }

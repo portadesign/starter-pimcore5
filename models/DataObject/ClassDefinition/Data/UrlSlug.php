@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -22,11 +21,10 @@ use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\Redirect;
+use Pimcore\Normalizer\NormalizerInterface;
 
-class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoadingSupportInterface
+class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoadingSupportInterface, TypeDeclarationSupportInterface, EqualComparisonInterface, VarExporterInterface, NormalizerInterface
 {
-    use Model\DataObject\Traits\DefaultValueTrait;
-
     use Extension\ColumnType;
 
     use Model\DataObject\Traits\ContextPersistenceTrait;
@@ -87,7 +85,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
      * @see Data::getDataForEditmode
      *
      * @param mixed $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -107,7 +105,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
                     $resultItem = [
                         'slug' => $slug->getSlug(),
                         'siteId' => $slug->getSiteId(),
-                        'domain' => $site ? $site->getMainDomain() : null
+                        'domain' => $site ? $site->getMainDomain() : null,
                     ];
 
                     $result[] = $resultItem;
@@ -123,7 +121,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
      * @see Data::getDataFromEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\UrlSlug[]
@@ -183,25 +181,15 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
                 if (strlen($slug) > 0) {
                     $document = Model\Document::getByPath($slug);
                     if ($document) {
-                        throw new Model\Element\ValidationException('Found conflict with docucment path "' . $slug . '"');
+                        throw new Model\Element\ValidationException('Slug must be unique. Found conflict with document path "' . $slug . '"');
                     }
 
                     if (strlen($slug) < 2 || $slug[0] !== '/') {
-                        throw new Model\Element\ValidationException('slug must be at least 2 characters long and start with slash');
+                        throw new Model\Element\ValidationException('Slug must be at least 2 characters long and start with slash');
                     }
-                    $slug = substr($slug, 1);
-                    $slug = preg_replace('/\/$/', '', $slug);
 
-                    $parts = explode('/', $slug);
-                    for ($i = 0; $i < count($parts); $i++) {
-                        $part = $parts[$i];
-                        if (strlen($part) === 0) {
-                            throw new Model\Element\ValidationException('Slug ' . $slug .' not valid');
-                        }
-                        $sanitizedKey = Model\Element\Service::getValidKey($part, 'document');
-                        if ($sanitizedKey != $part) {
-                            throw new Model\Element\ValidationException('Slug part ' . $part .' not valid');
-                        }
+                    if (strpos($slug, '//') !== false || !filter_var('https://example.com' . $slug, FILTER_VALIDATE_URL)) {
+                        throw new Model\Element\ValidationException('Slug "' . $slug . '" is not valid');
                     }
                 }
             }
@@ -248,20 +236,12 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
 
         $data = $this->getDataFromObjectParam($object, $params);
 
-        if (!is_array($data) || count($data) === 0) {
-            $container = $object instanceof Model\DataObject\Concrete ? $object : $object->getObject();
-            $data = $this->handleDefaultValue($data, $container, $params);
-            if ($data instanceof Model\DataObject\Data\UrlSlug) {
-                $data = [$data];
-            }
-        }
-
         $slugs = $this->prepareDataForPersistence($data, $object, $params);
         $db = Db::get();
 
         // delete rows first
         $deleteDescriptor = [
-            'fieldname' => $this->getName()
+            'fieldname' => $this->getName(),
         ];
         $this->enrichDataRow($object, $params, $classId, $deleteDescriptor, 'objectId');
         $conditionParts = Model\DataObject\Service::buildConditionPartsFromDescriptor($deleteDescriptor);
@@ -270,9 +250,13 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
         if (is_array($slugs) && !empty($slugs)) {
             /** @var Model\DataObject\Data\UrlSlug $slug */
             foreach ($slugs as $slug) {
+                if (!$slug['slug']) {
+                    continue;
+                }
+
                 $this->enrichDataRow($object, $params, $classId, $slug, 'objectId');
 
-                /* relation needs to be an array with src_id, dest_id, type, fieldname*/
+                // relation needs to be an array with src_id, dest_id, type, fieldname
                 try {
                     $db->insert('object_url_slugs', $slug);
                 } catch (\Exception $e) {
@@ -298,6 +282,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
                                 . $existingSlug->getFieldname() . ', fieldname: ' . $existingSlug->getFieldname());
                         }
                     }
+
                     throw $e;
                 }
             }
@@ -375,7 +360,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
                         'classId' => $object->getClassId(),
                         'fieldname' => $this->getName(),
                         'slug' => $slugItem->getSlug(),
-                        'siteId' => $slugItem->getSiteId() ?? 0
+                        'siteId' => $slugItem->getSiteId() ?? 0,
                     ];
                 } else {
                     throw new \Exception('expected instance of UrlSlug');
@@ -467,7 +452,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
      *
      * @return bool
      */
-    public function isEqual($oldValue, $newValue)
+    public function isEqual($oldValue, $newValue): bool
     {
         $oldData = [];
         $newData = [];
@@ -558,7 +543,7 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
      * @deprecated
      *
      * @param mixed $value
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      * @param Model\Webservice\IdMapperInterface|null $idMapper
      *
@@ -809,6 +794,8 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
@@ -833,19 +820,62 @@ class UrlSlug extends Data implements CustomResourcePersistingInterface, LazyLoa
     }
 
     /**
-     * @param \Pimcore\Model\DataObject\Concrete $object
-     * @param array $context
-     *
-     * @return null|string
+     * { @inheritdoc }
      */
-    protected function doGetDefaultValue($object, $context = [])
+    public function getParameterTypeDeclaration(): ?string
     {
-        return null;
+        return '?array';
     }
 
-    /** @inheritDoc */
+    /**
+     * { @inheritdoc }
+     */
+    public function getReturnTypeDeclaration(): ?string
+    {
+        return '?array';
+    }
+
     public function supportsInheritance()
     {
         return false;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $result = [];
+            /** @var Model\DataObject\Data\UrlSlug $slug */
+            foreach ($value as $slug) {
+                $result[] = [
+                    'slug' => $slug->getSlug(),
+                    'siteId' => $slug->getSiteId(),
+                ];
+            }
+
+            return $result;
+        }
+
+        return null;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $result = [];
+            foreach ($value as $slugData) {
+                $slug = new Model\DataObject\Data\UrlSlug($slugData['slug'], $slugData['siteId']);
+                $result[] = $slug;
+            }
+
+            return $result;
+        }
+
+        return null;
     }
 }

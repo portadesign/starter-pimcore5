@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset;
@@ -29,6 +27,7 @@ use Symfony\Component\EventDispatcher\GenericEvent;
 class Video extends Model\Asset
 {
     use Model\Asset\MetaData\EmbeddedMetaDataTrait;
+
     /**
      * @var string
      */
@@ -162,7 +161,7 @@ class Video extends Model\Asset
 
                         $event = new GenericEvent($this, [
                             'filesystemPath' => $fullPath,
-                            'frontendPath' => $path
+                            'frontendPath' => $path,
                         ]);
                         \Pimcore::getEventDispatcher()->dispatch(FrontendEvents::ASSET_VIDEO_THUMBNAIL, $event);
                         $path = $event->getArgument('frontendPath');
@@ -278,7 +277,7 @@ class Video extends Model\Asset
         } else {
             $dimensions = [
                 'width' => $width,
-                'height' => $height
+                'height' => $height,
             ];
         }
 

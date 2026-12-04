@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Model;
@@ -129,7 +130,7 @@ class AbstractOrderItem extends \Pimcore\Model\DataObject\Concrete
      */
     public function getTotalNetPrice()
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('getTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -138,7 +139,7 @@ class AbstractOrderItem extends \Pimcore\Model\DataObject\Concrete
      */
     public function setTotalNetPrice($totalNetPrice)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setTotalNetPrice not implemented for ' . get_class($this));
     }
 
@@ -149,7 +150,7 @@ class AbstractOrderItem extends \Pimcore\Model\DataObject\Concrete
      */
     public function getTaxInfo()
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('getTaxInfo not implemented for ' . get_class($this));
     }
 
@@ -158,7 +159,7 @@ class AbstractOrderItem extends \Pimcore\Model\DataObject\Concrete
      */
     public function setTaxInfo($taxInfo)
     {
-        // @TODO Throw UnsupportedException or change to abstract method in v7.0
+        // @TODO Throw UnsupportedException or change to abstract method in Pimcore 10
         Logger::err('setTaxInfo not implemented for ' . get_class($this));
     }
 

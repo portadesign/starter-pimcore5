@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest;
@@ -74,7 +75,7 @@ class ClassController extends AbstractRestController
         foreach ($classes as $class) {
             $item = [
                 'id' => $class->getId(),
-                'name' => $class->getName()
+                'name' => $class->getName(),
             ];
 
             $result[] = $item;
@@ -130,7 +131,7 @@ class ClassController extends AbstractRestController
 
         foreach ($bricks as $brick) {
             $item = [
-                'name' => $brick->getKey()
+                'name' => $brick->getKey(),
             ];
 
             $result[] = $item;
@@ -186,7 +187,7 @@ class ClassController extends AbstractRestController
 
         foreach ($fieldCollections as $fc) {
             $item = [
-                'name' => $fc->getKey()
+                'name' => $fc->getKey(),
             ];
 
             $result[] = $item;

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -38,10 +39,13 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * @see https://payment-services.ingenico.com/int/en/ogone/support/guides/integration%20guides/e-commerce/introduction
  *
  * @package Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment
+ *
+ * @deprecated since v6.8.0 and will be moved to package "payment-provider-ogone" in Pimcore 10.
  */
 class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
     private static $OGONE_SERVER_URL_TEST = 'https://secure.ogone.com/ncol/test/orderstandard_utf8.asp';
+
     private static $OGONE_SERVER_URL_LIVE = 'https://secure.ogone.com/ncol/prod/orderstandard_utf8.asp';
 
     /**
@@ -125,7 +129,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
         'UCAF_PAYMENT_CARD_EXPDATE_MONTH', 'UCAF_PAYMENT_CARD_EXPDATE_YEAR',   'UCAF_PAYMENT_CARD_NUMBER',
         'USERID',                          'USERTYPE',                         'VERSION',
         'WBTU_MSISDN',                     'WBTU_ORDERID',                     'WEIGHTUNIT',
-        'WIN3DS',                          'WITHROOT'
+        'WIN3DS',                          'WITHROOT',
     ];
 
     /** @var string[] parameters that can be used for the creation of the SHA fingerprint */
@@ -150,7 +154,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
             'PAYMENT_REFERENCE',        'PM',                   'SCO_CATEGORY',
             'SCORING',                  'SEQUENCETYPE',         'SIGNDATE',
             'STATUS',                   'SUBBRAND',             'SUBSCRIPTION_ID',
-            'TRXDATE',                  'VC'
+            'TRXDATE',                  'VC',
     ];
 
     public function __construct(array $options, FormFactoryInterface $formFactory)
@@ -177,7 +181,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
     {
         //form name needs to be null in order to make sure the element names are correct - and not FORMNAME[ELEMENTNAME]
         $form = $this->formFactory->createNamedBuilder(null, FormType::class, [], [
-            'attr' => ['id' => 'payment_ogone_form']
+            'attr' => ['id' => 'payment_ogone_form'],
         ]);
 
         /** @var \OnlineShop\Framework\Model\AbstractPaymentInformation $paymentInfo * */
@@ -270,7 +274,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
             'amount' => $amount,
             'currency' => $currency,
             'ip' => $ip,
-            'customerName' => $customerName
+            'customerName' => $customerName,
         ]);
 
         $responseStatus = new Status(
@@ -283,7 +287,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
                 'ogone_paymentId' => $oGonePaymentId,
                 'ogone_paymentState' => $state,
                 'ogone_paymentType' => $paymentMethod,
-                'ogone_response' => $response
+                'ogone_response' => $response,
             ]
         );
 
@@ -305,7 +309,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
             'pspid',
             'secret',
             'encryptionType',
-            'mode'
+            'mode',
         ]);
         $resolver->setAllowedValues('encryptionType', ['SHA1', 'SHA256', 'SHA512']);
         $notEmptyValidator = function ($value) {
@@ -369,8 +373,9 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
      */
     protected function mapAdditionalPaymentData(array $params, array $config)
     {
-        /* Example fields: EMAIL, "CN", "OWNERADDRESS", "OWNERZIP", "OWNERCITY", etc. */
+        // Example fields: EMAIL, "CN", "OWNERADDRESS", "OWNERZIP", "OWNERCITY", etc.
         $additionalParams = []; //@map onto additional params from config
+
         return $additionalParams;
     }
 
@@ -388,7 +393,7 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
      */
     private function processAdditionalPaymentData(array $params, array $config, array $additionalParams)
     {
-        /* Example fields: EMAIL, "CN", "OWNERADDRESS", "OWNERZIP", "OWNERCITY", etc. */
+        // Example fields: EMAIL, "CN", "OWNERADDRESS", "OWNERZIP", "OWNERCITY", etc.
         foreach ($additionalParams as $key => $value) {
             if (!in_array($key, self::$_SHA_IN_PARAMETERS)) {
                 throw new \Exception('Unknown parameter "%s" for oGone. Please only use parameters that are specified by oGone. Also see "%s".',
@@ -494,12 +499,14 @@ class OGone extends AbstractPayment implements \Pimcore\Bundle\EcommerceFramewor
                 if (function_exists('hash')) {
                     return mb_strtoupper(hash('sha256', $rawString));
                 }
+
                 break;
             case 'SHA512':
                 if (function_exists('hash')) {
                     return mb_strtoupper(hash('sha512', $rawString));
                 }
         }
+
         throw new \Exception(sprintf('Algorithm "%s" not available in OGone payment provider.', $encryptionType));
     }
 }

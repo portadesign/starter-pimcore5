@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.object.tags.multiselect");
@@ -37,7 +37,7 @@ pimcore.object.tags.multiselect = Class.create(pimcore.object.tags.abstract, {
             getEditor:this.getWindowCellEditor.bind(this, field),
             renderer: function (key, displayValues, value, metaData, record) {
                 try {
-                    if(record.data.inheritedFields[key] && record.data.inheritedFields[key].inherited == true) {
+                    if(record.data.inheritedFields && record.data.inheritedFields[key] && record.data.inheritedFields[key].inherited == true) {
                         metaData.tdCls += " grid_value_inherited";
                     }
                 } catch (e) {
@@ -142,7 +142,7 @@ pimcore.object.tags.multiselect = Class.create(pimcore.object.tags.abstract, {
             editable: false,
             fieldLabel: this.fieldConfig.title,
             store: store,
-            componentCls: "object_field",
+            componentCls: "object_field object_field_type_" + this.type,
             valueField: 'id',
             labelWidth: this.fieldConfig.labelWidth ? this.fieldConfig.labelWidth : 100,
             listeners: {
@@ -210,6 +210,13 @@ pimcore.object.tags.multiselect = Class.create(pimcore.object.tags.abstract, {
         if(this.isRendered()) {
             return this.component.getValue();
         }
+
+        let res = [];
+        if (this.data) {
+            res = [this.data];
+        }
+
+        return res;
     },
 
     getName: function () {

@@ -1,21 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\Document;
 
 use Pimcore\Controller\Traits\ElementEditLockHelperTrait;
-use Pimcore\Event\Admin\ElementAdminStyleEvent;
 use Pimcore\Logger;
 use Pimcore\Model\Document;
 use Pimcore\Model\Document\Targeting\TargetingDocumentInterface;
@@ -86,7 +86,8 @@ class PageController extends DocumentControllerBase
         }
 
         $page = clone $page;
-        $page = $this->getLatestVersion($page);
+        $isLatestVersion = true;
+        $page = $this->getLatestVersion($page, $isLatestVersion);
 
         $pageVersions = Element\Service::getSafeVersionInfo($page->getVersions());
         $page->setVersions(array_splice($pageVersions, -1, 1));
@@ -95,7 +96,7 @@ class PageController extends DocumentControllerBase
         $page->setParent(null);
 
         // unset useless data
-        $page->setElements(null);
+        $page->setEditables(null);
         $page->setChildren(null);
 
         $data = $page->getObjectVars();
@@ -108,6 +109,7 @@ class PageController extends DocumentControllerBase
         }
 
         $data['url'] = $page->getUrl();
+        $data['documentFromVersion'] = !$isLatestVersion;
 
         $this->preSendDataActions($data, $page);
 
@@ -147,13 +149,6 @@ class PageController extends DocumentControllerBase
 
         $page->setUserModification($this->getAdminUser()->getId());
 
-        if ($request->get('task') == 'unpublish') {
-            $page->setPublished(false);
-        }
-        if ($request->get('task') == 'publish') {
-            $page->setPublished(true);
-        }
-
         if ($request->get('missingRequiredEditable') !== null) {
             $page->setMissingRequiredEditable(($request->get('missingRequiredEditable') == 'true') ? true : false);
         }
@@ -161,6 +156,9 @@ class PageController extends DocumentControllerBase
         $settings = [];
         if ($request->get('settings')) {
             $settings = $this->decodeJson($request->get('settings'));
+            if ($settings['published'] ?? false) {
+                $page->setMissingRequiredEditable(null);
+            }
         }
 
         // check if settings exist, before saving meta data
@@ -178,18 +176,24 @@ class PageController extends DocumentControllerBase
         if (($request->get('task') == 'publish' && $page->isAllowed('publish')) || ($request->get('task') == 'unpublish' && $page->isAllowed('unpublish'))) {
             $this->setValuesToDocument($request, $page);
 
+            if ($request->get('task') == 'unpublish') {
+                $page->setPublished(false);
+            } elseif ($request->get('task') == 'publish') {
+                $page->setPublished(true);
+            }
+
             $page->save();
             $this->saveToSession($page);
 
-            $this->addAdminStyle($page, ElementAdminStyleEvent::CONTEXT_EDITOR, $treeData);
+            $treeData = $this->getTreeNodeConfig($page);
 
             return $this->adminJson([
                 'success' => true,
                 'treeData' => $treeData,
                 'data' => [
                     'versionDate' => $page->getModificationDate(),
-                    'versionCount' => $page->getVersionCount()
-                ]
+                    'versionCount' => $page->getVersionCount(),
+                ],
             ]);
         } elseif ($page->isAllowed('save')) {
             $this->setValuesToDocument($request, $page);
@@ -197,7 +201,7 @@ class PageController extends DocumentControllerBase
             $page->saveVersion();
             $this->saveToSession($page);
 
-            $this->addAdminStyle($page, ElementAdminStyleEvent::CONTEXT_EDITOR, $treeData);
+            $treeData = $this->getTreeNodeConfig($page);
 
             return $this->adminJson(['success' => true, 'treeData' => $treeData]);
         } else {
@@ -220,7 +224,7 @@ class PageController extends DocumentControllerBase
 
         return $this->adminJson([
             'success' => true,
-            'data' => $data
+            'data' => $data,
         ]);
     }
 
@@ -304,7 +308,7 @@ class PageController extends DocumentControllerBase
         $list = new Document\Listing();
         $list->setCondition('(CONCAT(path, `key`) = ? OR id IN (SELECT id from documents_page WHERE prettyUrl = ?))
             AND id != ?', [
-            $path, $path, $docId
+            $path, $path, $docId,
         ]);
 
         if ($list->getTotalCount() > 0) {
@@ -336,16 +340,16 @@ class PageController extends DocumentControllerBase
             throw $this->createNotFoundException('Document not found');
         }
 
-        foreach ($doc->getElements() as $element) {
+        foreach ($doc->getEditables() as $editable) {
             if ($targetGroupId && $doc instanceof TargetingDocumentInterface) {
                 // remove target group specific elements
-                if (preg_match('/^' . preg_quote($doc->getTargetGroupElementPrefix($targetGroupId), '/') . '/', $element->getName())) {
-                    $doc->removeElement($element->getName());
+                if (preg_match('/^' . preg_quote($doc->getTargetGroupEditablePrefix($targetGroupId), '/') . '/', $editable->getName())) {
+                    $doc->removeEditable($editable->getName());
                 }
             } else {
                 // remove all but target group data
-                if (!preg_match('/^' . preg_quote(TargetingDocumentInterface::TARGET_GROUP_ELEMENT_PREFIX, '/') . '/', $element->getName())) {
-                    $doc->removeElement($element->getName());
+                if (!preg_match('/^' . preg_quote(TargetingDocumentInterface::TARGET_GROUP_ELEMENT_PREFIX, '/') . '/', $editable->getName())) {
+                    $doc->removeEditable($editable->getName());
                 }
             }
         }
@@ -353,7 +357,7 @@ class PageController extends DocumentControllerBase
         $this->saveToSession($doc, true);
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 

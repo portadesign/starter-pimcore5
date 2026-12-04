@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    User
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\User;
@@ -54,6 +52,7 @@ class AbstractUser extends Model\AbstractModel
     public static function getById($id)
     {
         $cacheKey = 'user_' . $id;
+
         try {
             if (\Pimcore\Cache\Runtime::isRegistered($cacheKey)) {
                 $user = \Pimcore\Cache\Runtime::get($cacheKey);
@@ -78,11 +77,12 @@ class AbstractUser extends Model\AbstractModel
     /**
      * @param array $values
      *
-     * @return self
+     * @return static
      */
     public static function create($values = [])
     {
         $user = new static();
+        self::checkCreateData($values);
         $user->setValues($values);
         $user->save();
 
@@ -194,6 +194,7 @@ class AbstractUser extends Model\AbstractModel
         }
 
         $this->beginTransaction();
+
         try {
             if (!$this->getId()) {
                 $this->getDao()->create();
@@ -204,6 +205,7 @@ class AbstractUser extends Model\AbstractModel
             $this->commit();
         } catch (\Exception $e) {
             $this->rollBack();
+
             throw $e;
         }
 
@@ -216,6 +218,9 @@ class AbstractUser extends Model\AbstractModel
         return $this;
     }
 
+    /**
+     * @throws \Exception
+     */
     public function delete()
     {
         if ($this->getId() < 1) {
@@ -224,15 +229,18 @@ class AbstractUser extends Model\AbstractModel
 
         \Pimcore::getEventDispatcher()->dispatch(UserRoleEvents::PRE_DELETE, new UserRoleEvent($this));
 
+        $type = $this->getType();
+
         // delete all children
-        if ($this->getType() === 'role' || $this->getType() === 'rolefolder') {
-            $list = new Model\User\Role\Listing();
-        } else {
-            $list = new Listing();
-        }
+        $list = ($type === 'role' || $type === 'rolefolder') ? new Model\User\Role\Listing() : new Listing();
         $list->setCondition('parentId = ?', $this->getId());
         foreach ($list as $user) {
             $user->delete();
+        }
+
+        // remove user-role relations
+        if ($type === 'role') {
+            $this->cleanupUserRoleRelations();
         }
 
         // now delete the current user
@@ -240,6 +248,32 @@ class AbstractUser extends Model\AbstractModel
         \Pimcore\Cache::clearAll();
 
         \Pimcore::getEventDispatcher()->dispatch(UserRoleEvents::POST_DELETE, new UserRoleEvent($this));
+    }
+
+    /**
+     * https://github.com/pimcore/pimcore/issues/7085
+     *
+     * @throws \Exception
+     */
+    private function cleanupUserRoleRelations()
+    {
+        $userRoleListing = new Listing();
+        $userRoleListing->setCondition('FIND_IN_SET(' . $this->getId() . ',roles)');
+        $userRoleListing = $userRoleListing->load();
+        if (count($userRoleListing)) {
+            /** @var Model\User $relatedUser */
+            foreach ($userRoleListing as $relatedUser) {
+                $userRoles = $relatedUser->getRoles();
+                if (is_array($userRoles)) {
+                    $key = array_search($this->getId(), $userRoles);
+                    if (false !== $key) {
+                        unset($userRoles[$key]);
+                        $relatedUser->setRoles($userRoles);
+                        $relatedUser->save();
+                    }
+                }
+            }
+        }
     }
 
     /**

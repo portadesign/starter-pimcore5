@@ -5,12 +5,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -83,6 +83,7 @@ class Composer
 
         // execute migrations
         $currentVersion = null;
+
         try {
             $process = static::executeCommand($event, $consoleDir,
                 'pimcore:migrations:status -s pimcore_core -o current_version', 30, false);
@@ -126,7 +127,7 @@ class Composer
             try {
                 static::executeCommand($event, $consoleDir, 'pimcore:migrations:migrate -b '.$bundle['Bundle']);
             } catch (\Throwable $e) {
-                $event->getIO()->write('<comment>Skipping migrations for bundle "'.$bundle.'": '.PHP_EOL.$e.'</comment>', true);
+                $event->getIO()->write('<comment>Skipping migrations for bundle "'.$bundle['Bundle'].'": '.PHP_EOL.$e.'</comment>', true);
             }
         }
 

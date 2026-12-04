@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\Document;
@@ -17,7 +18,6 @@ namespace Pimcore\Bundle\AdminBundle\Controller\Admin\Document;
 use Exception;
 use Pimcore;
 use Pimcore\Document\Newsletter\AddressSourceAdapterFactoryInterface;
-use Pimcore\Event\Admin\ElementAdminStyleEvent;
 use Pimcore\Model\DataObject\ClassDefinition\Data\Email;
 use Pimcore\Model\DataObject\ClassDefinition\Data\NewsletterActive;
 use Pimcore\Model\DataObject\ClassDefinition\Data\NewsletterConfirmed;
@@ -94,7 +94,8 @@ class NewsletterController extends DocumentControllerBase
         }
 
         $email = clone $email;
-        $email = $this->getLatestVersion($email);
+        $isLatestVersion = true;
+        $email = $this->getLatestVersion($email, $isLatestVersion);
 
         $versions = Element\Service::getSafeVersionInfo($email->getVersions());
         $email->setVersions(array_splice($versions, -1, 1));
@@ -102,13 +103,17 @@ class NewsletterController extends DocumentControllerBase
         $email->setParent(null);
 
         // unset useless data
-        $email->setElements(null);
+        $email->setEditables(null);
         $email->setChildren(null);
 
         $data = $email->getObjectVars();
 
         $this->addTranslationsData($email, $data);
         $this->minimizeProperties($email, $data);
+
+        $data['url'] = $email->getUrl();
+        // this used for the "this is not a published version" hint
+        $data['documentFromVersion'] = !$isLatestVersion;
 
         $this->preSendDataActions($data, $email);
 
@@ -154,15 +159,15 @@ class NewsletterController extends DocumentControllerBase
             $page->save();
             $this->saveToSession($page);
 
-            $this->addAdminStyle($page, ElementAdminStyleEvent::CONTEXT_TREE, $treeData);
+            $treeData = $this->getTreeNodeConfig($page);
 
             return $this->adminJson([
                 'success' => true,
                 'data' => [
                     'versionDate' => $page->getModificationDate(),
-                    'versionCount' => $page->getVersionCount()
+                    'versionCount' => $page->getVersionCount(),
                 ],
-                'treeData' => $treeData
+                'treeData' => $treeData,
             ]);
         } elseif ($page->isAllowed('save')) {
             $this->setValuesToDocument($request, $page);
@@ -222,7 +227,7 @@ class NewsletterController extends DocumentControllerBase
 
         return $this->adminJson([
             'count' => $count,
-            'success' => $success
+            'success' => $success,
         ]);
     }
 
@@ -309,7 +314,7 @@ class NewsletterController extends DocumentControllerBase
 
         return $this->adminJson([
             'data' => $data ? $data->getData() : null,
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -327,7 +332,7 @@ class NewsletterController extends DocumentControllerBase
         Tool\TmpStore::delete($document->getTmpStoreId());
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -357,7 +362,7 @@ class NewsletterController extends DocumentControllerBase
             'addressSourceAdapterName' => $request->get('addressAdapterName'),
             'adapterParams' => json_decode($request->get('adapterParams'), true),
             'inProgress' => false,
-            'progress' => 0
+            'progress' => 0,
         ], 'newsletter');
 
         Console::runPhpScriptInBackground(
@@ -418,7 +423,7 @@ class NewsletterController extends DocumentControllerBase
         if (empty($testMailAddress)) {
             return $this->adminJson([
                 'success' => false,
-                'message' => 'Please provide a valid email address to send test newsletter'
+                'message' => 'Please provide a valid email address to send test newsletter',
             ]);
         }
 
@@ -430,7 +435,7 @@ class NewsletterController extends DocumentControllerBase
                 'error' => sprintf(
                     'Cannot send newsletters because Address Source Adapter with identifier %s could not be found',
                     $addressSourceAdapterName
-                )
+                ),
             ]);
         }
 

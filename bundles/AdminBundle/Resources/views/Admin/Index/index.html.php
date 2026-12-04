@@ -4,8 +4,16 @@
 /** @var \Pimcore\Templating\GlobalVariables $app */
 $app = $view->app;
 
+$viewModel = $this->getViewModel();
+$settings = $viewModel->get('settings');
+$pluginJsPaths = $viewModel->get('pluginJsPaths');
+$pluginCssPaths = $viewModel->get('pluginCssPaths');
+
 $language = $app->getRequest()->getLocale();
-$this->get("translate")->setDomain("admin");
+
+/** @var \Pimcore\Templating\Helper\Translate $translator */
+$translator = $this->get("translate");
+$translator->setDomain("admin");
 
 /** @var \Pimcore\Bundle\AdminBundle\Security\User\User $userProxy */
 $userProxy = $app->getUser();
@@ -81,6 +89,13 @@ $user      = $userProxy->getUser();
                 -webkit-transform: scale(1.0);
                 transform: scale(1.0);
             }
+        }
+
+        #pimcore_panel_tabs-body {
+            background-image: url(<?=$this->router()->path('pimcore_settings_display_custom_logo')?>);
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: 500px auto;
         }
     </style>
 
@@ -440,11 +455,13 @@ $scripts = array(
     "pimcore/asset/folder.js",
     "pimcore/asset/listfolder.js",
     "pimcore/asset/versions.js",
+    "pimcore/asset/metadata/dataProvider.js",
     "pimcore/asset/metadata/grid.js",
+    "pimcore/asset/metadata/editor.js",
     "pimcore/asset/tree.js",
     "pimcore/asset/customviews/tree.js",
-    "pimcore/asset/gridexport/xlsx.js",
     "pimcore/asset/gridexport/csv.js",
+    "pimcore/asset/gridexport/xlsx.js",
 
     // object
     "pimcore/object/helpers/edit.js",
@@ -473,7 +490,7 @@ $scripts = array(
     "pimcore/object/classes/data/manyToManyObjectRelation.js",
     "pimcore/object/classes/data/advancedManyToManyRelation.js",
     "pimcore/object/classes/data/advancedManyToManyObjectRelation.js",
-    "pimcore/object/classes/data/reverseManyToManyObjectRelation.js",
+    "pimcore/object/classes/data/reverseObjectRelation.js",
     "pimcore/object/classes/data/booleanSelect.js",
     "pimcore/object/classes/data/select.js",
     "pimcore/object/classes/data/urlSlug.js",
@@ -521,6 +538,8 @@ $scripts = array(
     "pimcore/object/classes/layout/tabpanel.js",
     "pimcore/object/classes/layout/button.js",
     "pimcore/object/classes/layout/iframe.js",
+    "pimcore/object/fieldlookup/filterdialog.js",
+    "pimcore/object/fieldlookup/helper.js",
     "pimcore/object/classes/layout/text.js",
     "pimcore/object/fieldcollection.js",
     "pimcore/object/fieldcollections/field.js",
@@ -554,9 +573,8 @@ $scripts = array(
     "pimcore/object/gridcolumn/operator/Substring.js",
     "pimcore/object/gridcolumn/operator/LFExpander.js",
     "pimcore/object/gridcolumn/operator/Trimmer.js",
+    "pimcore/object/gridcolumn/operator/Alias.js",
     "pimcore/object/gridcolumn/operator/WorkflowState.js",
-    "pimcore/object/gridcolumn/value/Href.js",
-    "pimcore/object/gridcolumn/value/Objects.js",
     "pimcore/object/gridcolumn/value/DefaultValue.js",
     "pimcore/object/gridcolumn/operator/GeopointRenderer.js",
     "pimcore/object/gridcolumn/operator/ImageRenderer.js",
@@ -596,7 +614,7 @@ $scripts = array(
     "pimcore/object/gridcolumn/operator/FieldCollectionGetter.js",
     "pimcore/object/gridcolumn/operator/ObjectBrickGetter.js",
     "pimcore/object/tags/advancedManyToManyObjectRelation.js",
-    "pimcore/object/tags/reverseManyToManyObjectRelation.js",
+    "pimcore/object/tags/reverseObjectRelation.js",
     "pimcore/object/tags/urlSlug.js",
     "pimcore/object/tags/booleanSelect.js",
     "pimcore/object/tags/select.js",
@@ -648,8 +666,8 @@ $scripts = array(
     "pimcore/object/layout/iframe.js",
     "pimcore/object/customviews/tree.js",
     "pimcore/object/quantityvalue/unitsettings.js",
-    "pimcore/object/gridexport/xlsx.js",
     "pimcore/object/gridexport/csv.js",
+    "pimcore/object/gridexport/xlsx.js",
 
     //plugins
     "pimcore/plugin/broker.js",
@@ -738,7 +756,7 @@ $scripts = array(
 <!-- some javascript -->
 <?php // pimcore constants ?>
 <script>
-    pimcore.settings = <?= json_encode($this->settings, JSON_PRETTY_PRINT) ?>;
+    pimcore.settings = <?= json_encode($settings, JSON_PRETTY_PRINT) ?>;
 </script>
 
 <script src="<?= $view->router()->path('pimcore_admin_misc_jsontranslationssystem', ['language' => $language, '_dc' => \Pimcore\Version::getRevision()])?>"></script>
@@ -766,10 +784,10 @@ $scripts = array(
             $scriptContents .= file_get_contents(PIMCORE_WEB_ROOT . "/bundles/pimcoreadmin/js/" . $scriptUrl) . "\n\n\n";
         }
     }
-    $minimizedScriptPath = \Pimcore\Tool\Admin::getMinimizedScriptPath($scriptContents);
+    $minimizedScriptParams = \Pimcore\Tool\Admin::getMinimizedScriptPath($scriptContents, false);
 
 ?>
-    <script src="<?= $minimizedScriptPath ?>"></script>
+    <script src="<?= $this->router()->path('pimcore_admin_misc_scriptproxy', $minimizedScriptParams) ?>"></script>
 <?php } ?>
 
 
@@ -784,11 +802,11 @@ if ($disableMinifyJs) {
 }
 ?>
 
-<?php foreach ($this->pluginJsPaths as $pluginJsPath): ?>
+<?php foreach ($pluginJsPaths as $pluginJsPath): ?>
     <script src="<?= $pluginJsPath ?>?_dc=<?= $pluginDcValue; ?>"></script>
 <?php endforeach; ?>
 
-<?php foreach ($this->pluginCssPaths as $pluginCssPath): ?>
+<?php foreach ($pluginCssPaths as $pluginCssPath): ?>
     <link rel="stylesheet" type="text/css" href="<?= $pluginCssPath ?>?_dc=<?= $pluginDcValue; ?>"/>
 <?php endforeach; ?>
 

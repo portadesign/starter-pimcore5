@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\DataObject;
@@ -109,7 +108,7 @@ class QuantityValueController extends AdminController
                 $data = json_decode($request->get('data'), true);
                 $unit = Unit::getById($data['id']);
                 if (!empty($unit)) {
-                    if ($data['baseunit'] === -1) {
+                    if (($data['baseunit'] ?? null) === -1) {
                         $data['baseunit'] = null;
                     }
                     $unit->setValues($data);
@@ -124,7 +123,12 @@ class QuantityValueController extends AdminController
                 if (isset($data['baseunit']) && $data['baseunit'] === -1) {
                     $data['baseunit'] = null;
                 }
-                unset($data['id']);
+
+                $id = $data['id'];
+                if (Unit::getById($id)) {
+                    throw new \Exception('unit with ID [' . $id . '] already exists');
+                }
+
                 $unit = new Unit();
                 $unit->setValues($data);
                 $unit->save();
@@ -216,6 +220,7 @@ class QuantityValueController extends AdminController
 
         /** @var UnitConversionService $converter */
         $converter = $this->container->get(UnitConversionService::class);
+
         try {
             $convertedValue = $converter->convert(new QuantityValue($request->get('value'), $fromUnit), $toUnit);
         } catch (\Exception $e) {

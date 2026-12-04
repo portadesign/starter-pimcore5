@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\Concrete\Dao;
@@ -230,7 +228,7 @@ class InheritanceHelper
             $result = $this->db->fetchRow('SELECT ' . $this->idField . ' AS id' . $fields . ' FROM ' . $this->storetable . ' WHERE ' . $this->idField . ' = ?', $oo_id);
             $o = [
                 'id' => $result['id'],
-                'values' => $result ?? null
+                'values' => $result ?? null,
             ];
 
             $o['children'] = $this->buildTree($result['id'], $fields, null, $params);
@@ -281,7 +279,7 @@ class InheritanceHelper
                 $query = 'SELECT b.o_id AS id '
                     . ' FROM objects b LEFT JOIN ' . $this->querytable . ' a ON b.o_id = a.' . $this->idField
                     . ' WHERE b.o_classId = ' . $this->db->quote($classId)
-                    . ' AND o_path LIKE '. $this->db->quote($object->getRealFullPath().'/%')
+                    . ' AND o_path LIKE '. $this->db->quote($this->db->escapeLike($object->getRealFullPath()).'/%')
                     . ' AND ISNULL(a.' . $this->queryIdField . ')';
                 $missingIds = $this->db->fetchCol($query);
 
@@ -316,7 +314,7 @@ class InheritanceHelper
 
         $o = [
             'id' => $objectId,
-            'children' => $this->buildTree($objectId, $fields, null, $params)
+            'children' => $this->buildTree($objectId, $fields, null, $params),
         ];
 
         if (!empty($this->fields)) {
@@ -359,7 +357,7 @@ class InheritanceHelper
             $objectsWithBrickIds = [];
             $objectsWithBricks = $this->db->fetchAll('SELECT ' . $this->idField . ' FROM ' . $this->storetable . ' WHERE ' . $this->idField . ' IN (' . implode(',', $affectedIds) . ')');
             foreach ($objectsWithBricks as $item) {
-                $objectsWithBrickIds[] = $item['id'];
+                $objectsWithBrickIds[] = $item[$this->idField];
             }
 
             $currentQueryItems = $this->db->fetchAll('SELECT * FROM ' . $this->querytable . ' WHERE ' . $this->idField . ' IN (' . implode(',', $affectedIds) . ')');
@@ -370,6 +368,7 @@ class InheritanceHelper
                     if (!in_array($fieldname, $systemFields)) {
                         if (!is_null($value)) {
                             $toBeRemoved = false;
+
                             break;
                         }
                     }
@@ -422,11 +421,11 @@ class InheritanceHelper
         if (!$parentIdGroups) {
             $object = DataObject::getById($currentParentId);
             if (isset($params['language'])) {
-                $query = "SELECT a.language as language, b.o_id AS id $fields, b.o_classId AS classId, b.o_parentId AS parentId FROM objects b LEFT JOIN " . $this->storetable . ' a ON b.o_id = a.' . $this->idField . ' WHERE o_path LIKE ' . $this->db->quote($object->getRealFullPath() . '/%')
+                $query = "SELECT a.language as language, b.o_id AS id $fields, b.o_classId AS classId, b.o_parentId AS parentId FROM objects b LEFT JOIN " . $this->storetable . ' a ON b.o_id = a.' . $this->idField . ' WHERE o_path LIKE ' . $this->db->quote($this->db->escapeLike($object->getRealFullPath()) . '/%')
                     . ' HAVING `language` = "' . $params['language'] . '" OR ISNULL(`language`)'
                     . ' ORDER BY LENGTH(o_path) ASC';
             } else {
-                $query = "SELECT b.o_id AS id $fields, b.o_classId AS classId, b.o_parentId AS parentId FROM objects b LEFT JOIN " . $this->storetable . ' a ON b.o_id = a.' . $this->idField . ' WHERE o_path LIKE ' . $this->db->quote($object->getRealFullPath().'/%') . ' GROUP BY b.o_id ORDER BY LENGTH(o_path) ASC';
+                $query = "SELECT b.o_id AS id $fields, b.o_classId AS classId, b.o_parentId AS parentId FROM objects b LEFT JOIN " . $this->storetable . ' a ON b.o_id = a.' . $this->idField . ' WHERE o_path LIKE ' . $this->db->quote($this->db->escapeLike($object->getRealFullPath()).'/%') . ' GROUP BY b.o_id ORDER BY LENGTH(o_path) ASC';
             }
             $queryCacheKey = 'tree_'.md5($query);
 
@@ -475,7 +474,7 @@ class InheritanceHelper
                 $o = [
                     'id' => $id,
                     'children' => $this->buildTree($id, $fields, $parentIdGroups, $params),
-                    'values' => $rowData
+                    'values' => $rowData,
                 ];
 
                 $objects[] = $o;

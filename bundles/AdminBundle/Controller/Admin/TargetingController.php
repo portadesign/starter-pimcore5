@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
@@ -32,7 +33,7 @@ use Symfony\Component\Routing\Annotation\Route;
  */
 class TargetingController extends AdminController implements EventedControllerInterface
 {
-    /* RULES */
+    // RULES
 
     /**
      * @Route("/rule/list", name="pimcore_admin_targeting_rulelist", methods={"GET"})
@@ -55,7 +56,7 @@ class TargetingController extends AdminController implements EventedControllerIn
                 'id' => $target->getId(),
                 'text' => $target->getName(),
                 'active' => $target->getActive(),
-                'qtip' => 'ID: ' . $target->getId()
+                'qtip' => 'ID: ' . $target->getId(),
             ];
         }
 
@@ -144,7 +145,7 @@ class TargetingController extends AdminController implements EventedControllerIn
     {
         $return = [
             'success' => false,
-            'message' => ''
+            'message' => '',
         ];
 
         $rules = $this->decodeJson($request->get('rules'));
@@ -178,7 +179,7 @@ class TargetingController extends AdminController implements EventedControllerIn
         return $this->adminJson($return);
     }
 
-    /* TARGET GROUPS */
+    // TARGET GROUPS
 
     /**
      * @Route("/target-group/list", name="pimcore_admin_targeting_targetgrouplist", methods={"GET"})
@@ -199,7 +200,7 @@ class TargetingController extends AdminController implements EventedControllerIn
                 'id' => 0,
                 'text' => 'default',
                 'active' => true,
-                'qtip' => 0
+                'qtip' => 0,
             ];
         }
 
@@ -209,7 +210,7 @@ class TargetingController extends AdminController implements EventedControllerIn
                 'id' => $targetGroup->getId(),
                 'text' => $targetGroup->getName(),
                 'active' => $targetGroup->getActive(),
-                'qtip' => $targetGroup->getId()
+                'qtip' => $targetGroup->getId(),
             ];
         }
 

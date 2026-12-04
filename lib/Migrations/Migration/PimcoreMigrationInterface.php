@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Migrations\Migration;
@@ -22,6 +22,8 @@ namespace Pimcore\Migrations\Migration;
  * perfectly OK for only DB-based migrations, but might happen if a migration changes class definitions which
  * handle their SQL updates implicitely. If a migration implements this interface and doesSqlMigrations() returns
  * false, the warning will be omitted.
+ *
+ * @deprecated will be removed in Pimcore 10
  */
 interface PimcoreMigrationInterface
 {

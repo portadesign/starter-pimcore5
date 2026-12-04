@@ -1,19 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config;
 
+use Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\SynonymProvider\SynonymProviderInterface;
 use Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Worker\ElasticSearch\AbstractElasticSearch;
 
 /**
@@ -41,6 +43,20 @@ interface ElasticSearchConfigInterface extends ConfigInterface
      * @return AbstractElasticSearch
      */
     public function getTenantWorker();
+
+    /**
+     * Get an associative array of configured synonym providers.
+     *  - key: the name of the synonym provider configuration, which is equivalent to the name of the configured filter
+     *  - value: the synonym provider
+     *
+     * @return SynonymProviderInterface[]
+     *
+     * @todo Pimcore 10 - add this method to the interface
+     */
+//    public function getSynonymProviders(): array
+//    {
+//        return $this->synonymProviders;
+//    }
 }
 
 class_alias(ElasticSearchConfigInterface::class, 'Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\IElasticSearchConfig');

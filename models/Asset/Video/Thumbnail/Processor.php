@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\Video\Thumbnail;
@@ -22,6 +20,7 @@ use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\Tool\TmpStore;
 use Pimcore\Tool\Console;
+use Symfony\Component\Lock\Factory as LockFactory;
 
 class Processor
 {
@@ -31,7 +30,7 @@ class Processor
     protected static $argumentMapping = [
         'resize' => ['width', 'height'],
         'scaleByWidth' => ['width'],
-        'scaleByHeight' => ['height']
+        'scaleByHeight' => ['height'],
     ];
 
     /**
@@ -166,7 +165,7 @@ class Processor
         $customSetting[$config->getName()] = [
             'status' => 'inprogress',
             'formats' => $existingFormats,
-            'processId' => $instance->getProcessId()
+            'processId' => $instance->getProcessId(),
         ];
         $asset->setCustomSetting('thumbnails', $customSetting);
         $asset->save();
@@ -194,7 +193,8 @@ class Processor
         $conversionStatus = 'finished';
 
         // check if there is already a transcoding process running, wait if so ...
-        Model\Tool\Lock::acquire('video-transcoding', 7200, 10); // expires after 2 hrs, refreshes every 10 secs
+        $lock = \Pimcore::getContainer()->get(LockFactory::class)->createLock('video-transcoding', 7200);
+        $lock->acquire(true);
 
         $asset = Model\Asset::getById($instance->getAssetId());
 
@@ -223,7 +223,7 @@ class Processor
             }
         }
 
-        Model\Tool\Lock::release('video-transcoding');
+        $lock->release();
 
         if ($asset) {
             $customSetting = $asset->getCustomSetting('thumbnails');
@@ -237,7 +237,7 @@ class Processor
 
             $customSetting[$instance->getConfig()->getName()] = [
                 'status' => $conversionStatus,
-                'formats' => $formats
+                'formats' => $formats,
             ];
             $asset->setCustomSetting('thumbnails', $customSetting);
             $asset->save();

@@ -1,68 +1,35 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Templating\Helper;
 
-use Pimcore\Http\Request\Resolver\EditmodeResolver;
-use Pimcore\Model\Document\PageSnippet;
-use Pimcore\Templating\Renderer\IncludeRenderer;
-use Symfony\Component\Templating\Helper\Helper;
+@trigger_error(
+    'Pimcore\Templating\Helper\Inc is deprecated since version 6.8.0 and will be removed in Pimcore 10. ' .
+    ' Use ' . \Pimcore\Twig\Extension\Templating\Inc::class . ' instead.',
+    E_USER_DEPRECATED
+);
 
-class Inc extends Helper
-{
-    /**
-     * @var IncludeRenderer
-     */
-    protected $includeRenderer;
+class_exists(\Pimcore\Twig\Extension\Templating\Inc::class);
 
+if (false) {
     /**
-     * @var EditmodeResolver
+     * @deprecated since Pimcore 6.8, use Pimcore\Twig\Extension\Templating\Inc
      */
-    protected $editmodeResolver;
-
-    /**
-     * @param IncludeRenderer $includeRenderer
-     * @param EditmodeResolver $editmodeResolver
-     */
-    public function __construct(IncludeRenderer $includeRenderer, EditmodeResolver $editmodeResolver)
+    class Inc extends \Pimcore\Twig\Extension\Templating\Inc
     {
-        $this->includeRenderer = $includeRenderer;
-        $this->editmodeResolver = $editmodeResolver;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getName()
-    {
-        return 'inc';
-    }
-
-    /**
-     * @param PageSnippet|int|string $include
-     * @param array $params
-     * @param bool $cacheEnabled
-     * @param bool|null $editmode
-     *
-     * @return string
-     */
-    public function __invoke($include, array $params = [], $cacheEnabled = true, $editmode = null)
-    {
-        if (null === $editmode) {
-            $editmode = $this->editmodeResolver->isEditmode();
-        }
-
-        return $this->includeRenderer->render($include, $params, $editmode, $cacheEnabled);
     }
 }

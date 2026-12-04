@@ -1,19 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin;
 
+use Doctrine\DBAL\Query\QueryBuilder as DoctrineQueryBuilder;
 use Pimcore\Bundle\AdminBundle\Controller\AdminController;
 use Pimcore\File;
 use Pimcore\Localization\LocaleServiceInterface;
@@ -142,7 +144,7 @@ class TranslationController extends AdminController
             'config' => [
                 'tmpFile' => $filename,
                 'csvSettings' => $dialect,
-            ]
+            ],
         ]);
     }
 
@@ -167,7 +169,7 @@ class TranslationController extends AdminController
         $tableName = call_user_func($class . '\\Dao::getTableName');
 
         // clear translation cache
-        Translation\AbstractTranslation::clearDependentCache();
+        Translation::clearDependentCache();
 
         if ($admin) {
             $list = new Translation\Admin\Listing();
@@ -275,7 +277,7 @@ class TranslationController extends AdminController
         $response = new Response("\xEF\xBB\xBF" . $csv);
         $response->headers->set('Content-Encoding', 'UTF-8');
         $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
-        $response->headers->set('Content-Disposition', 'attachment; filename="export_ ' . $suffix . '_translations.csv"');
+        $response->headers->set('Content-Disposition', 'attachment; filename="export_' . $suffix . '_translations.csv"');
         ini_set('display_errors', false); //to prevent warning messages in csv
 
         return $response;
@@ -377,7 +379,7 @@ class TranslationController extends AdminController
                 $return = array_merge(
                     ['key' => $t->getKey(),
                         'creationDate' => $t->getCreationDate(),
-                        'modificationDate' => $t->getModificationDate()],
+                        'modificationDate' => $t->getModificationDate(), ],
                     $this->prefixTranslations($t->getTranslations())
                 );
 
@@ -466,7 +468,7 @@ class TranslationController extends AdminController
                     $this->prefixTranslations($t->getTranslations()),
                     ['key' => $t->getKey(),
                         'creationDate' => $t->getCreationDate(),
-                        'modificationDate' => $t->getModificationDate()]
+                        'modificationDate' => $t->getModificationDate(), ]
                 );
             }
 
@@ -504,8 +506,8 @@ class TranslationController extends AdminController
     protected function extendTranslationQuery($joins, $list, $tableName, $filters)
     {
         if ($joins) {
-            $list->onCreateQuery(
-                function (\Pimcore\Db\ZendCompatibility\QueryBuilder $select) use (
+            $list->onCreateQueryBuilder(
+                function (DoctrineQueryBuilder $select) use (
                     $joins,
                     $tableName,
                     $filters
@@ -517,20 +519,20 @@ class TranslationController extends AdminController
                     foreach ($joins as $join) {
                         $fieldname = $join['language'];
 
-                        if ($alreadyJoined[$fieldname]) {
+                        if (isset($alreadyJoined[$fieldname])) {
                             continue;
                         }
                         $alreadyJoined[$fieldname] = 1;
 
-                        $select->joinLeft(
-                            [$fieldname => $tableName],
+                        $select->addSelect($fieldname . '.text AS ' . $fieldname);
+                        $select->leftJoin(
+                            $tableName,
+                            $tableName,
+                            $fieldname,
                             '('
                             . $fieldname . '.key = ' . $tableName . '.key'
                             . ' and ' . $fieldname . '.language = ' . $db->quote($fieldname)
-                            . ')',
-                            [
-                                $fieldname => 'text',
-                            ]
+                            . ')'
                         );
                     }
 
@@ -707,14 +709,14 @@ class TranslationController extends AdminController
                     if ($el instanceof DataObject\AbstractObject) {
                         // inlcude variants
                         $list->setObjectTypes(
-                            [DataObject\AbstractObject::OBJECT_TYPE_VARIANT,
-                                DataObject\AbstractObject::OBJECT_TYPE_OBJECT,
-                                DataObject\AbstractObject::OBJECT_TYPE_FOLDER]
+                            [DataObject::OBJECT_TYPE_VARIANT,
+                                DataObject::OBJECT_TYPE_OBJECT,
+                                DataObject::OBJECT_TYPE_FOLDER, ]
                         );
                     }
                     $list->setCondition(
-                        ($el instanceof DataObject\AbstractObject ? 'o_' : '') . 'path LIKE ?',
-                        [$el->getRealFullPath() . ($el->getRealFullPath() != '/' ? '/' : '') . '%']
+                        ($el instanceof DataObject ? 'o_' : '') . 'path LIKE ?',
+                        [$list->escapeLike($el->getRealFullPath() . ($el->getRealFullPath() != '/' ? '/' : '')) . '%']
                     );
                     $childs = $list->load();
 
@@ -813,7 +815,7 @@ class TranslationController extends AdminController
         $exportService->exportTranslationItems($translationItems, $source, [$target], $id);
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 
@@ -863,15 +865,15 @@ class TranslationController extends AdminController
                 'method' => 'POST',
                 'params' => [
                     'id' => $id,
-                    'step' => $i
-                ]
+                    'step' => $i,
+                ],
             ]];
         }
 
         $response = $this->adminJson([
             'success' => true,
             'jobs' => $jobs,
-            'id' => $id
+            'id' => $id,
         ]);
         // set content-type to text/html, otherwise (when application/json is sent) chrome will complain in
         // Ext.form.Action.Submit and mark the submission as failed
@@ -908,12 +910,12 @@ class TranslationController extends AdminController
 
             return $this->adminJson([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ]);
         }
 
         return $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
     }
 

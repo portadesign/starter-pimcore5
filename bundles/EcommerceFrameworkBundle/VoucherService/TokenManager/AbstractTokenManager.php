@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\VoucherService\TokenManager;
@@ -24,12 +25,12 @@ use Pimcore\Model\DataObject\OnlineShopVoucherSeries;
 
 abstract class AbstractTokenManager implements TokenManagerInterface
 {
-    /* @var AbstractVoucherTokenType */
+    // @var AbstractVoucherTokenType
     public $configuration;
 
     public $seriesId;
 
-    /* @var AbstractVoucherSeries */
+    // @var AbstractVoucherSeries
     public $series;
 
     /**
@@ -133,7 +134,7 @@ abstract class AbstractTokenManager implements TokenManagerInterface
     protected function checkOnlyToken(CartInterface $cart)
     {
         $cartCodes = $cart->getVoucherTokenCodes();
-        $cartVoucherCount = sizeof($cartCodes);
+        $cartVoucherCount = count($cartCodes);
         if ($cartVoucherCount && method_exists($this->configuration, 'getOnlyTokenPerCart')) {
             if ($this->configuration->getOnlyTokenPerCart()) {
                 throw new VoucherServiceException('OnlyTokenPerCart: This token is only allowed as only token in this cart.', VoucherServiceException::ERROR_CODE_ONLY_TOKEN_PER_CART_CANNOT_BE_ADDED);
@@ -183,7 +184,7 @@ abstract class AbstractTokenManager implements TokenManagerInterface
                     $tokenInfo['token'],
                     (int) $tokenInfo['usages'],
                     (int) $tokenInfo['length'],
-                    $tokenInfo['timestamp']
+                    $tokenInfo['timestamp'],
                 ]);
             }
         }

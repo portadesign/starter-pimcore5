@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Controller\Config;
@@ -65,7 +65,7 @@ class ControllerDataProvider
      */
     private $templateNamePatterns = [
         '*.php',
-        '*.twig'
+        '*.twig',
     ];
 
     /**
@@ -80,6 +80,8 @@ class ControllerDataProvider
 
     /**
      * Returns all eligible bundles
+     *
+     * @deprecated
      *
      * @return BundleInterface[]
      */
@@ -102,6 +104,8 @@ class ControllerDataProvider
     /**
      * @param string $name
      *
+     * @deprecated
+     *
      * @return BundleInterface|null
      */
     private function getBundle(string $name)
@@ -123,6 +127,8 @@ class ControllerDataProvider
      *
      * @param string|null $bundleName
      * @param string|null $defaultBundleName
+     *
+     * @deprecated
      *
      * @return array
      */
@@ -194,6 +200,8 @@ class ControllerDataProvider
      * @param string $controller
      * @param string|null $bundleName
      *
+     * @deprecated
+     *
      * @return array
      */
     public function getActions(string $controller, string $bundleName = null): array
@@ -215,7 +223,68 @@ class ControllerDataProvider
     }
 
     /**
-     * Builds a list of all available templates in bundles and in app/Resources/views
+     * @return array
+     *
+     * @throws \ReflectionException
+     */
+    public function getControllerReferences(): array
+    {
+        $controllerReferences = [];
+
+        foreach ($this->serviceControllers as $id => $className) {
+            // exclude controllers from known core namespaces
+            if (!$this->isValidNamespace($className)) {
+                continue;
+            }
+
+            $reflector = new \ReflectionClass($className);
+            foreach ($reflector->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_STATIC) as $method) {
+                if (preg_match('/^(.*)Action$/', $method->getName())) {
+                    $controllerReferences[] = sprintf('%s::%s', $id, $method->getName());
+                }
+            }
+        }
+
+        $bundles = $this->getBundles();
+        foreach ($bundles as $bundle) {
+            $controllerDirectory = rtrim($bundle->getPath(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'Controller';
+            if (!file_exists($controllerDirectory)) {
+                continue;
+            }
+
+            $bundleReflector = new \ReflectionClass(get_class($bundle));
+
+            $finder = new Finder();
+            $finder
+                ->files()
+                ->name('*Controller.php')
+                ->in($controllerDirectory);
+
+            foreach ($finder as $controllerFile) {
+                $relativeClassName = str_replace(['.php', '/'], ['', '\\'], $controllerFile->getRelativePathname());
+                $fullClassName = $bundleReflector->getNamespaceName() . '\\Controller\\' . $relativeClassName;
+
+                if (class_exists($fullClassName)) {
+                    $controllerReflector = new \ReflectionClass($fullClassName);
+                    if ($controllerReflector->isInstantiable()) {
+                        foreach ($controllerReflector->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_STATIC) as $method) {
+                            if (preg_match('/^(.*)Action$/', $method->getName())) {
+                                $controllerReferences[] = sprintf('%s::%s', $fullClassName, $method->getName());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $controllerReferences = array_unique($controllerReferences);
+        sort($controllerReferences);
+
+        return $controllerReferences;
+    }
+
+    /**
+     * Builds a list of all available templates in bundles, in app/Resources/views, and Symfony locations
      *
      * @return array
      */
@@ -228,13 +297,18 @@ class ControllerDataProvider
         $templates = [];
 
         $appPath = realpath(implode(DIRECTORY_SEPARATOR, [PIMCORE_APP_ROOT, 'Resources', 'views']));
-        if ($appPath && file_exists($appPath) && is_dir($appPath)) {
+        if ($appPath && is_dir($appPath)) {
             $templates = array_merge($templates, $this->findTemplates($appPath));
+        }
+
+        $symfonyPath = realpath(implode(DIRECTORY_SEPARATOR, [PIMCORE_PROJECT_ROOT, 'templates']));
+        if ($symfonyPath && is_dir($symfonyPath)) {
+            $templates = array_merge($templates, $this->findTemplates($symfonyPath));
         }
 
         foreach ($this->getBundles() as $bundle) {
             $bundlePath = realpath(implode(DIRECTORY_SEPARATOR, [$bundle->getPath(), 'Resources', 'views']));
-            if ($bundlePath && file_exists($bundlePath) && is_dir($bundlePath)) {
+            if ($bundlePath && is_dir($bundlePath)) {
                 $templates = array_merge($templates, $this->findTemplates($bundlePath, $bundle->getName()));
             }
         }
@@ -378,6 +452,8 @@ class ControllerDataProvider
     /**
      * Deternmines if the controller should be taken into consideration in controller list
      *
+     * @deprecated
+     *
      * @param string $controller
      * @param string|null $bundle
      *
@@ -390,6 +466,8 @@ class ControllerDataProvider
 
     /**
      * Determines if bundle should be taken into consideration
+     *
+     * @deprecated
      *
      * @param BundleInterface $bundle
      *
@@ -416,6 +494,14 @@ class ControllerDataProvider
         return true;
     }
 
+    /**
+     * @deprecated
+     *
+     * @param string $className
+     * @param BundleInterface $bundle
+     *
+     * @return bool
+     */
     protected function isInBundle(string $className, BundleInterface $bundle): bool
     {
         $reflector = $this->getReflector($className);
@@ -429,6 +515,8 @@ class ControllerDataProvider
     }
 
     /**
+     * @deprecated
+     *
      * @param string|mixed $object
      *
      * @return \ReflectionClass

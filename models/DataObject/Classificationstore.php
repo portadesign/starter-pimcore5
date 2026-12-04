@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject;
@@ -31,6 +29,7 @@ use Pimcore\Tool;
 class Classificationstore extends Model\AbstractModel implements DirtyIndicatorInterface
 {
     use Model\Element\Traits\DirtyIndicatorTrait;
+
     /**
      * @var array
      */
@@ -383,7 +382,7 @@ class Classificationstore extends Model\AbstractModel implements DirtyIndicatorI
         }
 
         // check for inherited value
-        $doGetInheritedValues = AbstractObject::doGetInheritedValues();
+        $doGetInheritedValues = Model\DataObject::doGetInheritedValues();
         if ($fieldDefinition->isEmpty($data) && $doGetInheritedValues) {
             $object = $this->getObject();
             $class = $object->getClass();
@@ -416,7 +415,7 @@ class Classificationstore extends Model\AbstractModel implements DirtyIndicatorI
             $data = $fieldDefinition->preGetData($this, [
                 'data' => $data,
                 'language' => $language,
-                'name' => $groupId . '-' . $keyId
+                'name' => $groupId . '-' . $keyId,
             ]);
         }
 

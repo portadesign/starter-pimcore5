@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Targeting\DataProvider;
@@ -97,20 +97,20 @@ class Device implements DataProviderInterface
 
         if (isset($overrides['hardwarePlatform']) && !empty($overrides['hardwarePlatform'])) {
             $result['device'] = array_merge($result['device'] ?? [], [
-                'type' => $overrides['hardwarePlatform']
+                'type' => $overrides['hardwarePlatform'],
             ]);
         }
 
         if (isset($overrides['operatingSystem']) && !empty($overrides['operatingSystem'])) {
             $result['os'] = array_merge($result['os'] ?? [], [
-                'short_name' => $overrides['operatingSystem']
+                'short_name' => $overrides['operatingSystem'],
             ]);
         }
 
         if (isset($overrides['browser']) && !empty($overrides['browser'])) {
             $result['client'] = array_merge($result['client'] ?? [], [
                 'type' => 'browser',
-                'name' => $overrides['browser']
+                'name' => $overrides['browser'],
             ]);
         }
 

@@ -1,33 +1,34 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\Import\Resolver;
 
 use const FILTER_VALIDATE_BOOLEAN;
 use Pimcore\Model\DataObject;
-use Pimcore\Model\DataObject\AbstractObject;
 use Pimcore\Model\DataObject\ClassDefinition;
 use Pimcore\Model\DataObject\ClassDefinition\Helper\ImportClassResolver;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Folder;
 use Pimcore\Model\DataObject\ImportDataServiceInterface;
 use Pimcore\Model\Element\ElementInterface;
+use Pimcore\Model\Element\Service;
 use Pimcore\Model\FactoryInterface;
 
+/**
+ * @deprecated since v6.9 and will be removed in Pimcore 10.
+ */
 class Filename extends AbstractResolver
 {
     /**
@@ -47,7 +48,7 @@ class Filename extends AbstractResolver
         $prefix = (string)$config->resolverSettings->prefix;
         $service = ImportClassResolver::resolveClassOrService($config->resolverSettings->phpClassOrService);
 
-        $parent = AbstractObject::getById($parentId);
+        $parent = DataObject::getById($parentId);
         if (!$parent) {
             throw new ImportErrorException('parent not found');
         }
@@ -56,21 +57,30 @@ class Filename extends AbstractResolver
             throw new ImportErrorException('not allowed to import into folder ' . $parent->getFullPath());
         }
 
-        if ($overwrite) {
-            $objectKey = $rowData[$this->getIdColumn($config)];
-        } else {
-            $objectKey = $prefix;
-        }
+        $object = null;
 
         $classId = $config->classId;
         $classDefinition = ClassDefinition::getById($classId);
         $className = 'Pimcore\\Model\\DataObject\\' . ucfirst($classDefinition->getName());
 
+        $objectKey = $rowData[$this->getIdColumn($config)];
+        $objectKey = Service::getValidKey($objectKey, 'object');
         $intendedPath = $parent->getRealFullPath() . '/' . $objectKey;
-        $object = null;
 
-        if ($object = DataObject::getByPath($intendedPath) && $skipIfExists) {
-            throw new ImportWarningException('skipped filename exists: ' . $parent->getFullPath() . '/' . $objectKey);
+        if (!$overwrite) {
+            if (DataObject::getByPath($intendedPath)) {
+                $objectKey = $prefix;
+            } else {
+                $object = $this->modelFactory->build($className);
+                $object->setParent($parent);
+                $object->setKey($objectKey);
+            }
+        }
+
+        if (!$object) {
+            if ($object = DataObject::getByPath($intendedPath) && $skipIfExists) {
+                throw new ImportWarningException('skipped filename exists: ' . $parent->getFullPath() . '/' . $objectKey);
+            }
         }
 
         if ($overwrite && !$service) {
@@ -99,7 +109,7 @@ class Filename extends AbstractResolver
             $object = DataObject::getByPath($intendedPath);
 
             $object = $service->populate($config, $object, $rowData, [
-                'override' => $overwrite
+                'override' => $overwrite,
             ]);
         } else {
             if ($service instanceof ImportDataServiceInterface) {
@@ -111,7 +121,9 @@ class Filename extends AbstractResolver
                     'classname' => $className,
                 ]);
             } else {
-                $object = $this->getAlternativeObject($prefix, $intendedPath, $parent, $className);
+                if (!$object) {
+                    $object = $this->getAlternativeObject($prefix, $intendedPath, $parent, $className);
+                }
             }
         }
 

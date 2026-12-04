@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Helper;
@@ -129,17 +130,17 @@ CSS;
      */
     protected static function formatDebugReceivers(array $receivers)
     {
-        $tmpString = '';
-        foreach ($receivers as $mail => $name) {
-            $tmpString .= $mail;
-            if (isset($name)) {
-                $tmpString .= ' (' . $name . ')';
-            }
-            $tmpString .= ', ';
-        }
-        $tmpString = substr($tmpString, 0, strrpos($tmpString, ','));
+        $formatedReceiversArray = [];
 
-        return $tmpString;
+        foreach ($receivers as $mail => $name) {
+            if (strlen(trim($name)) > 0) {
+                $formatedReceiversArray[] = $name . ' <' . $mail . '>';
+            } else {
+                $formatedReceiversArray[] = $mail;
+            }
+        }
+
+        return implode(', ', $formatedReceiversArray);
     }
 
     /**
@@ -318,7 +319,7 @@ CSS;
                 } elseif (strpos($path, 'http') === 0) {
                     $fileContent = \Pimcore\Tool::getHttpData($path);
                     $fileInfo = [
-                        'fileUrlNormalized' => $path
+                        'fileUrlNormalized' => $path,
                     ];
                 }
 
@@ -424,6 +425,9 @@ CSS;
                 if (preg_match('/(.*)<(.*)>/', $entryAddress, $matches)) {
                     $entryAddress = trim($matches[2]);
                     $entryName = trim($matches[1]);
+                } elseif (preg_match('/(.*)\((.*)\)/', $entryAddress, $matches)) {
+                    $entryAddress = trim($matches[1]);
+                    $entryName = trim($matches[2]);
                 }
 
                 if ($entryAddress) {

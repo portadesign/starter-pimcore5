@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\FilterService;
@@ -19,6 +20,7 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\Model\AbstractCategory;
 use Pimcore\Templating\Model\ViewModel;
 
 /**
+ * @deprecated will be removed in Pimcore 10, use \Pimcore\Bundle\EcommerceFrameworkBundle\FilterService\ListHelper service instead
  * Helper Class for setting up a product list utilizing the filter service
  * based on a filter definition and set filter parameters
  */
@@ -125,7 +127,7 @@ class Helper
                     }
                 }
 
-                $viewModel->currentOrderBy = implode('#', reset($orderByList));
+                $viewModel->currentOrderBy = implode('#', reset($orderByList) ?: []);
             }
             if ($orderByList) {
                 $productList->setOrderKey($orderByList);

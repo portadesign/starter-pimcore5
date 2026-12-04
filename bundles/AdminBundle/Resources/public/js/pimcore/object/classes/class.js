@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.object.classes.klass");
@@ -268,8 +268,8 @@ pimcore.object.classes.klass = Class.create({
         var dataMenu = [];
         var dataComps = Object.keys(pimcore.object.classes.data);
 
-        // @TODO: ignoredAliases are there for BC reasons, to be removed in v7
-        var ignoredAliases = ['multihrefMetadata','objectsMetadata','objects','multihref','href','nonownerobjects'];
+        // @TODO: ignoredAliases are there for BC reasons, to be removed in Pimcore 10
+        var ignoredAliases = ['multihrefMetadata','objectsMetadata','objects','multihref','href','nonownerobjects', 'reverseManyToManyObjectRelation'];
         ignoredAliases.forEach(function (item) {
             dataComps = array_remove_value(dataComps, item);
         });
@@ -886,9 +886,21 @@ pimcore.object.classes.klass = Class.create({
                 this.showVariants,
                 {
                     xtype: "checkbox",
+                    fieldLabel: t("generate_type_declarations"),
+                    name: "generateTypeDeclarations",
+                    checked: this.data.generateTypeDeclarations
+                },
+                {
+                    xtype: "checkbox",
                     fieldLabel: t("show_applogger_tab"),
                     name: "showAppLoggerTab",
                     checked: this.data.showAppLoggerTab
+                },
+                {
+                    xtype: "checkbox",
+                    fieldLabel: t("show_fieldlookup"),
+                    name: "showFieldLookup",
+                    checked: this.data.showFieldLookup
                 },
                 {
                     xtype: "checkbox",
@@ -1417,10 +1429,12 @@ pimcore.object.classes.klass = Class.create({
 
         this.saveCurrentNode();
 
-        var regresult = this.data["name"].match(/[a-zA-Z][a-zA-Z0-9]+/);
+        var isValidName = /^[a-zA-Z][a-zA-Z0-9]+$/;
 
-        if (this.data["name"].length > 2 && regresult == this.data["name"] && !in_array(this.data["name"].toLowerCase(),
-            this.parentPanel.forbiddennames)) {
+        if (this.data["name"].length > 2 &&
+            isValidName.test(this.data["name"]) &&
+            !in_arrayi(this.data["name"], this.parentPanel.forbiddenNames)
+        ) {
             delete this.data.layoutDefinitions;
 
             var m = Ext.encode(this.getData());

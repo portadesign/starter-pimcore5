@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\DependencyInjection;
@@ -91,6 +92,7 @@ class Configuration implements ConfigurationInterface
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->booleanNode('case_insensitive')
+                            ->setDeprecated('The "%node%" option is deprecated and will be removed in Pimcore 10.')
                             ->beforeNormalization()
                                 ->ifString()
                                 ->then(function ($v) {
@@ -100,6 +102,12 @@ class Configuration implements ConfigurationInterface
                             ->info('Force Pimcore translations to NOT be case sensitive. This only applies to translations set via Pimcore\'s translator (e.g. website translations)')
                             ->defaultFalse()
                         ->end()
+
+                        ->arrayNode('admin_translation_mapping')
+                            ->useAttributeAsKey('locale')
+                            ->prototype('scalar')->end()
+                        ->end()
+
                         ->arrayNode('debugging')
                             ->info('If debugging is enabled, the translator will return the plain translation key instead of the translated message.')
                             ->addDefaultsIfNotSet()
@@ -274,7 +282,7 @@ class Configuration implements ConfigurationInterface
                 ->scalarNode('instance_identifier')
                     ->defaultNull()->end()
                 ->booleanNode('show_cookie_notice')
-                    ->setDeprecated('The cookie bar will be removed in Pimcore 7')
+                    ->setDeprecated('The cookie bar will be removed in Pimcore 10')
                     ->beforeNormalization()
                         ->ifString()
                         ->then(function ($v) {
@@ -443,6 +451,16 @@ class Configuration implements ConfigurationInterface
                                 ->addDefaultsIfNotSet()
                                 ->children()
                                     ->booleanNode('webp_auto_support')
+                                        ->setDeprecated('The "%node%" option is deprecated and will be removed in Pimcore 10.')
+                                        ->beforeNormalization()
+                                            ->ifString()
+                                            ->then(function ($v) {
+                                                return (bool)$v;
+                                            })
+                                        ->end()
+                                        ->defaultTrue()
+                                    ->end()
+                                    ->booleanNode('clip_auto_support')
                                         ->beforeNormalization()
                                             ->ifString()
                                             ->then(function ($v) {
@@ -494,6 +512,15 @@ class Configuration implements ConfigurationInterface
                                     })
                                 ->end()
                                 ->defaultTrue()
+                            ->end()
+                            ->booleanNode('disable_stack_trace')
+                                ->beforeNormalization()
+                                    ->ifString()
+                                    ->then(function ($v) {
+                                        return (bool)$v;
+                                    })
+                                ->end()
+                                ->defaultFalse()
                             ->end()
                         ->end()
                     ->end()
@@ -554,6 +581,15 @@ class Configuration implements ConfigurationInterface
                             ->children()
                                 ->scalarNode('days')->defaultNull()->end()
                                 ->scalarNode('steps')->defaultNull()->end()
+                                ->booleanNode('disable_stack_trace')
+                                    ->beforeNormalization()
+                                    ->ifString()
+                                        ->then(function ($v) {
+                                            return (bool)$v;
+                                        })
+                                    ->end()
+                                    ->defaultFalse()
+                                ->end()
                             ->end()
                         ->end()
                     ->end();
@@ -595,10 +631,21 @@ class Configuration implements ConfigurationInterface
                     ->ignoreExtraKeys()
                     ->addDefaultsIfNotSet();
 
-        $this->addImplementationLoaderNode($documentsNode, 'tags');
-
         $documentsNode
             ->children()
+                ->arrayNode('tags')
+                    ->setDeprecated('The "%node%" option is deprecated. Use "editables" instead.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('map')
+                            ->useAttributeAsKey('name')
+                            ->prototype('scalar')->end()
+                        ->end()
+                        ->arrayNode('prefixes')
+                            ->prototype('scalar')->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('versions')
                     ->children()
                         ->scalarNode('days')
@@ -607,7 +654,19 @@ class Configuration implements ConfigurationInterface
                         ->scalarNode('steps')
                             ->defaultNull()
                         ->end()
+                        ->booleanNode('disable_stack_trace')
+                            ->beforeNormalization()
+                            ->ifString()
+                                ->then(function ($v) {
+                                    return (bool)$v;
+                                })
+                            ->end()
+                            ->defaultFalse()
+                        ->end()
                     ->end()
+                ->end()
+                ->scalarNode('default_controller')
+                    ->defaultValue('AppBundle\\Controller\\DefaultController::defaultAction')
                 ->end()
                 ->arrayNode('error_pages')
                     ->children()
@@ -644,10 +703,18 @@ class Configuration implements ConfigurationInterface
                 ->arrayNode('editables')
                     ->addDefaultsIfNotSet()
                     ->children()
+                        ->arrayNode('map')
+                            ->useAttributeAsKey('name')
+                            ->prototype('scalar')->end()
+                        ->end()
+                        ->arrayNode('prefixes')
+                            ->prototype('scalar')->end()
+                        ->end()
                         ->enumNode('naming_strategy')
                             ->info('Sets naming strategy used to build editable names')
                             ->values(['legacy', 'nested'])
                             ->defaultValue('nested')
+                            ->setDeprecated('The "%node%" option is deprecated. Migrate to the new editable naming scheme!')
                         ->end()
                     ->end()
                 ->end()
@@ -718,6 +785,7 @@ class Configuration implements ConfigurationInterface
                     ->children()
                         ->arrayNode('defaults')
                             ->addDefaultsIfNotSet()
+                            ->setDeprecated('The "%node%" option is deprecated. Use pimcore.documents.default_controller instead.')
                             ->children()
                                 ->scalarNode('bundle')
                                     ->defaultValue('AppBundle')
@@ -752,7 +820,8 @@ class Configuration implements ConfigurationInterface
     private function addContextNode(ArrayNodeDefinition $rootNode)
     {
         $contextNode = $rootNode->children()
-            ->arrayNode('context');
+            ->arrayNode('context')
+            ->useAttributeAsKey('name');
 
         /** @var ArrayNodeDefinition|NodeDefinition $prototype */
         $prototype = $contextNode->prototype('array');
@@ -817,13 +886,13 @@ class Configuration implements ConfigurationInterface
                 foreach ($array as $name => $value) {
                     if (null === $value) {
                         $value = [
-                            'storage_key' => '_' . $name
+                            'storage_key' => '_' . $name,
                         ];
                     }
 
                     if (is_string($value)) {
                         $value = [
-                            'storage_key' => $value
+                            'storage_key' => $value,
                         ];
                     }
 
@@ -837,12 +906,12 @@ class Configuration implements ConfigurationInterface
                 $result = [];
                 foreach ($array as $name) {
                     $result[$name] = [
-                        'storage_key' => '_' . $name
+                        'storage_key' => '_' . $name,
                     ];
                 }
 
                 return $result;
-            }
+            },
         ];
 
         $adminNode
@@ -869,12 +938,12 @@ class Configuration implements ConfigurationInterface
                                 ],
                                 [
                                     'foo' => [
-                                        'storage_key' => '_foo'
+                                        'storage_key' => '_foo',
                                     ],
                                     'bar' => [
-                                        'storage_key' => '_bar'
-                                    ]
-                                ]
+                                        'storage_key' => '_bar',
+                                    ],
+                                ],
                             ])
                             ->prototype('array')
                                 ->children()
@@ -900,9 +969,9 @@ class Configuration implements ConfigurationInterface
                             ->info('Encoder factories to use as className => factory service ID mapping')
                             ->example([
                                 'AppBundle\Model\DataObject\User1' => [
-                                    'id' => 'website_demo.security.encoder_factory2'
+                                    'id' => 'website_demo.security.encoder_factory2',
                                 ],
-                                'AppBundle\Model\DataObject\User2' => 'website_demo.security.encoder_factory2'
+                                'AppBundle\Model\DataObject\User2' => 'website_demo.security.encoder_factory2',
                             ])
                             ->useAttributeAsKey('class')
                             ->prototype('array')
@@ -931,9 +1000,9 @@ class Configuration implements ConfigurationInterface
                 ->example([
                     'toolbar' => [
                         'excluded_routes' => [
-                            ['path' => '^/test/path']
-                        ]
-                    ]
+                            ['path' => '^/test/path'],
+                        ],
+                    ],
                 ])
                 ->addDefaultsIfNotSet();
 
@@ -1192,6 +1261,7 @@ class Configuration implements ConfigurationInterface
         $rootNode
             ->children()
                 ->arrayNode('migrations')
+                    ->setDeprecated('The "%node%" option is deprecated and will be removed in Pimcore 10')
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->arrayNode('sets')
@@ -1203,15 +1273,15 @@ class Configuration implements ConfigurationInterface
                                     'custom_set' => [
                                         'name' => 'Custom Migrations',
                                         'namespace' => 'App\\Migrations\\Custom',
-                                        'directory' => 'src/App/Migrations/Custom'
+                                        'directory' => 'src/App/Migrations/Custom',
                                     ],
                                     'custom_set_2' => [
                                         'name' => 'Custom Migrations 2',
                                         'namespace' => 'App\\Migrations\\Custom2',
                                         'directory' => 'src/App/Migrations/Custom2',
-                                        'connection' => 'custom_connection'
+                                        'connection' => 'custom_connection',
                                     ],
-                                ]
+                                ],
                             ])
                             ->prototype('array')
                                 ->children()
@@ -1301,7 +1371,7 @@ class Configuration implements ConfigurationInterface
                                         return [
                                             'enabled' => true,
                                             'generator_id' => $v,
-                                            'priority' => 0
+                                            'priority' => 0,
                                         ];
                                     })
                                 ->end()
@@ -1323,12 +1393,18 @@ class Configuration implements ConfigurationInterface
         ->end();
     }
 
+    /**
+     * @deprecated
+     *
+     * @param ArrayNodeDefinition $rootNode
+     */
     private function addMimeNode(ArrayNodeDefinition $rootNode)
     {
         $rootNode
             ->children()
                 ->arrayNode('mime')
                     ->addDefaultsIfNotSet()
+                    ->setDeprecated('The "%node%" option is deprecated and will be removed in Pimcore 10.')
                     ->children()
                         ->arrayNode('extensions')
                             ->useAttributeAsKey('name')
@@ -1352,8 +1428,8 @@ class Configuration implements ConfigurationInterface
                                     ->info('Placeholder values in this workflow configuration (locale: "%%locale%%") will be replaced by the given placeholder value (eg. "de_AT")')
                                     ->example([
                                         'placeholders' => [
-                                            '%%locale%%' => 'de_AT'
-                                        ]
+                                            '%%locale%%' => 'de_AT',
+                                        ],
                                     ])
                                     ->defaultValue([])
                                     ->beforeNormalization()
@@ -1481,8 +1557,8 @@ class Configuration implements ConfigurationInterface
                                         'type' => 'expression',
                                         'arguments' => [
                                             '\Pimcore\Model\DataObject\Product',
-                                            'subject.getProductType() == "article" and is_fully_authenticated() and "ROLE_PIMCORE_ADMIN" in roles'
-                                        ]
+                                            'subject.getProductType() == "article" and is_fully_authenticated() and "ROLE_PIMCORE_ADMIN" in roles',
+                                        ],
                                     ])
                                 ->end()
                                 ->scalarNode('initial_place')
@@ -1552,15 +1628,15 @@ class Configuration implements ConfigurationInterface
                                                 'permissions' => [
                                                     [
                                                         'condition' => "is_fully_authenticated() and 'ROLE_PIMCORE_ADMIN' in roles",
-                                                        'modify' => false
+                                                        'modify' => false,
                                                     ],
                                                     [
                                                         'modify' => false,
-                                                        'objectLayout' => 2
-                                                    ]
-                                                ]
-                                            ]
-                                        ]
+                                                        'objectLayout' => 2,
+                                                    ],
+                                                ],
+                                            ],
+                                        ],
                                     ])
                                 ->end()
                                 ->arrayNode('transitions')
@@ -1731,13 +1807,13 @@ class Configuration implements ConfigurationInterface
                                                                     ['key' => 'Option A', 'value' => 'a'],
                                                                     ['key' => 'Option B', 'value' => 'b'],
                                                                     ['key' => 'Option C', 'value' => 'c'],
-                                                                ]
+                                                                ],
                                                             ],
-                                                        ]
+                                                        ],
                                                     ],
-                                                ]
-                                            ]
-                                        ]
+                                                ],
+                                            ],
+                                        ],
                                     ])
                                 ->end()
                                 ->arrayNode('globalActions')

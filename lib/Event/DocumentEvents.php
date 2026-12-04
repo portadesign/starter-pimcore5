@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Event;
@@ -176,8 +177,19 @@ final class DocumentEvents
      * The TAG_NAME event is triggered when a document tag name is built.
      *
      * @Event("Pimcore\Event\Model\Document\TagNameEvent")
+     *
+     * @deprecated since 6.8 and will be removed in Pimcore 10. use EDITABLE_NAME instead.
      */
     const TAG_NAME = 'pimcore.document.tag.name';
+
+    /**
+     * The EDITABLE_NAME event is triggered when a document editable name is built.
+     *
+     * @Event("Pimcore\Event\Model\Document\TagNameEvent")
+     *
+     * @TODO: change value to 'pimcore.document.editable.name' in Pimcore 10
+     */
+    const EDITABLE_NAME = 'pimcore.document.tag.name';
 
     /**
      * The RENDERER_PRE_RENDER event is triggered before the DocumentRenderer renders a document

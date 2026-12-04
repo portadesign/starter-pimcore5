@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -32,9 +33,13 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\StartPayme
 use Pimcore\Bundle\EcommerceFrameworkBundle\PriceSystem\PriceInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since v6.8.0 and will be moved to package "payment-provider-paypal-smart-payment-button" in Pimcore 10.
+ */
 class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
     const CAPTURE_STRATEGY_MANUAL = 'manual';
+
     const CAPTURE_STRATEGY_AUTOMATIC = 'automatic';
 
     /**
@@ -113,7 +118,7 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
             'return_url' => null,
             'cancel_url' => null,
             'OrderDescription' => null,
-            'InternalPaymentId' => null
+            'InternalPaymentId' => null,
         ];
 
         $config = array_intersect_key($config, $required);
@@ -150,10 +155,10 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
                     'description' => $config['OrderDescription'],
                     'amount' => [
                         'currency_code' => $price->getCurrency()->getShortName(),
-                        'value' => $price->getGrossAmount()->asString(2)
-                    ]
-                ]
-            ]
+                        'value' => $price->getGrossAmount()->asString(2),
+                    ],
+                ],
+            ],
         ];
 
         return $requestBody;
@@ -200,7 +205,7 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
             'payerID' => null,
             'email_address' => null,
             'given_name' => null,
-            'surname' => null
+            'surname' => null,
         ];
 
         // check fields
@@ -287,7 +292,7 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
             '',
             $statusResponse->result->status == 'COMPLETED' ? StatusInterface::STATUS_CLEARED : StatusInterface::STATUS_CANCELLED,
             [
-                'transactionId' => $statusResponse->result->purchase_units[0]->payments->captures[0]->id
+                'transactionId' => $statusResponse->result->purchase_units[0]->payments->captures[0]->id,
             ]
         );
     }
@@ -316,7 +321,7 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
             'client_secret',
             'shipping_preference',
             'user_action',
-            'capture_strategy'
+            'capture_strategy',
         ]);
 
         $resolver
@@ -349,7 +354,7 @@ class PayPalSmartPaymentButton extends AbstractPayment implements \Pimcore\Bundl
 
         $this->applicationContext = [
             'shipping_preference' => $options['shipping_preference'],
-            'user_action' => $options['user_action']
+            'user_action' => $options['user_action'],
         ];
 
         $this->captureStrategy = $options['capture_strategy'];

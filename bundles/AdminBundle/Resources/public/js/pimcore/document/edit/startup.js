@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 // debug
@@ -96,7 +96,7 @@ Ext.onReady(function () {
     try {
         //TODO EXT5
         Ext.getBody().applyStyles("min-height:" +
-        parent.Ext.get('document_iframe_' + window.editWindow.document.id).getHeight() + "px");
+            parent.Ext.get('document_iframe_' + window.editWindow.document.id).getHeight() + "px");
     } catch (e) {
         console.log(e);
     }
@@ -110,43 +110,57 @@ Ext.onReady(function () {
     }
 
     body.on("click", function () {
-       parent.Ext.menu.MenuMgr.hideAll();
+        parent.Ext.menu.MenuMgr.hideAll();
         editWindow.toggleTagHighlighting(false);
     });
 
     Ext.QuickTips.init();
     Ext.MessageBox.minPromptWidth = 500;
 
-    function getEditable(config) {
-        var id = config.id;
-        var type = config.type;
-        var name = config.name;
-        var options = config.options;
-        var data = config.data;
-        var inherited = false;
-        if(typeof config["inherited"] != "undefined") {
-            inherited = config["inherited"];
+    function getEditable(definition) {
+        let type = definition.type
+        let name = definition.name;
+        let inherited = false;
+        if(typeof definition["inherited"] != "undefined") {
+            inherited = definition["inherited"];
         }
 
-        if(in_array(name,editableNames)) {
+        let EditableClass = pimcore.document.editables[type] || pimcore.document.tags[type];
+
+        if (typeof EditableClass !== 'function') {
+            throw 'Editable of type `' + type + '` with name `' + name + '` could not be found.';
+        }
+
+        if (definition.inDialogBox && typeof EditableClass.prototype['render'] !== 'function') {
+            throw 'Editable of type `' + type + '` with name `' + name + '` does not support the use in the dialog box.';
+        }
+
+        if (in_array(name, editableNames)) {
             pimcore.helpers.showNotification("ERROR", "Duplicate editable name: " + name, "error");
         }
         editableNames.push(name);
 
-        var tag = new pimcore.document.tags[type](id, name, options, data, inherited);
-        tag.setRealName(config.realName);
-        tag.setInherited(inherited);
+        let editable = new EditableClass(definition.id, name, definition.config, definition.data, inherited);
+        editable.setRealName(definition.realName);
+        editable.setInDialogBox(definition.inDialogBox);
 
-        return tag;
+        if (!definition.inDialogBox) {
+            if (typeof editable['render'] === 'function') {
+                editable.render();
+            }
+            editable.setInherited(inherited);
+        }
+
+        return editable;
     }
 
     if (typeof Ext == "object" && typeof pimcore == "object") {
 
-        for (var i = 0; i < editableConfigurations.length; i++) {
+        for (var i = 0; i < editableDefinitions.length; i++) {
             try {
-                let editable = getEditable(editableConfigurations[i]);
+                let editable = getEditable(editableDefinitions[i]);
                 editables.push(editable);
-                if (editableConfigurations[i]['options']['required']) {
+                if (editableDefinitions[i]['config']['required']) {
                     requiredEditables.push(editable)
                 }
             } catch (e) {
@@ -188,18 +202,20 @@ Ext.onReady(function () {
         var tmpEl;
         for (var e=0; e<editablesForTooltip.length; e++) {
             tmpEl = Ext.get(editablesForTooltip[e]);
-            if(tmpEl) {
-                if(tmpEl.hasCls("pimcore_tag_inc") || tmpEl.hasCls("pimcore_tag_href")
-                                    || tmpEl.hasCls("pimcore_tag_image") || tmpEl.hasCls("pimcore_tag_renderlet")
-                                    || tmpEl.hasCls("pimcore_tag_snippet")) {
-                    new Ext.ToolTip({
-                        target: tmpEl,
-                        showDelay: 100,
-                        hideDelay: 0,
-                        trackMouse: true,
-                        html: t("click_right_for_more_options")
-                    });
-                }
+
+            if (tmpEl && tmpEl.hasCls("pimcore_tag_inc")
+                || tmpEl.hasCls("pimcore_tag_href")
+                || tmpEl.hasCls("pimcore_tag_image")
+                || tmpEl.hasCls("pimcore_tag_renderlet")
+                || tmpEl.hasCls("pimcore_tag_snippet")
+            ) {
+                new Ext.ToolTip({
+                    target: tmpEl,
+                    showDelay: 100,
+                    hideDelay: 0,
+                    trackMouse: true,
+                    html: t("click_right_for_more_options")
+                });
             }
         }
 
@@ -219,7 +235,7 @@ Ext.onReady(function () {
                             handler: function (item) {
                                 item.parentMenu.destroy();
                                 pimcore.helpers.openDocument(this.getAttribute("pimcore_id"),
-                                                                                this.getAttribute("pimcore_type"));
+                                    this.getAttribute("pimcore_type"));
                             }.bind(this)
                         }));
 
@@ -241,8 +257,3 @@ Ext.onReady(function () {
         editWindow.loadMask.hide();
     }
 });
-
-
-
-
-

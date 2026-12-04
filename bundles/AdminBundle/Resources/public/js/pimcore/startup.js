@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 
@@ -292,6 +292,17 @@ Ext.onReady(function () {
                 },
                 depends : ['name']
             },
+            'group',
+            {
+                name: "translatedGroup",
+                convert: function (v, rec) {
+                    if (rec.data.group) {
+                        return t(rec.data.group);
+                    }
+                    return '';
+                },
+                depends : ['group']
+            },
             'module',
             'controller',
             'action',
@@ -346,12 +357,24 @@ Ext.onReady(function () {
         {name: 'id'},
         {name: 'text', allowBlank: false},
         {
-            name: "translatedText", convert: function (v, rec) {
+            name: "translatedText",
+            convert: function (v, rec) {
                 return t(rec.data.text);
-            }
+            },
+            depends : ['text']
         },
         {name: 'icon'},
         {name: 'group'},
+        {
+            name: "translatedGroup",
+            convert: function (v, rec) {
+                if (rec.data.group) {
+                    return t(rec.data.group);
+                }
+                return '';
+            },
+            depends : ['group']
+        },
         {name: "propertyVisibility"}
     ];
 
@@ -520,14 +543,14 @@ Ext.onReady(function () {
 
                 if (data.pushStatistics) {
                     var request = new XMLHttpRequest();
-                    request.open('GET', Routing.generate('pimcore_admin_index_statistics'), false);
+                    request.open('GET', Routing.generate('pimcore_admin_index_statistics'));
 
                     request.onload = function () {
                         if (this.status >= 200 && this.status < 400) {
                             var res = Ext.decode(this.response);
 
                             var request = new XMLHttpRequest();
-                            request.open('POST', "https://liveupdate.pimcore.org/statistics", false);
+                            request.open('POST', "https://liveupdate.pimcore.org/statistics");
 
                             var data = new FormData();
                             data.append('data', encodeURIComponent(JSON.stringify(res)));

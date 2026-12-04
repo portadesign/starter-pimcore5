@@ -1,19 +1,23 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool;
 
+/**
+ * @deprecated
+ */
 class Mime
 {
     /**
@@ -26,6 +30,11 @@ class Mime
      */
     public static function detect($file, $filename = null)
     {
+        @trigger_error(
+            sprintf('Method %s is deprecated and will be removed in Pimcore 10, use Symfony\Component\Mime\MimeTypes instead', __METHOD__),
+            E_USER_DEPRECATED
+        );
+
         if (!file_exists($file)) {
             throw new \Exception('File ' . $file . " doesn't exist");
         }

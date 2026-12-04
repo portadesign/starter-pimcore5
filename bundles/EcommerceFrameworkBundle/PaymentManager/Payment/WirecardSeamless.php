@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -39,13 +40,19 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Templating\EngineInterface;
 
+/**
+ * @deprecated since Pimcore 6.8.0 and will be removed in Pimcore 10.
+ */
 class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
     const HASH_ALGO_HMAC_SHA512 = 'hmac_sha512';
 
     const PAYMENT_RETURN_STATE_SUCCESS = 'success';
+
     const PAYMENT_RETURN_STATE_FAILURE = 'failure';
+
     const PAYMENT_RETURN_STATE_CANCEL = 'cancel';
+
     const PAYMENT_RETURN_STATE_PENDING = 'pending';
 
     const ENCODED_ORDERIDENT_DELIMITER = '---';
@@ -123,12 +130,19 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
     protected $js;
 
     private $URL_WIRECARD_CHECKOUT = 'https://checkout.wirecard.com';
+
     private $URL_DATASTORAGE_INIT;
+
     private $URL_DATASTORAGE_READ;
+
     private $URL_FRONTEND_INIT;
+
     private $URL_APPROVE_REVERSAL = 'https://checkout.wirecard.com/seamless/backend/approveReversal';
+
     private $URL_DEPOSIT = 'https://checkout.wirecard.com/seamless/backend/deposit';
+
     private $WEBSITE_URL;
+
     private $CHECKOUT_WINDOW_NAME = 'wirecard_checkout';
 
     public function __construct(array $options, EngineInterface $templatingEngine, SessionInterface $session)
@@ -200,7 +214,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
             'secret',
             'password',
             'payment_methods',
-            'partial'
+            'partial',
         ]);
 
         $resolver->setAllowedTypes('payment_methods', 'array');
@@ -273,7 +287,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
             'orderIdent' => $this->encodeOrderIdent($orderIdent),
             'returnUrl' => $this->WEBSITE_URL . 'frontend/fallback_return.php',
             'language' => $config['language'] ?: 'de',
-            'javascriptScriptVersion' => 'pci3'
+            'javascriptScriptVersion' => 'pci3',
         ];
 
         $requestFingerprint = $this->generateFingerPrint($fields);
@@ -389,6 +403,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
             if (\Pimcore::inDebugMode()) {
                 Logger::error('seamless result: ' . var_export($result, true));
             }
+
             throw new \Exception('redirect url could not be evalutated');
         }
 
@@ -503,7 +518,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
             'paymentState' => null,
             'amount' => null,
             'currency' => null,
-            'gatewayReferenceNumber' => null
+            'gatewayReferenceNumber' => null,
         ];
 
         $authorizedData = array_intersect_key($response, $authorizedData);
@@ -524,7 +539,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
                     'seamless_amount' => '',
                     'seamless_paymentType' => 'PREPAYMENT',
                     'seamless_paymentState' => 'SUCCESS',
-                    'seamless_response' => ''
+                    'seamless_response' => '',
                 ]
             );
         }
@@ -541,7 +556,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
         // check required fields
         $required = [
             'responseFingerprintOrder' => null,
-            'responseFingerprint' => null
+            'responseFingerprint' => null,
         ];
 
         if ($response['errors'] || in_array($response['paymentState'], ['PENDING', 'CANCEL'])) {
@@ -556,7 +571,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
                     'seamless_amount' => '',
                     'seamless_paymentType' => '',
                     'seamless_paymentState' => '',
-                    'seamless_response' => json_encode($response)
+                    'seamless_response' => json_encode($response),
                 ]
             );
 
@@ -625,7 +640,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
                 'seamless_amount' => (string)$price,
                 'seamless_paymentType' => $response['paymentType'],
                 'seamless_paymentState' => $response['paymentState'],
-                'seamless_response' => print_r($response, true)
+                'seamless_response' => print_r($response, true),
             ]
         );
 
@@ -685,7 +700,7 @@ class WirecardSeamless extends AbstractPayment implements \Pimcore\Bundle\Ecomme
             'language' => 'de',
             'orderNumber' => $reference,
             'amount' => round($price->getAmount()->asNumeric(), 2),
-            'currency' => $price->getCurrency()->getShortName()
+            'currency' => $price->getCurrency()->getShortName(),
         ];
 
         $requestFingerprint = $this->generateFingerprint($fields, false, true);

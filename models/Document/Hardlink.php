@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Document
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Document;
@@ -76,7 +74,7 @@ class Hardlink extends Document
 
             $dependencies[$key] = [
                 'id' => $this->getSourceDocument()->getId(),
-                'type' => 'document'
+                'type' => 'document',
             ];
         }
 
@@ -237,7 +235,7 @@ class Hardlink extends Document
     /**
      * @inheritdoc
      */
-    public function delete(bool $isNested = false)
+    protected function doDelete()
     {
         // check for redirects pointing to this document, and delete them too
         $redirects = new Redirect\Listing();
@@ -248,7 +246,7 @@ class Hardlink extends Document
             $redirect->delete();
         }
 
-        parent::delete($isNested);
+        parent::doDelete();
     }
 
     /**

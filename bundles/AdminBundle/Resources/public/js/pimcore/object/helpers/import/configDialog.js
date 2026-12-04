@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.object.helpers.import.configDialog");
@@ -43,7 +43,8 @@ pimcore.object.helpers.import.configDialog = Class.create({
             this.getFileInfo(false, null);
         }.bind(this), function () {
             Ext.MessageBox.alert(t("error"), t("error"));
-        });
+        }, sprintf(t('deprecated_feature'), 'https://github.com/pimcore/data-hub<br>' +
+            'https://github.com/w-vision/DataDefinitions'));
     },
 
     buildDefaultSelection: function () {
@@ -75,7 +76,7 @@ pimcore.object.helpers.import.configDialog = Class.create({
         this.csvPreviewPanel = new pimcore.object.helpers.import.csvPreviewTab(this.config, this);
         this.columnConfigPanel = new pimcore.object.helpers.import.columnConfigurationTab(this.config, this);
         this.resolverSettingsPanel = new pimcore.object.helpers.import.resolverSettingsTab(this.config, this);
-        this.csvSettingsPanel = new pimcore.object.helpers.import.csvSettingsTab(this.config, this);
+        this.csvSettingsPanel = new pimcore.object.helpers.import.csvSettingsTab(this.config, true, this);
         this.saveAndSharePanel = new pimcore.object.helpers.import.saveAndShareTab(this.config, this);
         this.reportPanel = new pimcore.object.helpers.import.reportTab(this.config, this);
 

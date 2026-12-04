@@ -3,15 +3,19 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.settings.tagmanagement.panel");
+
+/**
+ * @deprecated
+ */
 pimcore.settings.tagmanagement.panel = Class.create({
 
     initialize: function () {
@@ -88,6 +92,9 @@ pimcore.settings.tagmanagement.panel = Class.create({
                             text: t("add"),
                             iconCls: "pimcore_icon_add",
                             handler: this.addField.bind(this)
+                        }, '->', {
+                            xtype: "tbtext",
+                            text: '<b>(' + t('deprecated') + ')</b>'
                         }
                     ]
                 },

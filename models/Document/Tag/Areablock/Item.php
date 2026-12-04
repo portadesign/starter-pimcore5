@@ -1,28 +1,31 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Document
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Document\Tag\Areablock;
 
-use Pimcore\Model\Document\Tag\Block\AbstractBlockItem;
+use Pimcore\Model\Document\Editable\Areablock\Item as AreablockItem;
 
-class Item extends AbstractBlockItem
-{
-    protected function getItemType(): string
+@trigger_error(sprintf('Class "%s" is deprecated since v6.8 and will be removed in Pimcore 10. Use "%s" instead.', Item::class, AreablockItem::class), E_USER_DEPRECATED);
+
+class_exists(AreablockItem::class);
+
+if (false) {
+    /**
+     * @deprecated use \Pimcore\Model\Document\Editable\Areablock\Item instead.
+     */
+    class Item extends AreablockItem
     {
-        return 'areablock';
     }
 }

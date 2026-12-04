@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\OrderManager;
@@ -38,6 +39,9 @@ use Pimcore\Model\FactoryInterface;
 use Pimcore\Tool;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since version 6.1.0 and will be removed in Pimcore 10
+ */
 class OrderManager implements OrderManagerInterface
 {
     /**
@@ -87,7 +91,7 @@ class OrderManager implements OrderManagerInterface
         array $options = []
     ) {
         @trigger_error(
-            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in 7.0.0. ' .
+            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in Pimcore 10. ' .
             ' Use ' . \Pimcore\Bundle\EcommerceFrameworkBundle\OrderManager\V7\OrderManager::class . ' class instead.',
             E_USER_DEPRECATED
         );
@@ -120,7 +124,7 @@ class OrderManager implements OrderManagerInterface
             'order_item_class' => '\\Pimcore\\Model\\DataObject\\OnlineShopOrderItem',
             'list_class' => Listing::class,
             'list_item_class' => Listing\Item::class,
-            'parent_order_folder' => '/order/%Y/%m/%d'
+            'parent_order_folder' => '/order/%Y/%m/%d',
         ]);
 
         foreach ($classProperties as $classProperty) {
@@ -132,7 +136,7 @@ class OrderManager implements OrderManagerInterface
      * Sets the model factory. For BC, this is currently added as extra method call. The required annotation
      * makes sure this is called via autowiring.
      *
-     * TODO Pimcore 7 set modelFactory as constructor dependency
+     * TODO Pimcore 10 set modelFactory as constructor dependency
      *
      * @required
      *
@@ -157,7 +161,7 @@ class OrderManager implements OrderManagerInterface
      */
     public function createOrderList()
     {
-        /* @var OrderListInterface $orderList */
+        // @var OrderListInterface $orderList
         $orderList = new $this->options['list_class'];
         $orderList->setItemClassName($this->options['list_item_class']);
 
@@ -386,6 +390,7 @@ class OrderManager implements OrderManagerInterface
     protected function cleanupZombieOrderItems(AbstractOrder $order)
     {
         $validItemIds = [];
+
         try {
             foreach ($order->getItems() ?: [] as $item) {
                 $validItemIds[] = $item->getId();
@@ -552,7 +557,7 @@ class OrderManager implements OrderManagerInterface
         $orders->addConditionParam('customer__id = ?', $customerId);
         $orders->addConditionParam('orderState IS NOT NULL');
 
-        /* Check if provider is registered */
+        // Check if provider is registered
         $paymentProviderName = $paymentProvider->getName();
         Factory::getInstance()->getPaymentManager()->getProvider(strtolower($paymentProviderName));
 
@@ -560,7 +565,7 @@ class OrderManager implements OrderManagerInterface
             $orders->setCondition("oo_id = '{$orderId}'");
         }
 
-        /* Apply provider specific condition */
+        // Apply provider specific condition
         $paymentProvider->applyRecurringPaymentCondition($orders, ['paymentMethod' => $paymentMethod]);
 
         if (empty($orders->getOrderKey())) {
@@ -711,7 +716,7 @@ class OrderManager implements OrderManagerInterface
             $taxArray[] = [
                 $taxEntry->getEntry()->getName(),
                 $taxEntry->getPercent() . '%',
-                $taxEntry->getAmount()->asString()
+                $taxEntry->getAmount()->asString(),
             ];
         }
 

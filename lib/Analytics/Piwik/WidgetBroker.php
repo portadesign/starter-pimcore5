@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Analytics\Piwik;
@@ -28,6 +28,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
+ * @deprecated
+ *
  * Fetches and caches available widget data (stored by site ID and language) from the
  * Piwik API. This is used to show a list of widgets inside the Pimcore admin and to
  * generate iframe URLs to single widgets.
@@ -95,7 +97,7 @@ class WidgetBroker
             'cache' => true,
             'cache_interval' => 'PT3H',
             'exclude_categories' => [
-                'About Piwik'
+                'About Piwik',
             ],
             'exclude_subcategories' => [],
         ]);
@@ -298,7 +300,7 @@ class WidgetBroker
             'method' => 'API.getWidgetMetadata',
             'format' => 'JSON',
             'idSite' => $config->getPiwikSiteId($configKey),
-            'token_auth' => $config->getReportToken()
+            'token_auth' => $config->getReportToken(),
         ];
 
         if (null !== $locale) {
@@ -318,7 +320,7 @@ class WidgetBroker
             'date' => 'yesterday',
             'disableLink' => 1,
             'idSite' => $config->getPiwikSiteId($configKey),
-            'token_auth' => $config->getReportToken()
+            'token_auth' => $config->getReportToken(),
         ], $urlParams);
 
         $params['moduleToWidgetize'] = $widget['module'];

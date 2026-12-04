@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 /**
@@ -84,7 +85,7 @@ abstract class AbstractRenderer implements RendererInterface
     protected $_skipPrefixForId = false;
 
     /**
-     * Wheter invisible items should be rendered by this helper
+     * Whether invisible items should be rendered by this helper
      *
      * @var bool
      */
@@ -286,12 +287,14 @@ abstract class AbstractRenderer implements RendererInterface
             while ($foundDepth > $maxDepth) {
                 if (--$foundDepth < $minDepth) {
                     $found = null;
+
                     break;
                 }
 
                 $found = $found->getParent();
                 if (!$found instanceof Page) {
                     $found = null;
+
                     break;
                 }
             }
@@ -323,7 +326,7 @@ abstract class AbstractRenderer implements RendererInterface
                 'title' => $title,
                 'class' => $page->getClass(),
                 'href' => $page->getHref(),
-                'target' => $page->getTarget()
+                'target' => $page->getTarget(),
             ],
             $page->getCustomHtmlAttribs()
         );

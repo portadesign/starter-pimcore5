@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Reports\Piwik;
@@ -23,6 +23,9 @@ use Pimcore\Analytics\SiteId\SiteId;
 use Pimcore\Analytics\SiteId\SiteIdProvider;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * @deprecated
+ */
 class PiwikReportsProvider
 {
     /**
@@ -136,7 +139,7 @@ class PiwikReportsProvider
         foreach ($this->reportingWidgets as $widgetId) {
             if (isset($widgets[$widgetId])) {
                 $widgetConfig = $this->widgetBroker->getWidgetConfig($widgetId, $siteConfig->getConfigKey(), null, [
-                    'period' => 'month'
+                    'period' => 'month',
                 ]);
 
                 $widgetData = $widgetConfig->getData();
@@ -181,7 +184,7 @@ class PiwikReportsProvider
         $piwikSiteId = $this->config->getPiwikSiteId($siteConfig->getConfigKey());
 
         $url = $this->config->generateIframeUrl([
-            'idSite' => $piwikSiteId
+            'idSite' => $piwikSiteId,
         ]);
 
         $hashParams = [

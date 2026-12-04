@@ -3,7 +3,8 @@ includes:
 
 parameters:
 
-    #bootstrap: dev/pimcore/pimcore/.travis/phpstan-bootstrap.php # optional when running in project scope
+    bootstrapFiles:
+        #- .github/ci/files/phpstan-bootstrap.php # optional when running in project scope
     reportUnmatchedIgnoredErrors: false
 
     symfony:
@@ -18,15 +19,18 @@ parameters:
         - '**/EcommerceFrameworkBundle/Resources/views/Voucher/parts/paginator.html.php'
         - '**/EcommerceFrameworkBundle/Resources/views/Includes/paging.html.php'
         - '**/Processor/PdfReactor8.php'
+        - '**/Processor/PdfReactor.php'
         - '**/simple_html_dom.php'
         - '**/PDFreactor.class.php'
         - '**/Document/MigrateTagNamingStrategyCommand.php'
+        - '**/bundles/AdminBundle/Security/Guard/AdminAuthenticator.php'
+        - '**/bundles/AdminBundle/Security/Guard/WebserviceAuthenticator.php'
 
     ignoreErrors:
         - '/(snappy|lz4)_(un)?compress/'
         - '/Instantiated class COM not found/'
         - '/(Order|Checkout)Manager.*__construct\(\) does not call parent constructor/'
-        - '/Call to an undefined method Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition::children()/'
+        - '/Call to an undefined method Symfony\\Component\\Config\\Definition\\Builder\\NodeDefinition::children\(\)/'
         - '/DataObject\\(OnlineShopVoucherToken|OnlineShopVoucherSeries|OnlineShopOrder|OnlineShopOrderItem|OnlineShopTaxClass|Customer|FilterDefinition)/'
         - '/Fieldcollection\\Data\\(VoucherTokenTypeSingle|VoucherTokenTypePattern|OrderPriceModifications|PricingRule|TaxEntry|FilterCategory|PaymentInfo)/'
         - '/Matcher::__construct\(\).*TypeMatcher/'
@@ -37,8 +41,10 @@ parameters:
             message: '#Using \$this outside a class\.#'
             path: '**/*.html.php'
         -
-            message: '#Undefined variable: \$(this|view|app)#'
-            path: '**/*.html.php'
+            message: '#Variable \$(this|view|app) might not be defined.#'
+            paths:
+                - '**/*.html.php'
+                - '**/EcommerceFrameworkBundle/Resources/views/**/*.js.php'
         -
             message: '#Using \$this outside a class\.#'
             path: '**/*.js.php'

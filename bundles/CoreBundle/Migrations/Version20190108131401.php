@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Bundle\CoreBundle\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
@@ -21,7 +34,7 @@ class Version20190108131401 extends AbstractPimcoreMigration
     {
         $this->writeMessage('Adding new Permission...');
 
-        $this->addSql("INSERT IGNORE INTO users_permission_definitions VALUES('reports_config');");
+        $this->addSql("INSERT IGNORE INTO users_permission_definitions (`key`) VALUES('reports_config');");
 
         $this->writeMessage('Updating users and adding new permission "reports_config" if necessary ...');
 

@@ -279,7 +279,7 @@ which is described in the examples below.
 $a = Asset::getById(71);
  
 // list all available medias in "galleryCarousel" thumbnail configuration
-p_r(array_keys(Asset_Image_Thumbnail_Config::getByName("galleryCarousel")->getMedias()));
+p_r(array_keys(Asset\Image\Thumbnail\Config::getByName("galleryCarousel")->getMedias()));
  
 // get the <picture> element for "galleryCarousel" => default behavior
 $a->getThumbnail("galleryCarousel")->getHtml();
@@ -324,6 +324,17 @@ If you prefer not using WebP, you can disable the support by adding the followin
         image:
             thumbnails:
                 webp_auto_support: false
+```
+
+## Clipping Support 
+Images with an embedded clipping path (8BIM / Adobe profile meta data) are automatically clipped when generating thumbnails of them. 
+    
+If you do not want to use thumbnail auto clipping, you can disable the support by adding the following config option: 
+```yml
+    assets:
+        image:
+            thumbnails:
+                clip_auto_support: false
 ```
 
 #### Note on using WebP with Imagick using delegates

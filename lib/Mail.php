@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -57,7 +58,7 @@ class Mail extends \Swift_Message
     protected $document;
 
     /**
-     * Contains the dynamic Params for the Placeholders
+     * Contains the dynamic Params for the Twig engine and the Placeholders
      *
      * @var array
      */
@@ -276,7 +277,7 @@ class Mail extends \Swift_Message
     }
 
     /**
-     * @deprecated Pimcore\Mail::determineHtml2TextIsInstalled is deprecated since 6.6.0 and will be removed with 7.0
+     * @deprecated Pimcore\Mail::determineHtml2TextIsInstalled is deprecated since 6.6.0 and will be removed with Pimcore 10
      *
      * Determines if mbayer html2text is installed (more information at http://www.mbayer.de/html2text/)
      * and uses it to automatically create a text version of the html email
@@ -396,7 +397,7 @@ class Mail extends \Swift_Message
      */
     public function setParam($key, $value)
     {
-        if (is_string($key) || is_integer($key)) {
+        if (is_string($key) || is_int($key)) {
             $this->params[$key] = $value;
         } else {
             Logger::warn('$key has to be a string or integer - Param ignored!');
@@ -462,7 +463,7 @@ class Mail extends \Swift_Message
      */
     public function unsetParam($key)
     {
-        if (is_string($key) || is_integer($key)) {
+        if (is_string($key) || is_int($key)) {
             unset($this->params[$key]);
         } else {
             Logger::warn('$key has to be a string or integer - unsetParam ignored!');
@@ -606,7 +607,7 @@ class Mail extends \Swift_Message
         }
 
         $event = new MailEvent($this, [
-            'mailer' => $mailer
+            'mailer' => $mailer,
         ]);
 
         \Pimcore::getEventDispatcher()->dispatch(MailEvents::PRE_SEND, $event);
@@ -614,11 +615,16 @@ class Mail extends \Swift_Message
         if ($event->hasArgument('mailer')) {
             $mailer = $event->getArgument('mailer');
             $failedRecipients = [];
+
             try {
                 $mailer->send($this, $failedRecipients);
             } catch (\Exception $e) {
                 $mailer->getTransport()->stop();
-                throw new \Exception($failedRecipients[0].' - '.$e->getMessage());
+                if (isset($failedRecipients[0])) {
+                    throw new \Exception($failedRecipients[0].' - '.$e->getMessage());
+                } else {
+                    throw new \Exception($e->getMessage());
+                }
             }
         }
 
@@ -689,6 +695,17 @@ class Mail extends \Swift_Message
         return $validator->isValid($emailAddress, new RFCValidation());
     }
 
+    protected function renderParams(string $string): string
+    {
+        $rendered = $this->placeholderObject->replacePlaceholders($string, $this->getParams(), $this->getDocument(), $this->getEnableLayoutOnPlaceholderRendering());
+
+        $twig = \Pimcore::getContainer()->get('twig');
+        $template = $twig->createTemplate((string) $rendered);
+        $rendered = $twig->render($template, $this->getParams());
+
+        return $rendered;
+    }
+
     /**
      * Replaces the placeholders with the content and returns the rendered Subject
      *
@@ -702,7 +719,7 @@ class Mail extends \Swift_Message
             $subject = $this->getDocument()->getSubject();
         }
 
-        return $this->placeholderObject->replacePlaceholders($subject, $this->getParams(), $this->getDocument(), $this->getEnableLayoutOnPlaceholderRendering());
+        return $this->renderParams($subject);
     }
 
     /**
@@ -728,7 +745,7 @@ class Mail extends \Swift_Message
 
         $content = null;
         if ($html) {
-            $content = $this->placeholderObject->replacePlaceholders($html, $this->getParams(), $this->getDocument());
+            $content = $this->renderParams($html);
 
             // modifying the content e.g set absolute urls...
             $content = MailHelper::embedAndModifyCss($content, $this->getDocument());
@@ -750,7 +767,7 @@ class Mail extends \Swift_Message
 
         //if the content was manually set with $obj->setBodyText(); this content will be used
         if ($text) {
-            $content = $this->placeholderObject->replacePlaceholders($text, $this->getParams(), $this->getDocument(), $this->getEnableLayoutOnPlaceholderRendering());
+            $content = $this->renderParams($text);
         } else {
             //creating text version from html email
             try {
@@ -835,7 +852,7 @@ class Mail extends \Swift_Message
     }
 
     /**
-     * @deprecated Pimcore\Mail::getHtml2TextBinaryEnabled is deprecated since 6.6.0 and will be removed with 7.0
+     * @deprecated Pimcore\Mail::getHtml2TextBinaryEnabled is deprecated since 6.6.0 and will be removed with Pimcore 10
      *
      * @return bool
      */
@@ -845,7 +862,7 @@ class Mail extends \Swift_Message
     }
 
     /**
-     * @deprecated Pimcore\Mail::enableHtml2textBinary is deprecated since 6.6.0 and will be removed with 7.0
+     * @deprecated Pimcore\Mail::enableHtml2textBinary is deprecated since 6.6.0 and will be removed with Pimcore 10
      *
      * @return $this
      *
@@ -857,7 +874,7 @@ class Mail extends \Swift_Message
     }
 
     /**
-     * @deprecated Pimcore\Mail::getHtml2textInstalled is deprecated since 6.6.0 and will be removed with 7.0
+     * @deprecated Pimcore\Mail::getHtml2textInstalled is deprecated since 6.6.0 and will be removed with Pimcore 10
      *
      * @static
      * returns  html2text binary installation status

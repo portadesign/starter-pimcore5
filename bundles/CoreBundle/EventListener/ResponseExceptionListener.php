@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\CoreBundle\EventListener;
@@ -75,7 +76,7 @@ class ResponseExceptionListener implements EventSubscriberInterface
     public static function getSubscribedEvents()
     {
         return [
-            KernelEvents::EXCEPTION => 'onKernelException'
+            KernelEvents::EXCEPTION => 'onKernelException',
         ];
     }
 
@@ -142,7 +143,8 @@ class ResponseExceptionListener implements EventSubscriberInterface
 
         try {
             $response = $this->documentRenderer->render($document, [
-                'exception' => $exception
+                'exception' => $exception,
+                PimcoreContextListener::ATTRIBUTE_PIMCORE_CONTEXT_FORCE_RESOLVING => true,
             ]);
         } catch (\Exception $e) {
             // we are even not able to render the error page, so we send the client a unicorn
@@ -169,7 +171,7 @@ class ResponseExceptionListener implements EventSubscriberInterface
                 'cookies' => serialize($_COOKIE),
                 'serverVars' => serialize($_SERVER),
                 'date' => time(),
-                'count' => 1
+                'count' => 1,
             ]);
         }
     }

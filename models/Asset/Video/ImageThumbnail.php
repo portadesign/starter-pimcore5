@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\Video;
@@ -24,6 +22,7 @@ use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\Asset\Image;
 use Symfony\Component\EventDispatcher\GenericEvent;
+use Symfony\Component\Lock\Factory as LockFactory;
 
 class ImageThumbnail
 {
@@ -67,7 +66,7 @@ class ImageThumbnail
 
         $event = new GenericEvent($this, [
             'filesystemPath' => $fsPath,
-            'frontendPath' => $path
+            'frontendPath' => $path,
         ]);
         \Pimcore::getEventDispatcher()->dispatch(FrontendEvents::ASSET_VIDEO_IMAGE_THUMBNAIL, $event);
         $path = $event->getArgument('frontendPath');
@@ -126,7 +125,8 @@ class ImageThumbnail
 
                 if (!is_file($path)) {
                     $lockKey = 'video_image_thumbnail_' . $this->asset->getId() . '_' . $timeOffset;
-                    Model\Tool\Lock::acquire($lockKey);
+                    $lock = \Pimcore::getContainer()->get(LockFactory::class)->createLock($lockKey);
+                    $lock->acquire(true);
 
                     // after we got the lock, check again if the image exists in the meantime - if not - generate it
                     if (!is_file($path)) {
@@ -134,7 +134,7 @@ class ImageThumbnail
                         $generated = true;
                     }
 
-                    Model\Tool\Lock::release($lockKey);
+                    $lock->release();
                 }
 
                 if ($this->getConfig()) {
@@ -168,7 +168,7 @@ class ImageThumbnail
 
             \Pimcore::getEventDispatcher()->dispatch(AssetEvents::VIDEO_IMAGE_THUMBNAIL, new GenericEvent($this, [
                 'deferred' => $deferred,
-                'generated' => $generated
+                'generated' => $generated,
             ]));
         }
     }
@@ -192,14 +192,6 @@ class ImageThumbnail
      */
     protected function createConfig($selector)
     {
-        $config = Image\Thumbnail\Config::getByAutoDetect($selector);
-        if ($config) {
-            $format = strtolower($config->getFormat());
-            if ($format == 'source') {
-                $config->setFormat('PNG');
-            }
-        }
-
-        return $config;
+        return Image\Thumbnail\Config::getByAutoDetect($selector);
     }
 }

@@ -53,7 +53,6 @@ Alternatively, just use annotations or render the view directly to use twig:
 namespace AppBundle\Controller;
 
 use Pimcore\Controller\FrontendController;
-use Pimcore\Templating\Model\ViewModel;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\Template;
 
 class MyController extends FrontendController
@@ -67,9 +66,9 @@ class MyController extends FrontendController
     {   
     }
     
-    public function directRenderAction(ViewModel $view)
+    public function directRenderAction()
     {
-        return $this->render('my/custom/action.html.twig', $view->getAllParameters());
+        return $this->render('my/custom/action.html.twig', ['param1' => 'value1']);
     }
 }
 ```
@@ -86,6 +85,8 @@ as first reference how to use Pimcore with Twig.
 Although we're working on adding Twig examples throughout the documentation where applicable, here follows a list of 
 available Twig extensions. You can take a look at the [implementations](https://github.com/pimcore/pimcore/tree/master/pimcore/lib/Pimcore/Twig)
 for further details. Note that all of Pimcore's Twig extensions are prefixed with `pimcore` to avoid naming collisions.
+
+See complete list of Twig Extensions [here](./02_Template_Extensions)
 
 ### Pimcore editables
 

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Http;
@@ -123,7 +124,7 @@ class RequestHelper
             "/^\/admin.*/",
             "/^\/install.*/",
             "/^\/plugin.*/",
-            "/^\/webservice.*/"
+            "/^\/webservice.*/",
         ];
 
         foreach ($excludePatterns as $pattern) {
@@ -151,7 +152,7 @@ class RequestHelper
             'pimcore_preview',
             'pimcore_admin',
             'pimcore_object_preview',
-            'pimcore_version'
+            'pimcore_version',
         ];
 
         foreach ($keys as $key) {

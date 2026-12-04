@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool;
@@ -110,7 +111,7 @@ class Text
                         if ((isset($widthAttr[1]) && $widthAttr[1]) || (isset($heightAttr[1]) && $heightAttr[1])) {
                             $config = [
                                 'width' => intval((isset($widthAttr[1]) ? $widthAttr[1] : null)),
-                                'height' => intval((isset($heightAttr[1]) ? $heightAttr[1] : null))
+                                'height' => intval((isset($heightAttr[1]) ? $heightAttr[1] : null)),
                             ];
                         }
 
@@ -296,7 +297,7 @@ class Text
                     $elements[] = [
                         'id' => $id,
                         'type' => $type,
-                        'element' => $element
+                        'element' => $element,
                     ];
                 }
             }
@@ -326,7 +327,7 @@ class Text
                 $key = $element['type'] . '_' . $element['id'];
                 $dependencies[$key] = [
                     'id' => $element['id'],
-                    'type' => $element['type']
+                    'type' => $element['type'],
                 ];
             }
         }
@@ -445,7 +446,7 @@ class Text
                 'CP51932',
                 'JIS',
                 'ISO-2022-JP',
-                'ISO-2022-JP-MS'
+                'ISO-2022-JP-MS',
             ]);
         }
 

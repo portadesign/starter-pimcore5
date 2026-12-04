@@ -1,31 +1,29 @@
 <?php
+
 /**
- * RealObjects PDFreactor PHP Wrapper version 6
- * https://www.pdfreactor.com
+ * Pimcore
  *
- * Released under the following license:
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
  *
- * The MIT License (MIT)
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
+/**
+ * Pimcore
  *
- * Copyright (c) 2015-2019 RealObjects GmbH
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 class PDFreactor
 {
@@ -81,7 +79,7 @@ class PDFreactor
                 'max_redirects' => 0,
                 'method' => 'POST',
                 'content' => json_encode($config),
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -90,6 +88,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -160,7 +159,7 @@ class PDFreactor
                 'max_redirects' => 0,
                 'method' => 'POST',
                 'content' => json_encode($config),
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -169,6 +168,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -246,7 +246,7 @@ class PDFreactor
                 'max_redirects' => 0,
                 'method' => 'POST',
                 'content' => json_encode($config),
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -255,6 +255,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -342,7 +343,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -351,6 +352,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -408,7 +410,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -417,6 +419,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -479,7 +482,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -488,6 +491,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -556,7 +560,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -565,6 +569,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -622,7 +627,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'DELETE',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -631,6 +636,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -683,7 +689,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -692,6 +698,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -744,7 +751,7 @@ class PDFreactor
                 'follow_location' => false,
                 'max_redirects' => 0,
                 'method' => 'GET',
-                'ignore_errors' => true
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
@@ -753,6 +760,7 @@ class PDFreactor
         $rh = fopen($url, false, false, $context);
         if (!isset($http_response_header)) {
             $lastError = error_get_last();
+
             throw new \Exception('Error connecting to PDFreactor Web Service at ' . $this->url . '. Please make sure the PDFreactor Web Service is installed and running (Error: ' . $lastError['message'] . ')');
         }
         $status = intval(substr($http_response_header[0], 9, 3));
@@ -800,217 +808,337 @@ class PDFreactor
 abstract class CallbackType
 {
     const FINISH = 'FINISH';
+
     const PROGRESS = 'PROGRESS';
+
     const START = 'START';
 }
 abstract class Cleanup
 {
     const CYBERNEKO = 'CYBERNEKO';
+
     const JTIDY = 'JTIDY';
+
     const NONE = 'NONE';
+
     const TAGSOUP = 'TAGSOUP';
 }
 abstract class ColorSpace
 {
     const CMYK = 'CMYK';
+
     const RGB = 'RGB';
 }
 abstract class Conformance
 {
     const PDF = 'PDF';
+
     const PDFA1A = 'PDFA1A';
+
     const PDFA1A_PDFUA1 = 'PDFA1A_PDFUA1';
+
     const PDFA1B = 'PDFA1B';
+
     const PDFA2A = 'PDFA2A';
+
     const PDFA2A_PDFUA1 = 'PDFA2A_PDFUA1';
+
     const PDFA2B = 'PDFA2B';
+
     const PDFA2U = 'PDFA2U';
+
     const PDFA3A = 'PDFA3A';
+
     const PDFA3A_PDFUA1 = 'PDFA3A_PDFUA1';
+
     const PDFA3B = 'PDFA3B';
+
     const PDFA3U = 'PDFA3U';
+
     const PDFUA1 = 'PDFUA1';
+
     const PDFX1A_2001 = 'PDFX1A_2001';
+
     const PDFX1A_2003 = 'PDFX1A_2003';
+
     const PDFX3_2002 = 'PDFX3_2002';
+
     const PDFX3_2003 = 'PDFX3_2003';
+
     const PDFX4 = 'PDFX4';
+
     const PDFX4P = 'PDFX4P';
 }
 abstract class ContentType
 {
     const BINARY = 'BINARY';
+
     const BMP = 'BMP';
+
     const GIF = 'GIF';
+
     const HTML = 'HTML';
+
     const JPEG = 'JPEG';
+
     const JSON = 'JSON';
+
     const NONE = 'NONE';
+
     const PDF = 'PDF';
+
     const PNG = 'PNG';
+
     const TEXT = 'TEXT';
+
     const TIFF = 'TIFF';
+
     const XML = 'XML';
 }
 abstract class CssPropertySupport
 {
     const ALL = 'ALL';
+
     const HTML = 'HTML';
+
     const HTML_THIRD_PARTY = 'HTML_THIRD_PARTY';
+
     const HTML_THIRD_PARTY_LENIENT = 'HTML_THIRD_PARTY_LENIENT';
 }
 abstract class Doctype
 {
     const AUTODETECT = 'AUTODETECT';
+
     const HTML5 = 'HTML5';
+
     const XHTML = 'XHTML';
+
     const XML = 'XML';
 }
 abstract class Encryption
 {
     const NONE = 'NONE';
+
     const TYPE_128 = 'TYPE_128';
+
     const TYPE_40 = 'TYPE_40';
 }
 abstract class ErrorPolicy
 {
     const LICENSE = 'LICENSE';
+
     const MISSING_RESOURCE = 'MISSING_RESOURCE';
 }
 abstract class ExceedingContentAgainst
 {
     const NONE = 'NONE';
+
     const PAGE_BORDERS = 'PAGE_BORDERS';
+
     const PAGE_CONTENT = 'PAGE_CONTENT';
+
     const PARENT = 'PARENT';
 }
 abstract class ExceedingContentAnalyze
 {
     const CONTENT = 'CONTENT';
+
     const CONTENT_AND_BOXES = 'CONTENT_AND_BOXES';
+
     const CONTENT_AND_STATIC_BOXES = 'CONTENT_AND_STATIC_BOXES';
+
     const NONE = 'NONE';
 }
 abstract class HttpsMode
 {
     const LENIENT = 'LENIENT';
+
     const STRICT = 'STRICT';
 }
 abstract class JavaScriptDebugMode
 {
     const EXCEPTIONS = 'EXCEPTIONS';
+
     const FUNCTIONS = 'FUNCTIONS';
+
     const LINES = 'LINES';
+
     const NONE = 'NONE';
+
     const POSITIONS = 'POSITIONS';
 }
 abstract class JavaScriptMode
 {
     const DISABLED = 'DISABLED';
+
     const ENABLED = 'ENABLED';
+
     const ENABLED_NO_LAYOUT = 'ENABLED_NO_LAYOUT';
+
     const ENABLED_REAL_TIME = 'ENABLED_REAL_TIME';
+
     const ENABLED_TIME_LAPSE = 'ENABLED_TIME_LAPSE';
 }
 abstract class KeystoreType
 {
     const JKS = 'JKS';
+
     const PKCS12 = 'PKCS12';
 }
 abstract class LogLevel
 {
     const DEBUG = 'DEBUG';
+
     const FATAL = 'FATAL';
+
     const INFO = 'INFO';
+
     const NONE = 'NONE';
+
     const PERFORMANCE = 'PERFORMANCE';
+
     const WARN = 'WARN';
 }
 abstract class MediaFeature
 {
     const ASPECT_RATIO = 'ASPECT_RATIO';
+
     const COLOR = 'COLOR';
+
     const COLOR_INDEX = 'COLOR_INDEX';
+
     const DEVICE_ASPECT_RATIO = 'DEVICE_ASPECT_RATIO';
+
     const DEVICE_HEIGHT = 'DEVICE_HEIGHT';
+
     const DEVICE_WIDTH = 'DEVICE_WIDTH';
+
     const GRID = 'GRID';
+
     const HEIGHT = 'HEIGHT';
+
     const MONOCHROME = 'MONOCHROME';
+
     const ORIENTATION = 'ORIENTATION';
+
     const RESOLUTION = 'RESOLUTION';
+
     const WIDTH = 'WIDTH';
 }
 abstract class MergeMode
 {
     const APPEND = 'APPEND';
+
     const ARRANGE = 'ARRANGE';
+
     const OVERLAY = 'OVERLAY';
+
     const OVERLAY_BELOW = 'OVERLAY_BELOW';
+
     const PREPEND = 'PREPEND';
 }
 abstract class OutputIntentDefaultProfile
 {
     const FOGRA39 = 'Coated FOGRA39';
+
     const GRACOL = 'Coated GRACoL 2006';
+
     const IFRA = 'ISO News print 26% (IFRA)';
+
     const JAPAN = 'Japan Color 2001 Coated';
+
     const JAPAN_NEWSPAPER = 'Japan Color 2001 Newspaper';
+
     const JAPAN_UNCOATED = 'Japan Color 2001 Uncoated';
+
     const JAPAN_WEB = 'Japan Web Coated (Ad)';
+
     const SWOP = 'US Web Coated (SWOP) v2';
+
     const SWOP_3 = 'Web Coated SWOP 2006 Grade 3 Paper';
 }
 abstract class OutputType
 {
     const BMP = 'BMP';
+
     const GIF = 'GIF';
+
     const JPEG = 'JPEG';
+
     const PDF = 'PDF';
+
     const PNG = 'PNG';
+
     const PNG_AI = 'PNG_AI';
+
     const PNG_TRANSPARENT = 'PNG_TRANSPARENT';
+
     const PNG_TRANSPARENT_AI = 'PNG_TRANSPARENT_AI';
+
     const TIFF_CCITT_1D = 'TIFF_CCITT_1D';
+
     const TIFF_CCITT_GROUP_3 = 'TIFF_CCITT_GROUP_3';
+
     const TIFF_CCITT_GROUP_4 = 'TIFF_CCITT_GROUP_4';
+
     const TIFF_LZW = 'TIFF_LZW';
+
     const TIFF_PACKBITS = 'TIFF_PACKBITS';
+
     const TIFF_UNCOMPRESSED = 'TIFF_UNCOMPRESSED';
 }
 abstract class OverlayRepeat
 {
     const ALL_PAGES = 'ALL_PAGES';
+
     const LAST_PAGE = 'LAST_PAGE';
+
     const NONE = 'NONE';
+
     const TRIM = 'TRIM';
 }
 abstract class PageOrder
 {
     const BOOKLET = 'BOOKLET';
+
     const BOOKLET_RTL = 'BOOKLET_RTL';
+
     const EVEN = 'EVEN';
+
     const ODD = 'ODD';
+
     const REVERSE = 'REVERSE';
 }
 abstract class PagesPerSheetDirection
 {
     const DOWN_LEFT = 'DOWN_LEFT';
+
     const DOWN_RIGHT = 'DOWN_RIGHT';
+
     const LEFT_DOWN = 'LEFT_DOWN';
+
     const LEFT_UP = 'LEFT_UP';
+
     const RIGHT_DOWN = 'RIGHT_DOWN';
+
     const RIGHT_UP = 'RIGHT_UP';
+
     const UP_LEFT = 'UP_LEFT';
+
     const UP_RIGHT = 'UP_RIGHT';
 }
 abstract class PdfScriptTriggerEvent
 {
     const AFTER_PRINT = 'AFTER_PRINT';
+
     const AFTER_SAVE = 'AFTER_SAVE';
+
     const BEFORE_PRINT = 'BEFORE_PRINT';
+
     const BEFORE_SAVE = 'BEFORE_SAVE';
+
     const CLOSE = 'CLOSE';
+
     const OPEN = 'OPEN';
 }
 abstract class ProcessingPreferences
@@ -1020,64 +1148,108 @@ abstract class ProcessingPreferences
 abstract class QuirksMode
 {
     const DETECT = 'DETECT';
+
     const QUIRKS = 'QUIRKS';
+
     const STANDARDS = 'STANDARDS';
 }
 abstract class ResourceType
 {
     const FONT = 'FONT';
+
     const ICC_PROFILE = 'ICC_PROFILE';
+
     const IFRAME = 'IFRAME';
+
     const IMAGE = 'IMAGE';
+
     const OBJECT = 'OBJECT';
+
     const RUNNING_DOCUMENT = 'RUNNING_DOCUMENT';
+
     const SCRIPT = 'SCRIPT';
+
     const STYLESHEET = 'STYLESHEET';
+
     const UNKNOWN = 'UNKNOWN';
 }
 abstract class SigningMode
 {
     const SELF_SIGNED = 'SELF_SIGNED';
+
     const VERISIGN_SIGNED = 'VERISIGN_SIGNED';
+
     const WINCER_SIGNED = 'WINCER_SIGNED';
 }
 abstract class ViewerPreferences
 {
     const CENTER_WINDOW = 'CENTER_WINDOW';
+
     const DIRECTION_L2R = 'DIRECTION_L2R';
+
     const DIRECTION_R2L = 'DIRECTION_R2L';
+
     const DISPLAY_DOC_TITLE = 'DISPLAY_DOC_TITLE';
+
     const DUPLEX_FLIP_LONG_EDGE = 'DUPLEX_FLIP_LONG_EDGE';
+
     const DUPLEX_FLIP_SHORT_EDGE = 'DUPLEX_FLIP_SHORT_EDGE';
+
     const DUPLEX_SIMPLEX = 'DUPLEX_SIMPLEX';
+
     const FIT_WINDOW = 'FIT_WINDOW';
+
     const HIDE_MENUBAR = 'HIDE_MENUBAR';
+
     const HIDE_TOOLBAR = 'HIDE_TOOLBAR';
+
     const HIDE_WINDOW_UI = 'HIDE_WINDOW_UI';
+
     const NON_FULLSCREEN_PAGE_MODE_USE_NONE = 'NON_FULLSCREEN_PAGE_MODE_USE_NONE';
+
     const NON_FULLSCREEN_PAGE_MODE_USE_OC = 'NON_FULLSCREEN_PAGE_MODE_USE_OC';
+
     const NON_FULLSCREEN_PAGE_MODE_USE_OUTLINES = 'NON_FULLSCREEN_PAGE_MODE_USE_OUTLINES';
+
     const NON_FULLSCREEN_PAGE_MODE_USE_THUMBS = 'NON_FULLSCREEN_PAGE_MODE_USE_THUMBS';
+
     const PAGE_LAYOUT_ONE_COLUMN = 'PAGE_LAYOUT_ONE_COLUMN';
+
     const PAGE_LAYOUT_SINGLE_PAGE = 'PAGE_LAYOUT_SINGLE_PAGE';
+
     const PAGE_LAYOUT_TWO_COLUMN_LEFT = 'PAGE_LAYOUT_TWO_COLUMN_LEFT';
+
     const PAGE_LAYOUT_TWO_COLUMN_RIGHT = 'PAGE_LAYOUT_TWO_COLUMN_RIGHT';
+
     const PAGE_LAYOUT_TWO_PAGE_LEFT = 'PAGE_LAYOUT_TWO_PAGE_LEFT';
+
     const PAGE_LAYOUT_TWO_PAGE_RIGHT = 'PAGE_LAYOUT_TWO_PAGE_RIGHT';
+
     const PAGE_MODE_FULLSCREEN = 'PAGE_MODE_FULLSCREEN';
+
     const PAGE_MODE_USE_ATTACHMENTS = 'PAGE_MODE_USE_ATTACHMENTS';
+
     const PAGE_MODE_USE_NONE = 'PAGE_MODE_USE_NONE';
+
     const PAGE_MODE_USE_OC = 'PAGE_MODE_USE_OC';
+
     const PAGE_MODE_USE_OUTLINES = 'PAGE_MODE_USE_OUTLINES';
+
     const PAGE_MODE_USE_THUMBS = 'PAGE_MODE_USE_THUMBS';
+
     const PICKTRAYBYPDFSIZE_FALSE = 'PICKTRAYBYPDFSIZE_FALSE';
+
     const PICKTRAYBYPDFSIZE_TRUE = 'PICKTRAYBYPDFSIZE_TRUE';
+
     const PRINTSCALING_APPDEFAULT = 'PRINTSCALING_APPDEFAULT';
+
     const PRINTSCALING_NONE = 'PRINTSCALING_NONE';
 }
 abstract class XmpPriority
 {
     const HIGH = 'HIGH';
+
     const LOW = 'LOW';
+
     const NONE = 'NONE';
 }

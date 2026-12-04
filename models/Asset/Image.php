@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset;
@@ -21,7 +19,9 @@ use Pimcore\Event\FrontendEvents;
 use Pimcore\File;
 use Pimcore\Logger;
 use Pimcore\Model;
+use Pimcore\Tool\Console;
 use Symfony\Component\EventDispatcher\GenericEvent;
+use Symfony\Component\Process\Process;
 
 /**
  * @method \Pimcore\Model\Asset\Dao getDao()
@@ -144,11 +144,13 @@ class Image extends Model\Asset
         if ($facedetectBin) {
             $faceCoordinates = [];
             $thumbnail = $this->getThumbnail(Image\Thumbnail\Config::getPreviewConfig());
-            $image = $thumbnail->getFileSystemPath();
+            $image = $this->getLocalFile($thumbnail->getFileSystemPath());
             $imageWidth = $thumbnail->getWidth();
             $imageHeight = $thumbnail->getHeight();
 
-            $result = \Pimcore\Tool\Console::exec($facedetectBin . ' ' . escapeshellarg($image));
+            $process = new Process(Console::addLowProcessPriority([$facedetectBin, $image]));
+            $process->run();
+            $result = $process->getOutput();
             if (strpos($result, "\n")) {
                 $faces = explode("\n", trim($result));
 
@@ -208,7 +210,8 @@ class Image extends Model\Asset
             $sqipConfig->setFormat('png');
             $pngPath = $this->getThumbnail($sqipConfig)->getFileSystemPath();
             $svgPath = $this->getLowQualityPreviewFileSystemPath();
-            \Pimcore\Tool\Console::exec($sqipBin . ' -o ' . escapeshellarg($svgPath) . ' '. escapeshellarg($pngPath));
+            $process = new Process(Console::addLowProcessPriority([$sqipBin, '-o', $svgPath, $pngPath]));
+            $process->run();
             unlink($pngPath);
 
             if (file_exists($svgPath)) {
@@ -224,6 +227,13 @@ class Image extends Model\Asset
         if (class_exists('Imagick')) {
             // Imagick fallback
             $path = $this->getThumbnail(Image\Thumbnail\Config::getPreviewConfig())->getFileSystemPath();
+
+            if (!stream_is_local($path)) {
+                // imagick is only able to deal with local files
+                // if your're using custom stream wrappers this wouldn't work, so we create a temp. local copy
+                $path = $this->getTemporaryFile();
+            }
+
             $imagick = new \Imagick($path);
             $imagick->setImageFormat('jpg');
             $imagick->setOption('jpeg:extent', '1kb');
@@ -406,6 +416,8 @@ EOT;
     }
 
     /**
+     * @deprecated will be removed in Pimcore 10
+     *
      * @return string
      */
     public function getRelativeFileSystemPath()
@@ -558,9 +570,11 @@ EOT;
         switch ($this->getMimetype()) {
             case 'image/gif':
                 $isAnimated = $this->isAnimatedGif();
+
                 break;
             case 'image/png':
                 $isAnimated = $this->isAnimatedPng();
+
                 break;
             default:
                 break;

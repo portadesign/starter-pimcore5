@@ -7,17 +7,18 @@ declare(strict_types = 1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Loader\ImplementationLoader;
 
-use Doctrine\Common\Inflector\Inflector;
+use Doctrine\Inflector\Inflector;
+use Doctrine\Inflector\InflectorFactory;
 use Pimcore\Loader\ImplementationLoader\Exception\InvalidArgumentException;
 use Pimcore\Tool;
 
@@ -26,6 +27,11 @@ use Pimcore\Tool;
  */
 class PrefixLoader extends AbstractClassNameLoader
 {
+    /**
+     * @var Inflector
+     */
+    private $inflector;
+
     /**
      * @var array
      */
@@ -41,6 +47,7 @@ class PrefixLoader extends AbstractClassNameLoader
      */
     public function __construct(array $prefixes = [])
     {
+        $this->inflector = InflectorFactory::create()->build();
         $this->setPrefixes($prefixes);
     }
 
@@ -124,6 +131,6 @@ class PrefixLoader extends AbstractClassNameLoader
      */
     protected function normalizeName(string $name): string
     {
-        return Inflector::classify($name);
+        return $this->inflector->classify($name);
     }
 }

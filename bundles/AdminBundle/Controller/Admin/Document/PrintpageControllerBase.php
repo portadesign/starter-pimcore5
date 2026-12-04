@@ -1,22 +1,22 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\Document;
 
 use Pimcore\Config;
 use Pimcore\Controller\Traits\ElementEditLockHelperTrait;
-use Pimcore\Event\Admin\ElementAdminStyleEvent;
 use Pimcore\Model\Document;
 use Pimcore\Web2Print\Processor;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -48,14 +48,16 @@ class PrintpageControllerBase extends DocumentControllerBase
             \Pimcore\Model\Element\Editlock::lock($request->get('id'), 'document');
         }
 
-        $page = $this->getLatestVersion($page);
+        $page = clone $page;
+        $isLatestVersion = true;
+        $page = $this->getLatestVersion($page, $isLatestVersion);
 
         $page->getVersions();
         $page->getScheduledTasks();
         $page->setLocked($page->isLocked());
 
         // unset useless data
-        $page->setElements(null);
+        $page->setEditables(null);
         $page->setChildren(null);
 
         $data = $page->getObjectVars();
@@ -64,6 +66,8 @@ class PrintpageControllerBase extends DocumentControllerBase
         $this->minimizeProperties($page, $data);
 
         $data['url'] = $page->getUrl();
+        // this used for the "this is not a published version" hint
+        $data['documentFromVersion'] = !$isLatestVersion;
         if ($page->getContentMasterDocument()) {
             $data['contentMasterDocumentPath'] = $page->getContentMasterDocument()->getRealFullPath();
         }
@@ -111,22 +115,22 @@ class PrintpageControllerBase extends DocumentControllerBase
             //check, if to cleanup existing elements of document
             $config = Config::getWeb2PrintConfig();
             if ($config->get('generalDocumentSaveMode') == 'cleanup') {
-                $page->setElements([]);
+                $page->setEditables([]);
             }
 
             $this->setValuesToDocument($request, $page);
 
             $page->save();
 
-            $this->addAdminStyle($page, ElementAdminStyleEvent::CONTEXT_EDITOR, $treeData);
+            $treeData = $this->getTreeNodeConfig($page);
 
             return $this->adminJson([
                 'success' => true,
                 'data' => [
                     'versionDate' => $page->getModificationDate(),
-                    'versionCount' => $page->getVersionCount()
+                    'versionCount' => $page->getVersionCount(),
                 ],
-                'treeData' => $treeData
+                'treeData' => $treeData,
             ]);
         } elseif ($page->isAllowed('save')) {
             $this->setValuesToDocument($request, $page);
@@ -181,7 +185,7 @@ class PrintpageControllerBase extends DocumentControllerBase
             'date' => $date,
             'message' => $document->getLastGenerateMessage(),
             'downloadAvailable' => file_exists($document->getPdfFileName()),
-            'statusUpdate' => $statusUpdate
+            'statusUpdate' => $statusUpdate,
         ]);
     }
 
@@ -290,7 +294,7 @@ class PrintpageControllerBase extends DocumentControllerBase
                 'label' => $option['name'],
                 'value' => $value,
                 'type' => $option['type'],
-                'values' => isset($option['values']) ? $option['values'] : null
+                'values' => isset($option['values']) ? $option['values'] : null,
             ];
         }
 

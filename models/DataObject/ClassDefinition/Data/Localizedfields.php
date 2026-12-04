@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -19,13 +18,13 @@ namespace Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\DataObject;
-use Pimcore\Model\DataObject\AbstractObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\ClassDefinition\Layout;
 use Pimcore\Model\Element;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool;
 
-class Localizedfields extends Data implements CustomResourcePersistingInterface
+class Localizedfields extends Data implements CustomResourcePersistingInterface, TypeDeclarationSupportInterface, NormalizerInterface
 {
     use Element\ChildsCompatibilityTrait;
 
@@ -121,10 +120,24 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     public $fieldDefinitionsCache;
 
     /**
+     * @internal
+     *
+     * @var array
+     */
+    public $permissionView;
+
+    /**
+     * @internal
+     *
+     * @var array
+     */
+    public $permissionEdit;
+
+    /**
      * @see Data::getDataForEditmode
      *
      * @param DataObject\Localizedfield $localizedField
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -176,11 +189,12 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
         $inheritanceAllowed = $class->getAllowInherit();
         $inherited = false;
 
-        $dataItems = $data->getInternalData(true);
+        $loadLazy = !($params['objectFromVersion'] ?? false);
+        $dataItems = $data->getInternalData($loadLazy);
         foreach ($dataItems as $language => $values) {
             foreach ($this->getFieldDefinitions() as $fd) {
-                if ($fd instanceof LazyLoadingSupportInterface && $fd->getLazyLoading()) {
-                    $lazyKey = $fd->getName() . DataObject\LazyLoadedFieldsInterface::LAZY_KEY_SEPARATOR . $language;
+                if ($fd instanceof LazyLoadingSupportInterface && $fd->getLazyLoading() && $loadLazy) {
+                    $lazyKey = $data->buildLazyKey($fd->getName(), $language);
                     if (!$data->isLazyKeyLoaded($lazyKey) && $fd instanceof CustomResourcePersistingInterface) {
                         $params['language'] = $language;
                         $params['object'] = $object;
@@ -285,7 +299,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
      * @see Data::getDataFromEditmode
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return DataObject\Localizedfield
@@ -379,6 +393,8 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param array $params
@@ -407,7 +423,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                     $fd = $this->getFieldDefinition($fieldname);
                     if ($fd) {
                         $forSearchIndex = $fd->getDataForSearchIndex($lfData, [
-                            'injectedData' => $lData
+                            'injectedData' => $lData,
                         ]);
                         if ($forSearchIndex) {
                             $dataString .= $forSearchIndex . ' ';
@@ -423,7 +439,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     /**
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -564,6 +580,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                     if ($idMapper && $idMapper->ignoreMappingFailures()) {
                         continue;
                     }
+
                     throw new \Exception(
                         "Unknown field [ $field->name ] for language [ $field->language ] in localized fields [ ".$this->getName(
                         ).' ] '
@@ -729,6 +746,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
      */
     public function classSaved($class, $params = [])
     {
+        // create a dummy instance just for updating the tables
         $localizedFields = new DataObject\Localizedfield();
         $localizedFields->setClass($class);
         $context = isset($params['context']) ? $params['context'] : null;
@@ -768,6 +786,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                 $context = [
                     'containerType' => 'objectbrick',
                     'containerKey' => $container->getType(),
+                    'fieldname' => $container->getFieldname(),
                 ];
                 $lf->setContext($context);
             } elseif ($container instanceof DataObject\Fieldcollection\Data\AbstractData) {
@@ -776,6 +795,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                 $context = [
                     'containerType' => 'fieldcollection',
                     'containerKey' => $container->getType(),
+                    'fieldname' => $container->getFieldname(),
                 ];
                 $lf->setContext($context);
             } elseif ($container instanceof DataObject\Concrete) {
@@ -1133,8 +1153,8 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                             if ($data->getObject()->getClass()->getAllowInherit()) {
                                 //try again with parent data when inheritance is activated
                                 try {
-                                    $getInheritedValues = AbstractObject::doGetInheritedValues();
-                                    AbstractObject::setGetInheritedValues(true);
+                                    $getInheritedValues = DataObject::doGetInheritedValues();
+                                    DataObject::setGetInheritedValues(true);
 
                                     $value = null;
                                     $context = $data->getContext();
@@ -1151,16 +1171,21 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                                     }
 
                                     $fd->checkValidity($value, $omitMandatoryCheck);
-                                    AbstractObject::setGetInheritedValues($getInheritedValues);
+                                    DataObject::setGetInheritedValues($getInheritedValues);
                                 } catch (\Exception $e) {
-                                    if ($e instanceof Model\Element\ValidationException) {
+                                    if (!$e instanceof Model\Element\ValidationException) {
                                         throw $e;
                                     }
                                     $exceptionClass = get_class($e);
+
                                     throw new $exceptionClass($e->getMessage() . ' fieldname=' . $fd->getName(), $e->getCode(), $e->getPrevious());
                                 }
                             } else {
+                                if ($e instanceof Model\Element\ValidationException) {
+                                    throw $e;
+                                }
                                 $exceptionClass = get_class($e);
+
                                 throw new $exceptionClass($e->getMessage() . ' fieldname=' . $fd->getName(), $e->getCode(), $e);
                             }
                         }
@@ -1175,6 +1200,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
         if (count($validationExceptions) > 0) {
             $aggregatedExceptions = new Model\Element\ValidationException();
             $aggregatedExceptions->setSubItems($validationExceptions);
+
             throw $aggregatedExceptions;
         }
     }
@@ -1260,7 +1286,7 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
      * @param DataObject\Concrete|null $object
      * @param mixed $params
      *
-     * @return DataObject\Localizedfield
+     * @return mixed
      */
     public function getDiffDataFromEditmode($data, $object = null, $params = [])
     {
@@ -1328,8 +1354,15 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     public function __sleep()
     {
         $vars = get_object_vars($this);
-        unset($vars['fieldDefinitionsCache']);
-        unset($vars['referencedFields']);
+        $blockedVars = [
+            'fieldDefinitionsCache',
+            'referencedFields',
+            'blockedVarsForExport',
+        ];
+
+        foreach ($blockedVars as $blockedVar) {
+            unset($vars[$blockedVar]);
+        }
 
         return array_keys($vars);
     }
@@ -1422,6 +1455,38 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     }
 
     /**
+     * @return array
+     */
+    public function getPermissionView(): ?array
+    {
+        return $this->permissionView;
+    }
+
+    /**
+     * @param string|array|null $permissionView
+     */
+    public function setPermissionView($permissionView): void
+    {
+        $this->permissionView = $permissionView;
+    }
+
+    /**
+     * @return array
+     */
+    public function getPermissionEdit(): ?array
+    {
+        return $this->permissionEdit;
+    }
+
+    /**
+     * @param string|array|null $permissionEdit
+     */
+    public function setPermissionEdit($permissionEdit): void
+    {
+        $this->permissionEdit = $permissionEdit;
+    }
+
+    /**
      * @return bool
      */
     public function getProvideSplitView()
@@ -1438,8 +1503,11 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -1457,10 +1525,16 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                         if (!$fd) {
                             // class definition seems to have changed
                             Logger::warn('class definition seems to have changed, element name: '.$elementName);
+
                             continue;
                         }
 
-                        $dataForResource = $fd->marshal($elementData, $object, ['raw' => true]);
+                        $childParams = ['raw' => true];
+                        if ($params['blockmode'] ?? false) {
+                            $childParams['blockmode'] = true;
+                        }
+
+                        $dataForResource = $fd->marshal($elementData, $object, $childParams);
 
                         $languageResult[$elementName] = $dataForResource;
                     }
@@ -1476,8 +1550,11 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     }
 
     /** See marshal
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -1495,10 +1572,15 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
                     if (!$fd) {
                         // class definition seems to have changed
                         Logger::warn('class definition seems to have changed, element name: '.$elementName);
+
                         continue;
                     }
 
-                    $dataFromResource = $fd->unmarshal($elementData, $object, ['raw' => true]);
+                    $childParams = ['raw' => true];
+                    if ($params['blockmode'] ?? false) {
+                        $childParams['blockmode'] = true;
+                    }
+                    $dataFromResource = $fd->unmarshal($elementData, $object, $childParams);
 
                     $languageResult[$elementName] = $dataFromResource;
                 }
@@ -1539,5 +1621,92 @@ class Localizedfields extends Data implements CustomResourcePersistingInterface
     public function setTabPosition($tabPosition): void
     {
         $this->tabPosition = $tabPosition;
+    }
+
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof DataObject\Localizedfield) {
+            $items = $value->getInternalData();
+            if (is_array($items)) {
+                $result = [];
+                foreach ($items as $language => $languageData) {
+                    $languageResult = [];
+                    foreach ($languageData as $elementName => $elementData) {
+                        $fd = $this->getFieldDefinition($elementName);
+                        if (!$fd) {
+                            // class definition seems to have changed
+                            Logger::warn('class definition seems to have changed, element name: '.$elementName);
+
+                            continue;
+                        }
+
+                        if ($fd instanceof NormalizerInterface) {
+                            $dataForResource = $fd->normalize($elementData, $params);
+                        } else {
+                            // TODO BC mode, remove it as soon as marshal is gone
+                            $blockMode = isset($params['format']) && $params['format'] == 'block';
+                            $childParams = [];
+                            if ($blockMode) {
+                                $childParams = ['raw' => true, 'blockmode' => true];
+                            }
+                            $dataForResource = $fd->marshal($elementData, $params['object'], $childParams);
+                        }
+
+                        $languageResult[$elementName] = $dataForResource;
+                    }
+
+                    $result[$language] = $languageResult;
+                }
+
+                return $result;
+            }
+        }
+
+        return null;
+    }
+
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $lf = new DataObject\Localizedfield();
+            $lf->setObject($params['object']);
+
+            $items = [];
+
+            foreach ($value as $language => $languageData) {
+                $languageResult = [];
+                foreach ($languageData as $elementName => $elementData) {
+                    $fd = $this->getFieldDefinition($elementName);
+                    if (!$fd) {
+                        // class definition seems to have changed
+                        Logger::warn('class definition seems to have changed, element name: '.$elementName);
+
+                        continue;
+                    }
+
+                    if ($fd instanceof NormalizerInterface) {
+                        $dataFromResource = $fd->denormalize($elementData, $params);
+                    } else {
+                        // TODO BC mode, remove it as soon as marshal is gone
+                        $blockMode = isset($params['format']) && $params['format'] == 'block';
+                        $childParams = [];
+                        if ($blockMode) {
+                            $childParams = ['raw' => true, 'blockmode' => true];
+                        }
+                        $dataFromResource = $fd->unmarshal($elementData, $params['object'], $childParams);
+                    }
+
+                    $languageResult[$elementName] = $dataFromResource;
+                }
+
+                $items[$language] = $languageResult;
+            }
+
+            $lf->setItems($items);
+
+            return $lf;
+        }
+
+        return null;
     }
 }

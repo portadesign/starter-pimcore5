@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest\Element;
@@ -483,8 +484,8 @@ class DataObjectController extends AbstractElementController
             'objectTypes' => [
                 DataObject\AbstractObject::OBJECT_TYPE_FOLDER,
                 DataObject\AbstractObject::OBJECT_TYPE_OBJECT,
-                DataObject\AbstractObject::OBJECT_TYPE_VARIANT
-            ]
+                DataObject\AbstractObject::OBJECT_TYPE_VARIANT,
+            ],
         ];
 
         if (!empty($condition)) {
@@ -506,7 +507,7 @@ class DataObjectController extends AbstractElementController
         $count = $listClassName::getTotalCount($params);
 
         return $this->createSuccessResponse([
-            'totalCount' => $count
+            'totalCount' => $count,
         ]);
     }
 
@@ -550,7 +551,7 @@ class DataObjectController extends AbstractElementController
 
         throw $this->createNotFoundResponseException([
             'msg' => sprintf('Object %d does not exist', (int)$id),
-            'code' => static::ELEMENT_DOES_NOT_EXIST
+            'code' => static::ELEMENT_DOES_NOT_EXIST,
         ]);
     }
 
@@ -584,7 +585,7 @@ class DataObjectController extends AbstractElementController
 
         if (null !== $id) {
             return $this->createSuccessResponse([
-                'id' => $id
+                'id' => $id,
             ], false);
         } else {
             return $this->createErrorResponse();

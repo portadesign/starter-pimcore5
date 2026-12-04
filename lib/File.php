@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore;
@@ -39,10 +40,13 @@ class File
     public static function getFileExtension($name)
     {
         $name = strtolower($name);
-        $parts = explode('.', $name);
 
-        if (count($parts) > 1) {
-            return $parts[count($parts) - 1];
+        $pos = strrpos($name, '.');
+        if ($pos) {
+            $extension = substr($name, $pos + 1);
+            if ($extension && strpos($extension, '/') === false) {
+                return $extension;
+            }
         }
 
         return '';
@@ -180,6 +184,7 @@ class File
                     if (!@mkdir($currentPath, $mode, false) && !is_dir($currentPath)) {
                         // the directory was not created by either this or a concurrent process ...
                         $return = false;
+
                         break;
                     }
                 }
@@ -235,5 +240,14 @@ class File
     public static function setContext($context)
     {
         self::$context = $context;
+    }
+
+    public static function getLocalTempFilePath(?string $fileExtension = null): string
+    {
+        return sprintf('%s/temp-file-%s.%s',
+            PIMCORE_SYSTEM_TEMP_DIRECTORY,
+            uniqid() . '-' .  bin2hex(random_bytes(15)),
+            $fileExtension ?: 'tmp'
+        );
     }
 }

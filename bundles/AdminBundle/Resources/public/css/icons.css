@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 .pimcore_icon_overlay_add, .pimcore_icon_overlay_delete, .pimcore_icon_overlay_edit, .pimcore_icon_overlay_go,
@@ -485,7 +485,7 @@
     background: url(/bundles/pimcoreadmin/img/flat-color-icons/opened_folder.svg) center center no-repeat !important;
 }
 
-.pimcore_icon_alphabetical_sorting_az {
+.pimcore_icon_alphabetical_sorting_az, .pimcore_icon_operator_alias {
     background: url(/bundles/pimcoreadmin/img/flat-color-icons/alphabetical_sorting_az.svg) center center no-repeat !important;
 }
 
@@ -816,6 +816,10 @@
 
 .pimcore_icon_edit {
     background: url(/bundles/pimcoreadmin/img/flat-color-icons/edit.svg) center center no-repeat !important;
+}
+
+.pimcore_icon_white_edit {
+    background: url(/bundles/pimcoreadmin/img/flat-white-icons/edit.svg) center center no-repeat !important;
 }
 
 .pimcore_icon_preview {
@@ -1429,7 +1433,11 @@
 }
 
 .pimcore_icon_reverseManyToManyObjectRelation {
-    background: url(/bundles/pimcoreadmin/img/flat-color-icons/reverse_many_to_many_object_relation.svg) center center no-repeat !important;
+    background: url(/bundles/pimcoreadmin/img/flat-color-icons/reverse_object_relation.svg) center center no-repeat !important;
+}
+
+.pimcore_icon_reverseObjectRelation {
+    background: url(/bundles/pimcoreadmin/img/flat-color-icons/reverse_object_relation.svg) center center no-repeat !important;
 }
 
 .pimcore_icon_manyToManyObjectRelation {
@@ -1771,6 +1779,10 @@
 
 .pimcore_material_icon_info {
     background: url(/bundles/pimcoreadmin/img/material-icons/outline-info-24px.svg) center center no-repeat;
+}
+
+.pimcore_material_fieldlookup {
+    background: url(/bundles/pimcoreadmin/img/material-icons/outline-search-24px.svg) center center no-repeat;
 }
 
 .pimcore_material_icon_translation {

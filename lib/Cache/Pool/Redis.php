@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Cache\Pool;
@@ -30,17 +31,23 @@ use Pimcore\Cache\Pool\Exception\CacheException;
 class Redis extends AbstractCacheItemPool implements PurgeableCacheItemPoolInterface
 {
     const SET_IDS = 'zc:ids';
+
     const SET_TAGS = 'zc:tags';
 
     const PREFIX_KEY = 'zc:k:';
+
     const PREFIX_TAG_IDS = 'zc:ti:';
 
     const FIELD_DATA = 'd';
+
     const FIELD_MTIME = 'm';
+
     const FIELD_TAGS = 't';
+
     const FIELD_INF = 'i';
 
     const MAX_LIFETIME = 2592000; // Redis backend limit
+
     const COMPRESS_PREFIX = ":\x1f\x8b";
 
     /**
@@ -164,7 +171,7 @@ class Redis extends AbstractCacheItemPool implements PurgeableCacheItemPoolInter
         $fields = [
             static::FIELD_DATA,
             static::FIELD_TAGS,
-            static::FIELD_MTIME
+            static::FIELD_MTIME,
         ];
 
         foreach ($ids as $id) {
@@ -199,7 +206,7 @@ class Redis extends AbstractCacheItemPool implements PurgeableCacheItemPoolInter
 
             yield $ids[$idx] => [
                 'value' => $value,
-                'tags' => $tags
+                'tags' => $tags,
             ];
         }
     }
@@ -373,7 +380,7 @@ LUA;
                     'Failed to commit key "{key}"',
                     [
                         'key' => $item->getKey(),
-                        'exception' => $e
+                        'exception' => $e,
                     ]
                 );
             }
@@ -416,7 +423,7 @@ LUA;
             $staticKeys = [
                 self::SET_IDS,
                 self::SET_TAGS,
-                self::PREFIX_KEY . $id
+                self::PREFIX_KEY . $id,
             ];
 
             $args = [
@@ -587,7 +594,7 @@ LUA;
         if ($this->useLua) {
             $staticKeys = [
                 self::SET_IDS,
-                self::SET_TAGS
+                self::SET_TAGS,
             ];
 
             $args = [
@@ -695,7 +702,7 @@ LUA;
         if ($this->useLua) {
             $staticKeys = [
                 self::SET_IDS,
-                self::SET_TAGS
+                self::SET_TAGS,
             ];
 
             $args = [
@@ -786,7 +793,7 @@ LUA;
 
                     $tagsBatch = [];
 
-                    /* Give Redis some time to handle other requests */
+                    // Give Redis some time to handle other requests
                     usleep(20000);
                 }
             }
@@ -924,15 +931,19 @@ LUA;
             switch ($this->compressionLib) {
                 case 'snappy':
                     $data = snappy_compress($data);
+
                     break;
                 case 'lzf':
                     $data = lzf_compress($data);
+
                     break;
                 case 'l4z':
                     $data = lz4_compress($data, ($level > 1 ? true : false));
+
                     break;
                 case 'gzip':
                     $data = gzcompress($data, $level);
+
                     break;
                 default:
                     throw new \CredisException("Unrecognized 'compression_lib'.");

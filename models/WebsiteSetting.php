@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model;
@@ -20,7 +21,6 @@ use Pimcore\Model\Element\Service;
 /**
  * @method \Pimcore\Model\WebsiteSetting\Dao getDao()
  * @method void save()
- * @method void delete()
  */
 class WebsiteSetting extends AbstractModel
 {
@@ -72,6 +72,18 @@ class WebsiteSetting extends AbstractModel
     protected static $nameIdMappingCache = [];
 
     /**
+     * @param string $name
+     * @param int|null $siteId
+     * @param string|null $language
+     *
+     * @return string
+     */
+    protected static function getCacheKey($name, $siteId = null, $language = null): string
+    {
+        return $name . '~~~' . $siteId . '~~~' . $language;
+    }
+
+    /**
      * @param int $id
      *
      * @return WebsiteSetting|null
@@ -108,7 +120,7 @@ class WebsiteSetting extends AbstractModel
      */
     public static function getByName($name, $siteId = null, $language = null, $fallbackLanguage = null)
     {
-        $nameCacheKey = $name . '~~~' . $siteId . '~~~' . $language;
+        $nameCacheKey = static::getCacheKey($name, $siteId, $language);
 
         // check if pimcore already knows the id for this $name, if yes just return it
         if (array_key_exists($nameCacheKey, self::$nameIdMappingCache)) {
@@ -310,5 +322,17 @@ class WebsiteSetting extends AbstractModel
     public function clearDependentCache()
     {
         \Pimcore\Cache::clearTag('website_config');
+    }
+
+    public function delete(): void
+    {
+        $nameCacheKey = static::getCacheKey($this->getName(), $this->getSiteId(), $this->getLanguage());
+
+        // Remove cached element to avoid returning it with e.g. getByName() after if it is deleted
+        if (array_key_exists($nameCacheKey, self::$nameIdMappingCache)) {
+            unset(self::$nameIdMappingCache[$nameCacheKey]);
+        }
+
+        $this->getDao()->delete();
     }
 }

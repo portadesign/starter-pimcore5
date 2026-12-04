@@ -1,23 +1,22 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    DataObject\Fieldcollection
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject;
 
 use Pimcore\Model;
+use Pimcore\Model\DataObject;
 use Pimcore\Model\Element\DirtyIndicatorInterface;
 
 /**
@@ -131,6 +130,7 @@ class Fieldcollection extends Model\AbstractModel implements \Iterator, DirtyInd
                     if (in_array($collection->getType(), $allowedTypes)) {
                         $collection->setFieldname($this->getFieldname());
                         $collection->setIndex($index++);
+                        $params['owner'] = $collection;
 
                         // set the current object again, this is necessary because the related object in $this->object can change (eg. clone & copy & paste, etc.)
                         $collection->setObject($object);
@@ -220,10 +220,6 @@ class Fieldcollection extends Model\AbstractModel implements \Iterator, DirtyInd
     /**
      * Methods for Iterator
      */
-
-    /*
-     *
-     */
     public function rewind()
     {
         reset($this->items);
@@ -294,14 +290,14 @@ class Fieldcollection extends Model\AbstractModel implements \Iterator, DirtyInd
                         'containerType' => 'fieldcollection',
                         'containerKey' => $type,
                         'fieldname' => $fcField,
-                        'index' => $index
-                    ]];
+                        'index' => $index,
+                    ], ];
 
-                $isDirtyDetectionDisabled = AbstractObject::isDirtyDetectionDisabled();
-                AbstractObject::disableDirtyDetection();
+                $isDirtyDetectionDisabled = DataObject::isDirtyDetectionDisabled();
+                DataObject::disableDirtyDetection();
 
                 $data = $fieldDef->load($item, $params);
-                AbstractObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
+                DataObject::setDisableDirtyDetection($isDirtyDetectionDisabled);
                 $item->setObjectVar($field, $data);
             }
             $item->markLazyKeyAsLoaded($field);

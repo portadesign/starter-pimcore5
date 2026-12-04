@@ -7,19 +7,19 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\Import\ColumnConfig;
 
+/**
+ * @deprecated since v6.9 and will be removed in Pimcore 10.
+ */
 abstract class AbstractConfigElement implements ConfigElementInterface
 {
     /**
@@ -39,8 +39,8 @@ abstract class AbstractConfigElement implements ConfigElementInterface
 
     public function __construct(\stdClass $config, $context = null)
     {
-        $this->attribute = $config->attribute;
-        $this->label = $config->label;
+        $this->attribute = $config->attribute ?? null;
+        $this->label = $config->label ?? null;
         $this->context = $context;
     }
 

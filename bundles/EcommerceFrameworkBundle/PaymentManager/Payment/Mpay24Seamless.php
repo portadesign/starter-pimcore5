@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
 
 use Mpay24\Mpay24;
@@ -26,7 +39,7 @@ use Symfony\Component\Templating\EngineInterface;
  * Payment integration for Mpay24
  *
  * @see https://payment-services.ingenico.com/int/en/ogone/support/guides/integration%20guides/e-commerce/introduction
- *
+ * @deprecated since v6.8.0 and will be moved to package "payment-provider-mpay24-seamless" in Pimcore 10.
  */
 class Mpay24Seamless extends AbstractPayment implements \Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\V7\Payment\PaymentInterface
 {
@@ -39,8 +52,11 @@ class Mpay24Seamless extends AbstractPayment implements \Pimcore\Bundle\Ecommerc
     private $templatingEngine;
 
     private $successURL;
+
     private $errorURL;
+
     private $confirmationURL;
+
     private $authorizedData;
 
     public function __construct(array $options, EngineInterface $templatingEngine)
@@ -70,7 +86,7 @@ class Mpay24Seamless extends AbstractPayment implements \Pimcore\Bundle\Ecommerc
             'testSystem',
             'debugMode',
             'payment_methods',
-            'partial'
+            'partial',
         ]);
 
         $resolver->setAllowedTypes('payment_methods', 'array');
@@ -230,9 +246,11 @@ class Mpay24Seamless extends AbstractPayment implements \Pimcore\Bundle\Ecommerc
             switch ($paymentType) {
                 case 'CC':
                     $paymentType = 'TOKEN';
+
                     break;
                 case 'TOKEN':
                     $payment['token'] = $request->get('token');
+
                     break;
             }
 
@@ -246,12 +264,12 @@ class Mpay24Seamless extends AbstractPayment implements \Pimcore\Bundle\Ecommerc
                     [
                         'description' => sprintf(
                             \Pimcore::getContainer()->get('translator')->trans('mpay24.general.orderDescription'),
-                            $order->getOrdernumber(), $order->getId())
+                            $order->getOrdernumber(), $order->getId()),
                     ],
                 'successURL' => $this->successURL,
                 'errorURL' => $this->errorURL,
                 'confirmationURL' => $this->confirmationURL,
-                'language' => strtoupper($this->getProviderCompatibleLocale($request))
+                'language' => strtoupper($this->getProviderCompatibleLocale($request)),
             ];
 
             /* Version with Mpay24 page (not seamless)

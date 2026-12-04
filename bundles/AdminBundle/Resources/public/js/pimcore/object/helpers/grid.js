@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 
@@ -289,6 +289,10 @@ pimcore.object.helpers.grid = Class.create({
                     if (tag) {
                         var fc = tag.prototype.getGridColumnConfig(field);
                         fc.width = this.getColumnWidth(field, 100);
+                        
+                        if (field.layout.decimalPrecision) {
+                            fc.decimalPrecision = field.layout.decimalPrecision;
+                        }
 
                         if (typeof gridFilters[field.key] !== 'undefined') {
                             fc.filter = gridFilters[field.key];
@@ -299,6 +303,12 @@ pimcore.object.helpers.grid = Class.create({
                         }
 
                         fc.locked = this.getColumnLock(field);
+
+                        if ((fieldType === "select" || fieldType === "multiselect") && field.layout.options.length > 0) {
+                            field.layout.options.forEach(option => {
+                                option.key = t(option.key);
+                            });
+                        }
 
                         gridColumns.push(fc);
                         gridColumns[gridColumns.length - 1].hidden = false;
@@ -439,6 +449,24 @@ pimcore.object.helpers.grid = Class.create({
                         let colName = columnKeys[col];
                         result += '<td style="padding: 0 5px 0 5px; font-size:11px; border-bottom: 1px solid #d0d0d0;  border-top: 1px solid #d0d0d0; border-left: 1px solid #d0d0d0; border-right: 1px solid #d0d0d0;">';
                         let displayValue = item[colName] ? item[colName] : "&nbsp";
+                        let colType = field.layout.columns[col].type;
+                        let colValues = field.layout.columns[col].value;
+
+                        // Replace multiple values
+                        if (colType === "multiselect") {
+                            colValues.split(";").forEach(value => {
+                                if (displayValue.indexOf(value + ",") === 0) {
+                                    displayValue = t(value) + displayValue.substr(value.length);
+                                } else if (displayValue.indexOf("," + value) === displayValue.length - value.length - 1) {
+                                    displayValue = displayValue.substr(0, displayValue.length - value.length) + t(value);
+                                } else {
+                                    displayValue = displayValue.replace("," + value + ",", "," + t(value) + ",");
+                                }
+                            });
+                        } else if (colType === "select") {
+                            displayValue = t(displayValue);
+                        }
+
                         result += displayValue;
                         result += '</td>';
                     }

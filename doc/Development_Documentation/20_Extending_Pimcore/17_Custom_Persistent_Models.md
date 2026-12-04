@@ -76,7 +76,7 @@ class Vote extends AbstractModel {
             return $obj;
         }
         catch (\Exception $ex) {
-            \Logger::warn("Vote with id $id not found");
+            \Pimcore\Logger::warn("Vote with id $id not found");
         }
  
         return null;
@@ -245,10 +245,9 @@ If you need to query the data using a Pimcore entity list, you also need to impl
 namespace AppBundle\Model\Vote;
  
 use Pimcore\Model;
-use Zend\Paginator\Adapter\AdapterInterface;
-use Zend\Paginator\AdapterAggregateInterface;
+use Pimcore\Model\Paginator\PaginateListingInterface;
  
-class Listing extends Model\Listing\AbstractListing implements \Iterator, AdapterInterface, AdapterAggregateInterface
+class Listing extends Model\Listing\AbstractListing implements PaginateListingInterface
 {
     /**
      * List of Votes.
@@ -417,10 +416,13 @@ namespace AppBundle\Model\Vote\Listing;
  
 use Pimcore\Model\Listing;
 use AppBundle\Model;
-use Pimcore\Tool;
+use Doctrine\DBAL\Query\QueryBuilder as DoctrineQueryBuilder;
+use Pimcore\Model\Listing\Dao\QueryBuilderHelperTrait;
  
 class Dao extends Listing\Dao\AbstractDao
 {
+    use QueryBuilderHelperTrait;
+    
     /**
      * @var string
      */
@@ -439,36 +441,18 @@ class Dao extends Listing\Dao\AbstractDao
     }
  
     /**
-     * get select query.
-     * @throws \Exception
+     * @param string|string[]|null $columns
+     *
+     * @return DoctrineQueryBuilder
      */
-    public function getQuery()
+    public function getQueryBuilder(...$columns): DoctrineQueryBuilder
     {
- 
-        // init
-        $select = $this->db->select();
- 
-        // create base
-        $field = $this->getTableName().'.id';
-        $select->from(
-            [$this->getTableName()], [
-                new \Pimcore\Db\ZendCompatibility\Expression(sprintf('SQL_CALC_FOUND_ROWS %s as id', $field, 'o_type')),
-            ]
-        );
- 
-        // add condition
-        $this->addConditions($select);
- 
-        // group by
-        $this->addGroupBy($select);
- 
-        // order
-        $this->addOrder($select);
- 
-        // limit
-        $this->addLimit($select);
- 
-        return $select;
+        $queryBuilder = $this->db->createQueryBuilder();
+        $queryBuilder->select(...$columns)->from($this->tableName);
+
+        $this->applyListingParametersToQueryBuilder($queryBuilder);
+
+        return $queryBuilder;
     }
  
     /**

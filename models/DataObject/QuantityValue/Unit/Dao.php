@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\QuantityValue\Unit;
@@ -89,8 +87,7 @@ class Dao extends Model\Dao\AbstractDao
      */
     public function create()
     {
-        $this->db->insert(self::TABLE_NAME, []);
-        $this->model->setId($this->db->lastInsertId());
+        $this->update();
     }
 
     /**
@@ -98,15 +95,18 @@ class Dao extends Model\Dao\AbstractDao
      */
     public function save()
     {
-        if (!$this->model->getId()) {
-            $this->create();
-        }
-
         $this->update();
     }
 
     public function update()
     {
+        if (!$id = $this->model->getId()) {
+            // mimic autoincrement
+            $id = $this->db->fetchOne('select CONVERT(SUBSTRING_INDEX(id,\'-\',-1),UNSIGNED INTEGER) AS num FROM quantityvalue_units ORDER BY num DESC LIMIT 1 ');
+            $id = $id > 0 ? ($id + 1) : 1;
+            $this->model->setId($id);
+        }
+
         $class = $this->model->getObjectVars();
         $data = [];
 
@@ -121,7 +121,7 @@ class Dao extends Model\Dao\AbstractDao
             }
         }
 
-        $this->db->update(self::TABLE_NAME, $data, ['id' => $this->model->getId()]);
+        $this->db->insertOrUpdate(self::TABLE_NAME, $data);
     }
 
     /**

@@ -1,20 +1,22 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller;
 
 use Pimcore\Bundle\AdminBundle\HttpFoundation\JsonResponse;
+use Pimcore\Bundle\AdminBundle\Security\CsrfProtectionHandler;
 use Pimcore\Bundle\AdminBundle\Security\User\TokenStorageUserResolver;
 use Pimcore\Bundle\AdminBundle\Security\User\User as UserProxy;
 use Pimcore\Controller\Controller;
@@ -76,7 +78,7 @@ abstract class AdminController extends Controller implements AdminControllerInte
                 'User {user} attempted to access {permission}, but has no permission to do so',
                 [
                     'user' => $this->getAdminUser()->getName(),
-                    'permission' => $permission
+                    'permission' => $permission,
                 ]
             );
 
@@ -108,6 +110,7 @@ abstract class AdminController extends Controller implements AdminControllerInte
         foreach ($permissions as $permission) {
             if ($this->getAdminUser()->isAllowed($permission)) {
                 $allowed = true;
+
                 break;
             }
         }
@@ -117,7 +120,7 @@ abstract class AdminController extends Controller implements AdminControllerInte
                 'User {user} attempted to access {permission}, but has no permission to do so',
                 [
                     'user' => $this->getAdminUser()->getName(),
-                    'permission' => $permission
+                    'permission' => $permission,
                 ]
             );
 
@@ -168,7 +171,7 @@ abstract class AdminController extends Controller implements AdminControllerInte
         }
 
         return $serializer->serialize($data, 'json', array_merge([
-            'json_encode_options' => $options
+            'json_encode_options' => $options,
         ], $context));
     }
 
@@ -239,9 +242,14 @@ abstract class AdminController extends Controller implements AdminControllerInte
 
     /**
      * @param Request $request
+     *
+     * @deprecated
      */
     public function checkCsrfToken(Request $request)
     {
+        @trigger_error(sprintf('Calling '.__METHOD__.' is deprecated since version 6.9.0 and will be removed in Pimcore 10. ' .
+            'Use %s service instead.', CsrfProtectionHandler::class), E_USER_DEPRECATED);
+
         $csrfCheck = $this->container->get('Pimcore\Bundle\AdminBundle\EventListener\CsrfProtectionListener');
         $csrfCheck->checkCsrfToken($request);
     }

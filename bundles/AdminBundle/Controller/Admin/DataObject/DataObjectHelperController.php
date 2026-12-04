@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Admin\DataObject;
@@ -63,7 +64,7 @@ class DataObjectHelperController extends AdminController
      */
     public function loadObjectDataAction(Request $request)
     {
-        $object = DataObject\AbstractObject::getById($request->get('id'));
+        $object = DataObject::getById($request->get('id'));
         $result = [];
         if ($object) {
             $result['success'] = true;
@@ -168,7 +169,7 @@ class DataObjectHelperController extends AdminController
                 $fieldConfig = [
                     'key' => $column['key'],
                     'label' => $column['label'],
-                    'type' => $column['type']
+                    'type' => $column['type'],
                 ];
 
                 $column['fieldConfig'] = $fieldConfig;
@@ -191,6 +192,7 @@ class DataObjectHelperController extends AdminController
                     foreach ($sharedGridConfigs as $sharedConfig) {
                         if ($sharedConfig->getSharedWithUserId() == $this->getAdminUser()->getId()) {
                             $found = true;
+
                             break;
                         }
                     }
@@ -231,7 +233,7 @@ class DataObjectHelperController extends AdminController
             foreach ($list as $config) {
                 $result[] = [
                     'id' => $config->getId(),
-                    'name' => $config->getName()
+                    'name' => $config->getName(),
                 ];
             }
         }
@@ -258,7 +260,7 @@ class DataObjectHelperController extends AdminController
 
         $result[] = [
             'id' => -1,
-            'name' => '--default--'
+            'name' => '--default--',
         ];
 
         if ($list) {
@@ -266,7 +268,7 @@ class DataObjectHelperController extends AdminController
             foreach ($list as $config) {
                 $result[] = [
                     'id' => $config->getId(),
-                    'name' => $config->getName()
+                    'name' => $config->getName(),
                 ];
             }
         }
@@ -285,6 +287,7 @@ class DataObjectHelperController extends AdminController
     {
         $configId = $request->get('importConfigId');
         $config = null;
+
         try {
             $config = ImportConfig::getById($configId);
         } catch (\Exception $e) {
@@ -314,6 +317,7 @@ class DataObjectHelperController extends AdminController
     {
         $gridConfigId = $request->get('gridConfigId');
         $gridConfig = null;
+
         try {
             $gridConfig = GridConfig::getById($gridConfigId);
         } catch (\Exception $e) {
@@ -385,7 +389,7 @@ class DataObjectHelperController extends AdminController
         }
 
         if ($objectId) {
-            $object = DataObject\AbstractObject::getById($objectId);
+            $object = DataObject::getById($objectId);
             $context['object'] = $object;
         }
 
@@ -409,6 +413,7 @@ class DataObjectHelperController extends AdminController
         if (strlen($requestedGridConfigId) == 0 && $class) {
             // check if there is a favourite view
             $favourite = null;
+
             try {
                 try {
                     $favourite = GridConfigFavourite::getByOwnerAndClassAndObjectId($userId, $class->getId(), $objectId ? $objectId : 0, $searchType);
@@ -436,6 +441,7 @@ class DataObjectHelperController extends AdminController
             }
 
             $savedGridConfig = null;
+
             try {
                 $savedGridConfig = GridConfig::getById($requestedGridConfigId);
             } catch (\Exception $e) {
@@ -443,6 +449,7 @@ class DataObjectHelperController extends AdminController
 
             if ($savedGridConfig) {
                 $shared = null;
+
                 try {
                     $userIds = [$this->getAdminUser()->getId()];
                     if ($this->getAdminUser()->getRoles()) {
@@ -500,8 +507,9 @@ class DataObjectHelperController extends AdminController
                             'key' => $key,
                             'type' => 'system',
                             'label' => $key,
-                            'locked' => $sc['locked'],
-                            'position' => $sc['position']];
+                            'locked' => $sc['locked'] ?? null,
+                            'position' => $sc['position'],
+                        ];
                         if (isset($sc['width'])) {
                             $colConfig['width'] = $sc['width'];
                         }
@@ -551,6 +559,7 @@ class DataObjectHelperController extends AdminController
 
                             $brickClass = DataObject\Objectbrick\Definition::getByKey($brick);
 
+                            $fd = null;
                             if ($brickClass instanceof DataObject\Objectbrick\Definition) {
                                 if ($brickDescriptor) {
                                     $innerContainer = $brickDescriptor['innerContainer'] ?? 'localizedfields';
@@ -562,7 +571,7 @@ class DataObjectHelperController extends AdminController
                                 }
                             }
 
-                            if (!empty($fd)) {
+                            if ($fd !== null) {
                                 $fieldConfig = $this->getFieldGridConfig($fd, $gridType, $sc['position'], true, $keyPrefix, $class, $objectId);
                                 if (!empty($fieldConfig)) {
                                     if (isset($sc['width'])) {
@@ -598,8 +607,9 @@ class DataObjectHelperController extends AdminController
                                         if (isset($sc['width'])) {
                                             $fieldConfig['width'] = $sc['width'];
                                         }
-
-                                        $fieldConfig['locked'] = $sc['locked'];
+                                        if (isset($sc['locked'])) {
+                                            $fieldConfig['locked'] = $sc['locked'];
+                                        }
                                         $availableFields[] = $fieldConfig;
                                     }
                                 }
@@ -646,16 +656,23 @@ class DataObjectHelperController extends AdminController
         $settings['shareGlobally'] = $sharedGlobally ?? null;
         $settings['isShared'] = !$gridConfigId || ($shared ?? null);
 
+        $context = $gridConfig['context'] ?? null;
+        if ($context) {
+            $context = json_decode($context, true);
+        }
+
         return [
-            'sortinfo' => isset($gridConfig['sortinfo']) ? $gridConfig['sortinfo'] : false,
+            'sortinfo' => $gridConfig['sortinfo'] ?? false,
             'language' => $language,
             'availableFields' => $availableFields,
             'settings' => $settings,
-            'onlyDirectChildren' => isset($gridConfig['onlyDirectChildren']) ? $gridConfig['onlyDirectChildren'] : false,
-            'pageSize' => isset($gridConfig['pageSize']) ? $gridConfig['pageSize'] : false,
+            'onlyDirectChildren' => $gridConfig['onlyDirectChildren'] ?? false,
+            'pageSize' => $gridConfig['pageSize'] ?? false,
             'availableConfigs' => $availableConfigs,
-            'sharedConfigs' => $sharedConfigs
-
+            'sharedConfigs' => $sharedConfigs,
+            'context' => $context,
+            'sqlFilter' => $gridConfig['sqlFilter'] ?? '',
+            'searchFilter' => $gridConfig['searchFilter'] ?? '',
         ];
     }
 
@@ -689,7 +706,7 @@ class DataObjectHelperController extends AdminController
                         'key' => $sc,
                         'type' => 'system',
                         'label' => $sc,
-                        'position' => $count];
+                        'position' => $count, ];
                     $count++;
                 }
             }
@@ -760,12 +777,12 @@ class DataObjectHelperController extends AdminController
                 if ($bf instanceof DataObject\ClassDefinition\Data\Localizedfields) {
                     $localizedFieldDefinitions = $bf->getFieldDefinitions();
 
-                    $context = [
+                    $localizedContext = [
                         'containerKey' => $brickType,
-                        'fieldname' => $field->getName()
+                        'fieldname' => $field->getName(),
                     ];
 
-                    $this->appendBrickFields($bf, $localizedFieldDefinitions, $availableFields, $gridType, $count, $brickType, $class, $objectId, $context);
+                    $this->appendBrickFields($bf, $localizedFieldDefinitions, $availableFields, $gridType, $count, $brickType, $class, $objectId, $localizedContext);
                 } else {
                     if ($context) {
                         $context['brickfield'] = $bf->getName();
@@ -878,7 +895,7 @@ class DataObjectHelperController extends AdminController
     public function gridConfigApplyToAllAction(Request $request)
     {
         $objectId = $request->get('objectId');
-        $object = DataObject\AbstractObject::getById($objectId);
+        $object = DataObject::getById($objectId);
 
         if ($object->isAllowed('list')) {
             $classId = $request->get('classId');
@@ -908,7 +925,7 @@ class DataObjectHelperController extends AdminController
     public function gridMarkFavouriteColumnConfigAction(Request $request)
     {
         $objectId = $request->get('objectId');
-        $object = DataObject\AbstractObject::getById($objectId);
+        $object = DataObject::getById($objectId);
 
         if ($object->isAllowed('list')) {
             $classId = $request->get('classId');
@@ -968,7 +985,7 @@ class DataObjectHelperController extends AdminController
     {
         $result = [
             'sharedUserIds' => [],
-            'sharedRoleIds' => []
+            'sharedRoleIds' => [],
         ];
 
         $db = Db::get();
@@ -1045,7 +1062,7 @@ class DataObjectHelperController extends AdminController
 
             return $this->adminJson(['success' => true,
                     'importConfigId' => $importConfig->getId(),
-                    'availableConfigs' => $this->getImportConfigs($importService, $this->getAdminUser(), $classId)
+                    'availableConfigs' => $this->getImportConfigs($importService, $this->getAdminUser(), $classId),
                 ]
             );
         } catch (\Exception $e) {
@@ -1067,6 +1084,7 @@ class DataObjectHelperController extends AdminController
         if ($object->isAllowed('list')) {
             try {
                 $classId = $request->get('class_id');
+                $context = $request->get('context');
 
                 $searchType = $request->get('searchType');
 
@@ -1074,6 +1092,9 @@ class DataObjectHelperController extends AdminController
                 $gridConfigData = $this->decodeJson($request->get('gridconfig'));
                 $gridConfigData['pimcore_version'] = Version::getVersion();
                 $gridConfigData['pimcore_revision'] = Version::getRevision();
+
+                $gridConfigData['context'] = $context;
+
                 unset($gridConfigData['settings']['isShared']);
 
                 $metadata = $request->get('settings');
@@ -1271,7 +1292,7 @@ class DataObjectHelperController extends AdminController
             }
 
             if ($objectId) {
-                $object = DataObject\AbstractObject::getById($objectId);
+                $object = DataObject::getById($objectId);
                 $context['object'] = $object;
             }
             DataObject\Service::enrichLayoutDefinition($field, null, $context);
@@ -1282,7 +1303,7 @@ class DataObjectHelperController extends AdminController
                 'label' => $title,
                 'config' => $config,
                 'layout' => $field,
-                'position' => $position
+                'position' => $position,
             ];
 
             if ($field instanceof DataObject\ClassDefinition\Data\EncryptedField) {
@@ -1317,7 +1338,7 @@ class DataObjectHelperController extends AdminController
         }
 
         $response = $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
 
         return $response;
@@ -1369,6 +1390,7 @@ class DataObjectHelperController extends AdminController
                 while (($rowData = fgetcsv($handle, 0, $dialect->delimiter, $dialect->quotechar, $dialect->escapechar)) !== false) {
                     if ($count == $rowIndex) {
                         $haveData = true;
+
                         break;
                     }
                     $count++;
@@ -1490,7 +1512,7 @@ class DataObjectHelperController extends AdminController
         File::put($importFileOriginal, $data);
 
         $response = $this->adminJson([
-            'success' => true
+            'success' => true,
         ]);
 
         // set content-type to text/html, otherwise (when application/json is sent) chrome will complain in
@@ -1572,6 +1594,7 @@ class DataObjectHelperController extends AdminController
         }
 
         $importConfig = null;
+
         try {
             $importConfig = ImportConfig::getById($importConfigId);
         } catch (\Exception $e) {
@@ -1608,9 +1631,9 @@ class DataObjectHelperController extends AdminController
                 'rows' => $rows,
                 'cols' => $cols ?? null,
                 'classId' => $classId,
-                'isShared' => $importConfig && $importConfig->getOwnerId() != $this->getAdminUser()->getId()
+                'isShared' => $importConfig && $importConfig->getOwnerId() != $this->getAdminUser()->getId(),
             ],
-            'availableConfigs' => $availableConfigs
+            'availableConfigs' => $availableConfigs,
         ]);
     }
 
@@ -1856,12 +1879,31 @@ class DataObjectHelperController extends AdminController
 
         $addTitles = $request->get('initial');
 
-        $csv = $this->getCsvData($request, $localeService, $list, $fields, $addTitles);
+        $requestedLanguage = $this->extractLanguage($request);
+
+        $contextFromRequest = $request->get('context');
+        if ($contextFromRequest) {
+            $contextFromRequest = json_decode($contextFromRequest, true);
+        }
+
+        $context = [
+            'source' => 'pimcore-export',
+        ];
+
+        if (is_array($contextFromRequest)) {
+            $context = array_merge($context, $contextFromRequest);
+        }
+
+        $csv = DataObject\Service::getCsvData($requestedLanguage, $localeService, $list, $fields, $addTitles, $context);
 
         $fp = fopen($this->getCsvFile($fileHandle), 'a');
 
         $firstLine = true;
         $lineCount = count($csv);
+
+        if (!$addTitles) {
+            fwrite($fp, "\r\n");
+        }
 
         for ($i = 0; $i < $lineCount; $i++) {
             $line = $csv[$i];
@@ -1870,7 +1912,7 @@ class DataObjectHelperController extends AdminController
                 $line = implode($delimiter, $line);
                 fwrite($fp, $line);
             } else {
-                fputs($fp, implode($delimiter, array_map([$this, 'encodeFunc'], $line)));
+                fwrite($fp, implode($delimiter, array_map([$this, 'encodeFunc'], $line)));
             }
             if ($i < $lineCount - 1) {
                 fwrite($fp, "\r\n");
@@ -1946,260 +1988,6 @@ class DataObjectHelperController extends AdminController
     }
 
     /**
-     * @param string $field
-     * @param array $helperDefinitions
-     *
-     * @return string
-     */
-    protected function mapFieldname($field, $helperDefinitions)
-    {
-        if (strpos($field, '#') === 0) {
-            if (isset($helperDefinitions[$field])) {
-                if ($helperDefinitions[$field]->attributes) {
-                    return $helperDefinitions[$field]->attributes->label ? $helperDefinitions[$field]->attributes->label : $field;
-                }
-
-                return $field;
-            }
-        } elseif (substr($field, 0, 1) == '~') {
-            $fieldParts = explode('~', $field);
-            $type = $fieldParts[1];
-
-            if ($type == 'classificationstore') {
-                $fieldname = $fieldParts[2];
-                $groupKeyId = explode('-', $fieldParts[3]);
-                $groupId = $groupKeyId[0];
-                $keyId = $groupKeyId[1];
-
-                $groupConfig = DataObject\Classificationstore\GroupConfig::getById($groupId);
-                $keyConfig = DataObject\Classificationstore\KeyConfig::getById($keyId);
-
-                $field = $fieldname . '~' . $groupConfig->getName() . '~' . $keyConfig->getName();
-            }
-        }
-
-        return $field;
-    }
-
-    /**
-     * @param Request $request
-     * @param LocaleServiceInterface $localeService
-     * @param DataObject\Listing $list
-     * @param string[] $fields
-     * @param bool $addTitles
-     *
-     * @return array
-     */
-    protected function getCsvData(Request $request, LocaleServiceInterface $localeService, $list, $fields, $addTitles = true)
-    {
-        $requestedLanguage = $this->extractLanguage($request);
-        $mappedFieldnames = [];
-
-        $objects = [];
-        Logger::debug('objects in list:' . count($list->getObjects()));
-
-        $helperDefinitions = DataObject\Service::getHelperDefinitions();
-
-        foreach ($list->getObjects() as $object) {
-            if ($fields) {
-                $objectData = [];
-                foreach ($fields as $field) {
-                    if (DataObject\Service::isHelperGridColumnConfig($field) && $validLanguages = DataObject\Service::expandGridColumnForExport($helperDefinitions, $field)) {
-                        $currentLocale = $localeService->getLocale();
-                        $mappedFieldnameBase = $this->mapFieldname($field, $helperDefinitions);
-
-                        foreach ($validLanguages as $validLanguage) {
-                            $localeService->setLocale($validLanguage);
-                            $fieldData = $this->getCsvFieldData($request, $field, $object, $validLanguage, $helperDefinitions);
-                            $localizedFieldKey = $field . '-' . $validLanguage;
-                            if (!isset($mappedFieldnames[$localizedFieldKey])) {
-                                $mappedFieldnames[$localizedFieldKey] = $mappedFieldnameBase . '-' . $validLanguage;
-                            }
-                            $objectData[$localizedFieldKey] = $fieldData;
-                        }
-
-                        $localeService->setLocale($currentLocale);
-                    } else {
-                        $fieldData = $this->getCsvFieldData($request, $field, $object, $requestedLanguage, $helperDefinitions);
-                        if (!isset($mappedFieldnames[$field])) {
-                            $mappedFieldnames[$field] = $this->mapFieldname($field, $helperDefinitions);
-                        }
-                        $objectData[$field] = $fieldData;
-                    }
-                }
-                $objects[] = $objectData;
-            }
-        }
-        //create csv
-        $csv = [];
-        if (!empty($objects)) {
-            if ($addTitles) {
-                $columns = array_keys($objects[0]);
-                foreach ($columns as $columnIdx => $columnKey) {
-                    $columnName = $mappedFieldnames[$columnKey];
-                    $columns[$columnIdx] = '"' . $columnName . '"';
-                }
-                $csv[] = $columns;
-            }
-            foreach ($objects as $o) {
-                $csv[] = $o;
-            }
-        }
-
-        return $csv;
-    }
-
-    /**
-     * @param Request $request
-     * @param string $field
-     * @param DataObject\Concrete $object
-     * @param string $requestedLanguage
-     * @param array $helperDefinitions
-     *
-     * @return mixed
-     */
-    protected function getCsvFieldData(Request $request, $field, $object, $requestedLanguage, $helperDefinitions)
-    {
-        //check if field is systemfield
-        $systemFieldMap = [
-            'id' => 'getId',
-            'fullpath' => 'getRealFullPath',
-            'published' => 'getPublished',
-            'creationDate' => 'getCreationDate',
-            'modificationDate' => 'getModificationDate',
-            'filename' => 'getKey',
-            'key' => 'getKey',
-            'classname' => 'getClassname'
-        ];
-        if (in_array($field, array_keys($systemFieldMap))) {
-            $getter = $systemFieldMap[$field];
-
-            return $object->$getter();
-        } else {
-            //check if field is standard object field
-            $fieldDefinition = $object->getClass()->getFieldDefinition($field);
-            if ($fieldDefinition) {
-                return $fieldDefinition->getForCsvExport($object);
-            } else {
-                $fieldParts = explode('~', $field);
-
-                // check for objects bricks and localized fields
-                if (DataObject\Service::isHelperGridColumnConfig($field)) {
-                    if ($helperDefinitions[$field]) {
-                        $cellValue = DataObject\Service::calculateCellValue($object, $helperDefinitions, $field, ['language' => $requestedLanguage]);
-
-                        // Mimic grid concatenation behavior
-                        if (is_array($cellValue)) {
-                            $cellValue = implode(',', $cellValue);
-                        }
-
-                        return $cellValue;
-                    }
-                } elseif (substr($field, 0, 1) == '~') {
-                    $type = $fieldParts[1];
-
-                    if ($type == 'classificationstore') {
-                        $fieldname = $fieldParts[2];
-                        $groupKeyId = explode('-', $fieldParts[3]);
-                        $groupId = $groupKeyId[0];
-                        $keyId = $groupKeyId[1];
-                        $getter = 'get' . ucfirst($fieldname);
-                        if (method_exists($object, $getter)) {
-                            $keyConfig = DataObject\Classificationstore\KeyConfig::getById($keyId);
-                            $type = $keyConfig->getType();
-                            $definition = json_decode($keyConfig->getDefinition());
-                            $fieldDefinition = \Pimcore\Model\DataObject\Classificationstore\Service::getFieldDefinitionFromJson($definition, $type);
-
-                            /** @var DataObject\ClassDefinition\Data\Classificationstore $csFieldDefinition */
-                            $csFieldDefinition = $object->getClass()->getFieldDefinition($fieldname);
-                            $csLanguage = $requestedLanguage;
-                            if (!$csFieldDefinition->isLocalized()) {
-                                $csLanguage = 'default';
-                            }
-
-                            return $fieldDefinition->getForCsvExport(
-                                $object,
-                                ['context' => [
-                                    'containerType' => 'classificationstore',
-                                    'fieldname' => $fieldname,
-                                    'groupId' => $groupId,
-                                    'keyId' => $keyId,
-                                    'language' => $csLanguage
-                                ]]
-                            );
-                        }
-                    }
-                    //key value store - ignore for now
-                } elseif (count($fieldParts) > 1) {
-                    // brick
-                    $brickType = $fieldParts[0];
-                    $brickDescriptor = null;
-                    $innerContainer = null;
-
-                    if (strpos($brickType, '?') !== false) {
-                        $brickDescriptor = substr($brickType, 1);
-                        $brickDescriptor = json_decode($brickDescriptor, true);
-                        $innerContainer = $brickDescriptor['innerContainer'] ?? 'localizedfields';
-                        $brickType = $brickDescriptor['containerKey'];
-                    }
-                    $brickKey = $fieldParts[1];
-
-                    $key = DataObject\Service::getFieldForBrickType($object->getClass(), $brickType);
-
-                    $brickClass = DataObject\Objectbrick\Definition::getByKey($brickType);
-
-                    if ($brickDescriptor) {
-                        /** @var DataObject\ClassDefinition\Data\Localizedfields $localizedFields */
-                        $localizedFields = $brickClass->getFieldDefinition($innerContainer);
-                        $fieldDefinition = $localizedFields->getFieldDefinition($brickDescriptor['brickfield']);
-                    } else {
-                        $fieldDefinition = $brickClass->getFieldDefinition($brickKey);
-                    }
-
-                    if ($fieldDefinition) {
-                        $brickContainer = $object->{'get' . ucfirst($key)}();
-                        if ($brickContainer && !empty($brickKey)) {
-                            $brick = $brickContainer->{'get' . ucfirst($brickType)}();
-                            if ($brick) {
-                                $params = [
-                                    'context' => [
-                                        'containerType' => 'objectbrick',
-                                        'containerKey' => $brickType,
-                                        'fieldname' => $brickKey
-                                    ]
-
-                                ];
-
-                                $value = $brick;
-
-                                if ($brickDescriptor) {
-                                    $innerContainer = $brickDescriptor['innerContainer'] ?? 'localizedfields';
-                                    $value = $brick->{'get' . ucfirst($innerContainer)}();
-                                }
-
-                                return $fieldDefinition->getForCsvExport($value, $params);
-                            }
-                        }
-                    }
-                } else {
-                    // if the definition is not set try to get the definition from localized fields
-                    /** @var DataObject\ClassDefinition\Data\Localizedfields|null $locFields */
-                    $locFields = $object->getClass()->getFieldDefinition('localizedfields');
-
-                    if ($locFields) {
-                        $fieldDefinition = $locFields->getFieldDefinition($field);
-                        if ($fieldDefinition) {
-                            return $fieldDefinition->getForCsvExport($object->get('localizedFields'), ['language' => $request->get('language')]);
-                        }
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Flattens object data to an array with key=>value where
      * value is simply a string representation of the value (for objects, hrefs and assets the full path is used)
      *
@@ -2212,7 +2000,7 @@ class DataObjectHelperController extends AdminController
         $o = [];
         foreach ($object->getClass()->getFieldDefinitions() as $key => $value) {
             //exclude remote owner fields
-            if (!$value instanceof DataObject\ClassDefinition\Data\ReverseManyToManyObjectRelation) {
+            if (!$value instanceof DataObject\ClassDefinition\Data\ReverseObjectRelation) {
                 $o[$key] = $value->getForCsvExport($object);
             }
         }
@@ -2521,7 +2309,7 @@ class DataObjectHelperController extends AdminController
         foreach ($fds as $fd) {
             if ($fd instanceof DataObject\ClassDefinition\Data\Fieldcollections || $fd instanceof DataObject\ClassDefinition\Data\Objectbricks
                 || $fd instanceof DataObject\ClassDefinition\Data\Block) {
-                return;
+                continue;
             }
 
             if ($fd instanceof DataObject\ClassDefinition\Data\Localizedfields) {
@@ -2553,7 +2341,7 @@ class DataObjectHelperController extends AdminController
             }
 
             $jsonResponse = new JsonResponse(json_encode($configData), 200, [
-                'Content-Disposition' => 'attachment; filename="'.$configName.'.json"'
+                'Content-Disposition' => 'attachment; filename="'.$configName.'.json"',
             ], true);
 
             return $jsonResponse;
@@ -2619,9 +2407,9 @@ class DataObjectHelperController extends AdminController
                 'rows' => $configData['rows'],
                 'cols' => $configData['cols'] ?? null,
                 'classId' => $classId,
-                'isShared' => $configData['isShared']
+                'isShared' => $configData['isShared'],
             ],
-            'availableConfigs' => $availableConfigs
+            'availableConfigs' => $availableConfigs,
         ]);
     }
 }

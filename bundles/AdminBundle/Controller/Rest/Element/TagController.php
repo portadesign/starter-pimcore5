@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest\Element;
@@ -54,7 +55,7 @@ class TagController extends AbstractElementController
             $item = [
                 'id' => $tag->getId(),
                 'parentId' => $tag->getParentId(),
-                'name' => $tag->getName()
+                'name' => $tag->getName(),
             ];
 
             $result[] = $item;
@@ -103,7 +104,7 @@ class TagController extends AbstractElementController
         if (!$element) {
             return $this->createErrorResponse([
                 'msg' => 'Element does not exist',
-                'code' => static::ELEMENT_DOES_NOT_EXIST
+                'code' => static::ELEMENT_DOES_NOT_EXIST,
             ], Response::HTTP_NOT_FOUND);
         }
 
@@ -116,7 +117,7 @@ class TagController extends AbstractElementController
             $item = [
                 'id' => $tag->getId(),
                 'parentId' => $tag->getParentId(),
-                'name' => $tag->getName()
+                'name' => $tag->getName(),
             ];
 
             $result[] = $item;
@@ -158,7 +159,7 @@ class TagController extends AbstractElementController
         if (!$tag) {
             return $this->createErrorResponse([
                 'msg' => 'Tag does not exist',
-                'code' => static::TAG_DOES_NOT_EXIST
+                'code' => static::TAG_DOES_NOT_EXIST,
             ], Response::HTTP_NOT_FOUND);
         }
 
@@ -170,7 +171,7 @@ class TagController extends AbstractElementController
         foreach ($elementsForTag as $element) {
             $item = [
                 'id' => $element->getId(),
-                'type' => $element->getType()
+                'type' => $element->getType(),
             ];
 
             if (method_exists($element, 'getPublished')) {

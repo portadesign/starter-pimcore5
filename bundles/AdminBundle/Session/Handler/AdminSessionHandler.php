@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Session\Handler;
@@ -225,7 +226,7 @@ class AdminSessionHandler implements LoggerAwareInterface, AdminSessionHandlerIn
 
         $this->logger->debug('Admin session {name} was successfully opened. Open admin sessions: {count}', [
             'name' => $sessionName,
-            'count' => $this->openedSessions
+            'count' => $this->openedSessions,
         ]);
 
         return $this->session;
@@ -242,12 +243,12 @@ class AdminSessionHandler implements LoggerAwareInterface, AdminSessionHandlerIn
             $this->session->save();
 
             $this->logger->debug('Admin session {name} was written and closed', [
-                'name' => $this->getSessionName()
+                'name' => $this->getSessionName(),
             ]);
         } else {
             $this->logger->debug('Not writing/closing session admin session {name} as there are still {count} open sessions', [
                 'name' => $this->getSessionName(),
-                'count' => $this->openedSessions
+                'count' => $this->openedSessions,
             ]);
         }
     }

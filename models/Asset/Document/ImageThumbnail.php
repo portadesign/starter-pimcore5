@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\Document;
@@ -23,6 +21,7 @@ use Pimcore\Logger;
 use Pimcore\Model;
 use Pimcore\Model\Asset\Image;
 use Symfony\Component\EventDispatcher\GenericEvent;
+use Symfony\Component\Lock\Factory as LockFactory;
 
 class ImageThumbnail
 {
@@ -59,7 +58,7 @@ class ImageThumbnail
 
         $event = new GenericEvent($this, [
             'filesystemPath' => $fsPath,
-            'frontendPath' => $path
+            'frontendPath' => $path,
         ]);
         \Pimcore::getEventDispatcher()->dispatch(FrontendEvents::ASSET_DOCUMENT_IMAGE_THUMBNAIL, $event);
         $path = $event->getArgument('frontendPath');
@@ -92,17 +91,17 @@ class ImageThumbnail
                         \Pimcore\File::mkdir(dirname($path));
                     }
 
-                    $lockKey = 'document-thumbnail-' . $this->asset->getId() . '-' . $this->page;
+                    if (!is_file($path)) {
+                        $lock = \Pimcore::getContainer()->get(LockFactory::class)->createLock('document-thumbnail-' . $this->asset->getId() . '-' . $this->page);
+                        if ($lock->acquire()) {
+                            $converter->saveImage($path, $this->page);
+                            $generated = true;
+                            $lock->release();
+                        } else {
+                            $this->filesystemPath = PIMCORE_WEB_ROOT . '/bundles/pimcoreadmin/img/please-wait.png';
 
-                    if (!is_file($path) && !Model\Tool\Lock::isLocked($lockKey)) {
-                        Model\Tool\Lock::lock($lockKey);
-                        $converter->saveImage($path, $this->page);
-                        $generated = true;
-                        Model\Tool\Lock::release($lockKey);
-                    } elseif (Model\Tool\Lock::isLocked($lockKey)) {
-                        $this->filesystemPath = PIMCORE_WEB_ROOT . '/bundles/pimcoreadmin/img/please-wait.png';
-
-                        return;
+                            return;
+                        }
                     }
                 }
 
@@ -119,7 +118,7 @@ class ImageThumbnail
 
             \Pimcore::getEventDispatcher()->dispatch(AssetEvents::DOCUMENT_IMAGE_THUMBNAIL, new GenericEvent($this, [
                 'deferred' => $deferred,
-                'generated' => $generated
+                'generated' => $generated,
             ]));
         }
     }

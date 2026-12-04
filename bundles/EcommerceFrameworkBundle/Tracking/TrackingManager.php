@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Tracking;
@@ -322,7 +323,7 @@ class TrackingManager implements TrackingManagerInterface
         $result = '';
         foreach ($this->getTrackers() as $tracker) {
             if ($tracker instanceof TrackingCodeAwareInterface) {
-                if (sizeof($tracker->getTrackedCodes())) {
+                if (count($tracker->getTrackedCodes())) {
                     $result .= implode(PHP_EOL, $tracker->getTrackedCodes()).PHP_EOL.PHP_EOL;
                 }
             }
@@ -337,7 +338,7 @@ class TrackingManager implements TrackingManagerInterface
 
         foreach ($this->getTrackers() as $tracker) {
             if ($tracker instanceof TrackingCodeAwareInterface) {
-                if (sizeof($tracker->getTrackedCodes())) {
+                if (count($tracker->getTrackedCodes())) {
                     $trackedCodes[get_class($tracker)] = $tracker->getTrackedCodes();
                 }
             }

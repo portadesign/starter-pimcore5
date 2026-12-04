@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Tool
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Tool\Tracking\Event;
@@ -20,6 +18,8 @@ namespace Pimcore\Model\Tool\Tracking\Event;
 use Pimcore\Model;
 
 /**
+ * @deprecated
+ *
  * @property \Pimcore\Model\Tool\Tracking\Event $model
  */
 class Dao extends Model\Dao\AbstractDao
@@ -32,7 +32,7 @@ class Dao extends Model\Dao\AbstractDao
     public function getById($id)
     {
         $data = $this->db->fetchRow('SELECT * FROM tracking_events WHERE id = ?', $id);
-        if (!$data['id']) {
+        if (empty($data['id'])) {
             throw new \Exception('there is no event for the requested id');
         }
         $this->assignVariablesToModel($data);
@@ -51,7 +51,7 @@ class Dao extends Model\Dao\AbstractDao
     public function getByDate($category, $action, $label, $day, $month, $year)
     {
         $data = $this->db->fetchRow('SELECT * FROM tracking_events WHERE category = ? AND action = ? AND label = ? AND day = ? AND month = ? AND year = ?', [(string) $category, (string) $action, (string) $label, $day, $month, $year]);
-        if (!$data['id']) {
+        if (empty($data['id'])) {
             throw new \Exception('there is no event for the requested id');
         }
         $this->assignVariablesToModel($data);

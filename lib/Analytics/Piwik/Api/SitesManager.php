@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Analytics\Piwik\Api;
@@ -26,6 +26,8 @@ use Pimcore\Config\ReportConfigWriter;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
+ * @deprecated
+ *
  * Exposes parts of the Piwik SitesManager API
  */
 class SitesManager
@@ -82,11 +84,11 @@ class SitesManager
         $params = array_merge($this->buildParameters([
             'method' => 'SitesManager.addSite',
             'siteName' => $siteId->getTitle($this->translator),
-            'urls' => $this->buildSiteUrls($siteId)
+            'urls' => $this->buildSiteUrls($siteId),
         ]), $params);
 
         $response = $this->apiClient->request('POST', [
-            'query' => $params
+            'query' => $params,
         ]);
 
         $piwikSiteId = $response['value'] ?? null;
@@ -121,11 +123,11 @@ class SitesManager
         $params = array_merge($this->buildParameters([
             'method' => 'SitesManager.updateSite',
             'idSite' => $piwikSiteId,
-            'urls' => $this->buildSiteUrls($siteId, $currentUrls)
+            'urls' => $this->buildSiteUrls($siteId, $currentUrls),
         ]), $params);
 
         $response = $this->apiClient->request('POST', [
-            'query' => $params
+            'query' => $params,
         ]);
 
         if ('success' === $response['result'] && 'ok' === $response['message']) {
@@ -139,7 +141,7 @@ class SitesManager
     {
         $params = array_merge($this->buildParameters([
             'method' => 'SitesManager.getSiteFromId',
-            'idSite' => $piwikSiteId
+            'idSite' => $piwikSiteId,
         ]), $params);
 
         $response = $this->apiClient->get($params);
@@ -158,7 +160,7 @@ class SitesManager
     {
         $params = array_merge($this->buildParameters([
             'method' => 'SitesManager.getSiteUrlsFromId',
-            'idSite' => $piwikSiteId
+            'idSite' => $piwikSiteId,
         ]), $params);
 
         return $this->apiClient->get($params);
@@ -233,10 +235,10 @@ class SitesManager
             'piwik' => [
                 'sites' => [
                     $configKey => [
-                        'site_id' => $piwikSiteId
-                    ]
-                ]
-            ]
+                        'site_id' => $piwikSiteId,
+                    ],
+                ],
+            ],
         ]);
     }
 }

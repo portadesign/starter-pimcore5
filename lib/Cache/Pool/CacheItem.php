@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Cache\Pool;
@@ -22,14 +23,23 @@ use Symfony\Contracts\Cache\ItemInterface;
 class CacheItem implements PimcoreCacheItemInterface, ItemInterface
 {
     private const METADATA_EXPIRY_OFFSET = 1527506807;
+
     protected $key;
+
     protected $value;
+
     protected $isHit;
+
     protected $expiry;
+
     protected $defaultLifetime;
+
     protected $metadata = [];
+
     protected $previousTags = [];
+
     protected $tags = [];
+
     protected $newMetadata = [];
 
     /**

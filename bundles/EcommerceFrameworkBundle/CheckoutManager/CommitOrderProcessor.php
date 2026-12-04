@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\CheckoutManager;
@@ -23,12 +24,16 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\StatusInterface;
 use Pimcore\Log\ApplicationLogger;
 use Pimcore\Log\FileObject;
 use Pimcore\Logger;
-use Pimcore\Model\Tool\Lock;
+use Symfony\Component\Lock\Factory as LockFactory;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since version 6.1.0 and will be removed in Pimcore 10
+ */
 class CommitOrderProcessor implements CommitOrderProcessorInterface
 {
     const LOCK_KEY = 'ecommerce-framework-commitorder-lock';
+
     const LOGGER_NAME = 'commit-order-processor';
 
     /**
@@ -37,14 +42,19 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
     protected $orderManagers;
 
     /**
+     * @var LockFactory
+     */
+    private $lockFactory;
+
+    /**
      * @var string
      */
     protected $confirmationMail = '/emails/order-confirmation';
 
-    public function __construct(OrderManagerLocatorInterface $orderManagers, array $options = [])
+    public function __construct(LockFactory $lockFactory, OrderManagerLocatorInterface $orderManagers, array $options = [])
     {
         @trigger_error(
-            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in 7.0.0. ' .
+            'Class ' . self::class . ' is deprecated since version 6.1.0 and will be removed in Pimcore 10. ' .
             ' Use ' . \Pimcore\Bundle\EcommerceFrameworkBundle\CheckoutManager\V7\CommitOrderProcessor::class . ' class instead.',
             E_USER_DEPRECATED
         );
@@ -55,6 +65,8 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
         $this->configureOptions($resolver);
 
         $this->processOptions($resolver->resolve($options));
+
+        $this->lockFactory = $lockFactory;
     }
 
     protected function processOptions(array $options)
@@ -178,7 +190,8 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
     public function commitOrderPayment(StatusInterface $paymentStatus, PaymentInterface $paymentProvider, AbstractOrder $sourceOrder = null)
     {
         // acquire lock to make sure only one process is committing order payment
-        Lock::acquire(self::LOCK_KEY . $paymentStatus->getInternalPaymentId());
+        $lock = $this->lockFactory->createLock(self::LOCK_KEY . $paymentStatus->getInternalPaymentId());
+        $lock->acquire(true);
 
         // check if order is already committed and payment information with same internal payment id has same state
         // if so, do nothing and return order
@@ -192,6 +205,7 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
         if (empty($order)) {
             $message = 'No order found for payment status: ' . print_r($paymentStatus, true);
             Logger::error($message);
+
             throw new \Exception($message);
         }
 
@@ -210,10 +224,11 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
             $logger->critical($message,
                 [
                     'fileObject' => new FileObject(print_r($paymentStatus, true)),
-                    'relatedObject' => $order
+                    'relatedObject' => $order,
                 ]
             );
-            Lock::release(self::LOCK_KEY . $paymentStatus->getInternalPaymentId());
+
+            $lock->release();
 
             throw new UnsupportedException($message);
         }
@@ -226,7 +241,7 @@ class CommitOrderProcessor implements CommitOrderProcessorInterface
             $order->save(['versionNote' => 'CommitOrderProcessor::commitOrderPayment - set order state to null.']);
         }
 
-        Lock::release(self::LOCK_KEY . $paymentStatus->getInternalPaymentId());
+        $lock->release();
 
         return $order;
     }

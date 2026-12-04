@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.element.abstract");
@@ -74,7 +74,7 @@ pimcore.element.abstract = Class.create({
 
     // CHANGE DETECTOR
     startChangeDetector: function () {
-        if (!this.changeDetectorInterval) {
+        if (!this.changeDetectorInterval && !this.isDirty()) {
             this.changeDetectorInterval = window.setInterval(this.checkForChanges.bind(this), 1000);
         }
     },
@@ -164,7 +164,9 @@ pimcore.element.abstract = Class.create({
         for (var i = 0; i < keys.length; i++) {
             if (this.changeDetectorInitData[keys[i]]) {
                 if (this.changeDetectorInitData[keys[i]] != liveData[keys[i]]) {
-                    this.detectedChange();
+                    if(!this.isDirty()) {
+                        this.detectedChange();
+                    }
                 }
             }
             this.changeDetectorInitData[keys[i]] = liveData[keys[i]];

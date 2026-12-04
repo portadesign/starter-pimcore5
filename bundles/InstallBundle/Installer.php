@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\InstallBundle;
@@ -27,13 +27,13 @@ use Pimcore\Console\Style\PimcoreStyle;
 use Pimcore\Db\Connection;
 use Pimcore\Db\ConnectionInterface;
 use Pimcore\Model\User;
-use Pimcore\Process\PartsBuilder;
 use Pimcore\Tool\AssetsInstaller;
 use Pimcore\Tool\Console;
 use Pimcore\Tool\Requirements;
 use Pimcore\Tool\Requirements\Check;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Process\Exception\ProcessFailedException;
@@ -88,6 +88,21 @@ class Installer
     private $importDatabaseDataDump = true;
 
     /**
+     * skip writing database.yml file
+     *
+     * @var bool
+     */
+    private $skipDatabaseConfig = false;
+
+    /**
+     * @param bool $skipDatabaseConfig
+     */
+    public function setSkipDatabaseConfig(bool $skipDatabaseConfig): void
+    {
+        $this->skipDatabaseConfig = $skipDatabaseConfig;
+    }
+
+    /**
      * @var array
      */
     private $stepEvents = [
@@ -101,7 +116,7 @@ class Installer
         'install_classes' => 'Installing classes ...',
         'install_custom_layouts' => 'Installing custom layouts ...',
         'migrations' => 'Mark existing migrations as done ...',
-        'complete' => 'Install complete!'
+        'complete' => 'Install complete!',
     ];
 
     public function __construct(
@@ -274,14 +289,14 @@ class Installer
                 $dbConfig,
                 [
                     'username' => $adminUser,
-                    'password' => $adminPass
+                    'password' => $adminPass,
                 ]
             );
         } catch (\Throwable $e) {
             $this->logger->error($e);
 
             return [
-                $e->getMessage()
+                $e->getMessage(),
             ];
         }
     }
@@ -323,7 +338,7 @@ class Installer
         $mysqlSslCertPath = $params['mysql_ssl_cert_path'];
         if (!empty($mysqlSslCertPath)) {
             $dbConfig['driverOptions'] = [
-                PDO::MYSQL_ATTR_SSL_CA => $mysqlSslCertPath
+                PDO::MYSQL_ATTR_SSL_CA => $mysqlSslCertPath,
             ];
         }
 
@@ -348,7 +363,7 @@ class Installer
             'doctrine' => [
                 'dbal' => [
                   'connections' => [
-                      'default' => $dbConfig
+                      'default' => $dbConfig,
                   ],
                 ],
             ],
@@ -410,13 +425,10 @@ class Installer
                 Console::getPhpCli(),
                 PIMCORE_PROJECT_ROOT . '/bin/console',
                 'pimcore:deployment:classes-rebuild',
-                '-c'
+                '-c',
             ];
 
-            $partsBuilder = new PartsBuilder($arguments);
-            $parts = $partsBuilder->getParts();
-
-            $process = new Process($parts);
+            $process = new Process($arguments);
             $process->setTimeout(0);
             $process->setWorkingDirectory(PIMCORE_PROJECT_ROOT);
             $process->run();
@@ -460,13 +472,10 @@ class Installer
                 Console::getPhpCli(),
                 PIMCORE_PROJECT_ROOT . '/bin/console',
                 'pimcore:deployment:custom-layouts-rebuild',
-                '-c'
+                '-c',
             ];
 
-            $partsBuilder = new PartsBuilder($arguments);
-            $parts = $partsBuilder->getParts();
-
-            $process = new Process($parts);
+            $process = new Process($arguments);
             $process->setTimeout(0);
             $process->setWorkingDirectory(PIMCORE_PROJECT_ROOT);
             $process->run();
@@ -511,7 +520,7 @@ class Installer
             $ansi = null !== $io && $io->isDecorated();
 
             $process = $assetsInstaller->install([
-                'ansi' => $ansi
+                'ansi' => $ansi,
             ]);
 
             if (null !== $io) {
@@ -542,7 +551,11 @@ class Installer
     private function createConfigFiles(array $config)
     {
         $writer = new ConfigWriter();
-        $writer->writeDbConfig($config);
+
+        if (!$this->skipDatabaseConfig) {
+            $writer->writeDbConfig($config);
+        }
+
         $writer->writeSystemConfig();
         $writer->writeDebugModeConfig();
         $writer->generateParametersFile();
@@ -567,7 +580,12 @@ class Installer
 
         $filesystem->rename($cacheDir, $oldCacheDir);
         $filesystem->mkdir($cacheDir);
-        $filesystem->remove($oldCacheDir);
+
+        try {
+            $filesystem->remove($oldCacheDir);
+        } catch (IOException $e) {
+            $this->logger->error($e->getMessage());
+        }
     }
 
     public function setupDatabase(array $userCredentials, array $errors = []): array
@@ -631,7 +649,7 @@ class Installer
     {
         $defaultConfig = [
             'username' => 'admin',
-            'password' => md5(microtime())
+            'password' => md5(microtime()),
         ];
 
         $settings = array_replace_recursive($defaultConfig, $config);
@@ -646,7 +664,7 @@ class Installer
             'parentId' => 0,
             'username' => $settings['username'],
             'password' => \Pimcore\Tool\Authentication::getPasswordHash($settings['username'], $settings['password']),
-            'active' => true
+            'active' => true,
         ]);
         $user->setAdmin(true);
         $user->save();
@@ -705,7 +723,7 @@ class Installer
             'creationDate' => time(),
             'modificationDate' => time(),
             'userOwner' => 1,
-            'userModification' => 1
+            'userModification' => 1,
         ]);
         $db->insert('documents', [
             'id' => 1,
@@ -718,7 +736,7 @@ class Installer
             'creationDate' => time(),
             'modificationDate' => time(),
             'userOwner' => 1,
-            'userModification' => 1
+            'userModification' => 1,
         ]);
         $db->insert('documents_page', [
             'id' => 1,
@@ -726,7 +744,7 @@ class Installer
             'action' => 'default',
             'template' => '',
             'title' => '',
-            'description' => ''
+            'description' => '',
         ]);
         $db->insert('objects', [
             'o_id' => 1,
@@ -739,14 +757,14 @@ class Installer
             'o_creationDate' => time(),
             'o_modificationDate' => time(),
             'o_userOwner' => 1,
-            'o_userModification' => 1
+            'o_userModification' => 1,
         ]);
 
         $db->insert('users', [
             'parentId' => 0,
             'name' => 'system',
             'admin' => 1,
-            'active' => 1
+            'active' => 1,
         ]);
         $db->update('users', ['id' => 0], ['name' => 'system']);
 
@@ -795,7 +813,7 @@ class Installer
             ['key' => 'web2print_settings'],
             ['key' => 'workflow_details'],
             ['key' => 'notifications'],
-            ['key' => 'notifications_send']
+            ['key' => 'notifications_send'],
         ];
 
         foreach ($userPermissions as $up) {

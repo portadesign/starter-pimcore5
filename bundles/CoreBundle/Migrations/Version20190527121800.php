@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Bundle\CoreBundle\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
@@ -174,7 +187,7 @@ class Version20190527121800 extends AbstractPimcoreMigration
                                 'password' => '%pimcore_system_config.email.smtp.auth.password%',
                                 'port' => '%pimcore_system_config.email.smtp.port%',
                                 'encryption' => '%pimcore_system_config.email.smtp.ssl%',
-                                'auth_mode' => '%pimcore_system_config.email.smtp.auth.method%'
+                                'auth_mode' => '%pimcore_system_config.email.smtp.auth.method%',
                             ],
                             'newsletter_mailer' => [
                                 'transport' => '%pimcore_system_config.newsletter.method%',
@@ -184,7 +197,7 @@ class Version20190527121800 extends AbstractPimcoreMigration
                                 'password' => '%pimcore_system_config.newsletter.smtp.auth.password%',
                                 'port' => '%pimcore_system_config.newsletter.smtp.port%',
                                 'encryption' => '%pimcore_system_config.newsletter.smtp.ssl%',
-                                'auth_mode' => '%pimcore_system_config.newsletter.smtp.auth.method%'
+                                'auth_mode' => '%pimcore_system_config.newsletter.smtp.auth.method%',
                             ],
                         ],
                     ],
@@ -200,6 +213,7 @@ class Version20190527121800 extends AbstractPimcoreMigration
                                 $emailSettings = $emailSettings[$keys[$i]];
                             } else {
                                 $emailSettings = null;
+
                                 break;
                             }
                         }

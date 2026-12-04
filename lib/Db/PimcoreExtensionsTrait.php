@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Db;
@@ -147,7 +148,7 @@ trait PimcoreExtensionsTrait
 
             Db::getLogger()->debug('QueryBuilder instance was normalized to string.', [
                 'query' => $query,
-                'params' => $params
+                'params' => $params,
             ]);
         }
 
@@ -504,6 +505,7 @@ trait PimcoreExtensionsTrait
     }
 
     /**
+     * @deprecated
      * Returns a ZF1 compatible query builder
      * To use the standard Doctrine QueryBuilder, please use $dbal->createQueryBuilder() instead
      *
@@ -634,5 +636,15 @@ trait PimcoreExtensionsTrait
                 $this->deleteWhere($table, $idColumn . ' IN (' . $idString . ')');
             }
         }
+    }
+
+    /**
+     * @param string $like
+     *
+     * @return string
+     */
+    public function escapeLike(string $like): string
+    {
+        return str_replace(['_', '%'], ['\\_', '\\%'], $like);
     }
 }

@@ -1,22 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Object
- *
- * @author     Michal Bolka <mbolka@divante.co>
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\DataObject\GridColumnConfig\Operator;
+
+use Pimcore\Model\Element\AbstractElement;
 
 class PropertyGetter extends AbstractOperator
 {
@@ -37,7 +36,7 @@ class PropertyGetter extends AbstractOperator
     }
 
     /**
-     * @param \Pimcore\Model\Element\ElementInterface $element
+     * @param AbstractElement $element
      *
      * @return \stdClass
      */
@@ -45,11 +44,7 @@ class PropertyGetter extends AbstractOperator
     {
         $result = new \stdClass();
         $result->label = $this->label;
-        $properties = $element->getProperties();
-
-        if (array_key_exists($this->getPropertyName(), $properties)) {
-            $result->value = $properties[$this->getPropertyName()]->getObjectVar('data');
-        }
+        $result->value = $element->getProperty($this->getPropertyName());
 
         return $result;
     }

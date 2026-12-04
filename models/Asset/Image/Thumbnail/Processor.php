@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Asset
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Asset\Image\Thumbnail;
@@ -50,10 +48,12 @@ class Processor
         'sharpen' => ['radius', 'sigma', 'amount', 'threshold'],
         'gaussianBlur' => ['radius', 'sigma'],
         'brightnessSaturation' => ['brightness', 'saturation', 'hue'],
-        'mirror' => ['mode']
+        'mirror' => ['mode'],
     ];
 
     /**
+     * @deprecated
+     *
      * @var null|bool
      */
     protected static $hasWebpSupport = null;
@@ -69,7 +69,7 @@ class Processor
     {
         $typeMappings = [
             'jpg' => 'jpeg',
-            'tif' => 'tiff'
+            'tif' => 'tiff',
         ];
 
         if (isset($typeMappings[$format])) {
@@ -100,7 +100,9 @@ class Processor
         $generated = false;
         $errorImage = PIMCORE_WEB_ROOT . '/bundles/pimcoreadmin/img/filetype-not-supported.svg';
         $format = strtolower($config->getFormat());
-        $contentOptimizedFormat = false;
+        // Optimize if allowed to strip info.
+        $optimizeContent = (!$config->isPreserveColor() && !$config->isPreserveMetaData());
+        $optimizedFormat = false;
 
         if (self::containsTransformationType($config, '1x1_pixel')) {
             return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -114,14 +116,17 @@ class Processor
 
         // simple detection for source type if SOURCE is selected
         if ($format == 'source' || empty($format)) {
+            $optimizedFormat = true;
             $format = self::getAllowedFormat($fileExt, ['pjpeg', 'jpeg', 'gif', 'png'], 'png');
             if ($format === 'jpeg') {
                 $format = 'pjpeg';
             }
-            $contentOptimizedFormat = true; // format can change depending of the content (alpha-channel, ...)
         }
 
         if ($format == 'print') {
+            // Don't optimize images for print as we assume we want images as
+            // untouched as possible.
+            $optimizedFormat = $optimizeContent = false;
             $format = self::getAllowedFormat($fileExt, ['svg', 'jpeg', 'png', 'tiff'], 'png');
 
             if (($format == 'tiff') && \Pimcore\Tool::isFrontendRequestByAdmin()) {
@@ -134,6 +139,7 @@ class Processor
                 return $asset->getFullPath();
             }
         } elseif ($format == 'tiff') {
+            $optimizedFormat = $optimizeContent = false;
             if (\Pimcore\Tool::isFrontendRequestByAdmin()) {
                 // return a webformat in admin -> tiff cannot be displayed in browser
                 $format = 'png';
@@ -143,7 +149,8 @@ class Processor
 
         $image = Asset\Image::getImageTransformInstance();
 
-        if ($contentOptimizedFormat && self::hasWebpSupport() && $image->supportsFormat('webp')) {
+        if ($optimizedFormat && self::hasWebpSupport() && $image->supportsFormat('webp')) {
+            $optimizedFormat = $optimizeContent = false;
             $format = 'webp';
         }
 
@@ -234,8 +241,8 @@ class Processor
                             array_unshift($transformations, [
                                 'method' => 'rotate',
                                 'arguments' => [
-                                    'angle' => $angleMappings[$orientation]
-                                ]
+                                    'angle' => $angleMappings[$orientation],
+                                ],
                             ]);
                         }
 
@@ -244,15 +251,15 @@ class Processor
                             2 => 'vertical',
                             4 => 'horizontal',
                             5 => 'vertical',
-                            7 => 'horizontal'
+                            7 => 'horizontal',
                         ];
 
                         if (array_key_exists($orientation, $mirrorMappings)) {
                             array_unshift($transformations, [
                                 'method' => 'mirror',
                                 'arguments' => [
-                                    'mode' => $mirrorMappings[$orientation]
-                                ]
+                                    'mode' => $mirrorMappings[$orientation],
+                                ],
                             ]);
                         }
                     }
@@ -269,6 +276,7 @@ class Processor
             }
 
             $highResFactor = $config->getHighResolution();
+            $imageCropped = false;
 
             $calculateMaxFactor = function ($factor, $original, $new) {
                 $newFactor = $factor * $original / $new;
@@ -289,6 +297,15 @@ class Processor
 
                     if (is_string($transformation['method'])) {
                         $mapping = self::$argumentMapping[$transformation['method']];
+
+                        if (in_array($transformation['method'], ['cropPercent'])) {
+                            //avoid double cropping in case of $highResFactor re-calculation (goto prepareTransformations)
+                            if ($imageCropped) {
+                                continue;
+                            }
+                            $imageCropped = true;
+                        }
+
                         if (is_array($transformation['arguments'])) {
                             foreach ($transformation['arguments'] as $key => $value) {
                                 $position = array_search($key, $mapping);
@@ -330,7 +347,7 @@ class Processor
                                     if ($transformation['method'] == 'cover' && $key == 'positioning' && $asset->getCustomSetting('focalPointX')) {
                                         $value = [
                                             'x' => $asset->getCustomSetting('focalPointX'),
-                                            'y' => $asset->getCustomSetting('focalPointY')
+                                            'y' => $asset->getCustomSetting('focalPointY'),
                                         ];
                                     }
 
@@ -350,7 +367,7 @@ class Processor
             }
         }
 
-        if ($contentOptimizedFormat && !self::hasWebpSupport()) {
+        if ($optimizedFormat) {
             $format = $image->getContentOptimizedFormat();
         }
 
@@ -360,7 +377,7 @@ class Processor
 
         $generated = true;
 
-        if ($contentOptimizedFormat) {
+        if ($optimizeContent) {
             $filePath = str_replace(PIMCORE_TEMPORARY_DIRECTORY . '/', '', $fsPath);
             $tmpStoreKey = 'thumb_' . $asset->getId() . '__' . md5($filePath);
             TmpStore::add($tmpStoreKey, $filePath, 'image-optimize-queue');
@@ -421,6 +438,8 @@ class Processor
     }
 
     /**
+     * @deprecated
+     *
      * @param bool|null $webpSupport
      *
      * @return bool|null
@@ -434,6 +453,8 @@ class Processor
     }
 
     /**
+     * @deprecated
+     *
      * @return bool
      */
     protected static function hasWebpSupport(): bool

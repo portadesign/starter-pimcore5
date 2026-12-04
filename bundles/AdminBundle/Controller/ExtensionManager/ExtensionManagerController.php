@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\ExtensionManager;
@@ -131,7 +132,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
         $this->bundleManager->setStates($updates);
 
         return $this->adminJson([
-            'extensions' => $this->getBundleList(array_keys($updates))
+            'extensions' => $this->getBundleList(array_keys($updates)),
         ]);
     }
 
@@ -159,7 +160,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
 
         $data = [
             'success' => true,
-            'errors' => []
+            'errors' => [],
         ];
 
         if ($type === 'bundle') {
@@ -172,7 +173,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
             if (!$kernel->isDebug()) {
                 try {
                     $cacheClearer->clear($kernel->getEnvironment(), [
-                        'no-warmup' => true
+                        'no-warmup' => true,
                     ]);
                 } catch (\Throwable $e) {
                     $data['errors'][] = $e->getMessage();
@@ -267,7 +268,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
 
             $data = [
                 'success' => true,
-                'reload' => $this->bundleManager->needsReloadAfterInstall($bundle)
+                'reload' => $this->bundleManager->needsReloadAfterInstall($bundle),
             ];
 
             if (!empty($message = $this->getInstallerOutput($bundle))) {
@@ -278,12 +279,12 @@ class ExtensionManagerController extends AdminController implements EventedContr
         } catch (BundleNotFoundException $e) {
             return $this->adminJson([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 404);
         } catch (\Exception $e) {
             return $this->adminJson([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 400);
         }
     }
@@ -368,7 +369,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
         } catch (\Exception $e) {
             $this->get('monolog.logger.pimcore')->error('Failed to build instance of bundle {bundle}: {error}', [
                 'bundle' => $bundleName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
 
@@ -400,7 +401,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
             'configuration' => $this->getIframePath($bundle),
             'version' => $bundle->getVersion(),
             'priority' => $state['priority'],
-            'environments' => implode(', ', $state['environments'])
+            'environments' => implode(', ', $state['environments']),
         ];
 
         // only check for installation specifics if the bundle is enabled
@@ -479,7 +480,7 @@ class ExtensionManagerController extends AdminController implements EventedContr
             'uninstallable' => false,
             'installed' => true,
             'active' => $this->areabrickManager->isEnabled($brick->getId()),
-            'version' => $brick->getVersion()
+            'version' => $brick->getVersion(),
         ];
     }
 

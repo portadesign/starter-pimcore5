@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Tests\Helper;
 
 use Codeception\Module\REST;
@@ -125,7 +138,7 @@ class PimcoreRest extends REST
 
         // add API key to global params when using the REST module directly
         $this->globalParams = array_merge($this->globalParams, [
-            'apikey' => $apiKey
+            'apikey' => $apiKey,
         ]);
     }
 
@@ -184,7 +197,7 @@ class PimcoreRest extends REST
                 'password' => Authentication::getPasswordHash($username, $password),
                 'active' => true,
                 'apiKey' => $apikey,
-                'admin' => $admin
+                'admin' => $admin,
             ]);
         }
 

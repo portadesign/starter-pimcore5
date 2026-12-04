@@ -1,20 +1,21 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Workflow\Notification;
 
-use Pimcore\Model\DataObject\AbstractObject;
+use Pimcore\Model\DataObject;
 use Pimcore\Model\Element\AbstractElement;
 use Pimcore\Model\User;
 use Pimcore\Tool;
@@ -78,7 +79,19 @@ class NotificationEmailService extends AbstractNotificationService
             $deeplink = '';
             $hostUrl = Tool::getHostUrl();
             if ($hostUrl !== '') {
-                $deeplink = $hostUrl . $this->router->generate('pimcore_admin_login') . '/deeplink?object_' . $subject->getId() . '_object';
+
+                // Decide what kind of link to create
+                $objectType = $type = 'object';
+                if ($subject instanceof \Pimcore\Model\Document) {
+                    $objectType = 'document';
+                    $type = $subject->getType();
+                }
+                if ($subject instanceof \Pimcore\Model\Asset) {
+                    $objectType = 'asset';
+                    $type = $subject->getType();
+                }
+
+                $deeplink = $hostUrl . $this->router->generate('pimcore_admin_login_deeplink') . '?'.$objectType.'_' . $subject->getId() . '_'. $type;
             }
 
             foreach ($recipients as $language => $recipientsPerLanguage) {
@@ -183,8 +196,8 @@ class NotificationEmailService extends AbstractNotificationService
     protected function getHtmlBody(string $subjectType, AbstractElement $subject, Workflow $workflow, string $action, string $language, string $mailPath, string $deeplink): string
     {
         // allow retrieval of inherited values
-        $inheritanceBackup = AbstractObject::getGetInheritedValues();
-        AbstractObject::setGetInheritedValues(true);
+        $inheritanceBackup = DataObject::getGetInheritedValues();
+        DataObject::setGetInheritedValues(true);
 
         $translatorLocaleBackup = $this->translator->getLocale();
         $this->translator->setLocale($language);
@@ -194,7 +207,7 @@ class NotificationEmailService extends AbstractNotificationService
         );
 
         //reset inheritance
-        AbstractObject::setGetInheritedValues($inheritanceBackup);
+        DataObject::setGetInheritedValues($inheritanceBackup);
 
         //reset translation locale
         $this->translator->setLocale($translatorLocaleBackup);
@@ -225,7 +238,7 @@ class NotificationEmailService extends AbstractNotificationService
             'deeplink' => $deeplink,
             'note_description' => $noteDescription,
             'translator' => $this->translator,
-            'lang' => $language
+            'lang' => $language,
         ];
     }
 }

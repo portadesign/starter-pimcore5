@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -22,9 +21,10 @@ use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\DataObject\Objectbrick;
 use Pimcore\Model\Webservice;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool;
 
-class Objectbricks extends Data implements CustomResourcePersistingInterface
+class Objectbricks extends Data implements CustomResourcePersistingInterface, TypeDeclarationSupportInterface, NormalizerInterface
 {
     /**
      * Static type of this element
@@ -95,7 +95,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param array $params
      *
      * @return array
@@ -188,7 +188,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
             'type' => $item->getType(),
             'metaData' => $brickMetaData,
             'inherited' => $inherited,
-            'title' => $brickDefinition->getTitle()
+            'title' => $brickDefinition->getTitle(),
         ];
 
         return $editmodeDataItem;
@@ -228,7 +228,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
             && !$fielddefinition instanceof Block) {
 
             //lazy loading data is fetched from DB differently, so that not every relation object is instantiated
-            if ($fielddefinition instanceof ReverseManyToManyObjectRelation) {
+            if ($fielddefinition instanceof ReverseObjectRelation) {
                 $refKey = $fielddefinition->getOwnerFieldName();
                 $refId = $fielddefinition->getOwnerClassId();
             } else {
@@ -236,7 +236,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                 $refId = null;
             }
 
-            $relations = $item->getRelationData($refKey, !$fielddefinition instanceof ReverseManyToManyObjectRelation, $refId);
+            $relations = $item->getRelationData($refKey, !$fielddefinition instanceof ReverseObjectRelation, $refId);
             if (empty($relations) && !empty($parent)) {
                 $parentItem = $parent->{'get' . ucfirst($this->getName())}();
                 if (!empty($parentItem)) {
@@ -267,10 +267,10 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                 $editmodeValue = $fielddefinition->getDataForEditmode($fieldValue, $baseObject, $params);
             }
             if ($fielddefinition->isEmpty($fieldValue) && !empty($parent)) {
-                $backup = DataObject\AbstractObject::getGetInheritedValues();
-                DataObject\AbstractObject::setGetInheritedValues(true);
+                $backup = DataObject::getGetInheritedValues();
+                DataObject::setGetInheritedValues(true);
                 $parentItem = $parent->{'get' . ucfirst($this->getName())}()->$getter();
-                DataObject\AbstractObject::setGetInheritedValues($backup);
+                DataObject::setGetInheritedValues($backup);
                 if (!empty($parentItem)) {
                     return $this->getDataForField($parentItem, $key, $fielddefinition, $level + 1, $parent, $getter, $params);
                 }
@@ -328,8 +328,8 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                                         'context' => [
                                             'containerType' => 'objectbrick',
                                             'containerKey' => $collectionRaw['type'],
-                                            'fieldname' => $this->getName()
-                                        ]
+                                            'fieldname' => $this->getName(),
+                                        ],
                                     ]);
                         }
                     }
@@ -374,6 +374,8 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
      * @param array $params
@@ -495,7 +497,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
     /**
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -589,6 +591,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                                         throw new \Exception('Type mismatch for objectbricks field [' . $field->name . ']. Should be [' . $fd->getFieldType() . '] but is [' . $field->type . ']');
                                     }
                                     $collectionData[$fd->getName()] = $fd->getFromWebserviceImport($field->value, $relatedObject, $params, $idMapper);
+
                                     break;
                                 }
                             }
@@ -698,6 +701,12 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
     {
         // getter
 
+        if ($class->getGenerateTypeDeclarations() && $this->getReturnTypeDeclaration() && $this instanceof DataObject\ClassDefinition\Data\TypeDeclarationSupportInterface) {
+            $typeDeclaration = ': ' . $this->getReturnTypeDeclaration();
+        } else {
+            $typeDeclaration = '';
+        }
+
         $key = $this->getName();
         $code = '';
 
@@ -706,7 +715,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
         $code .= '/**' . "\n";
         $code .= '* @return ' . $classname . "\n";
         $code .= '*/' . "\n";
-        $code .= 'public function get' . ucfirst($key) . " () {\n";
+        $code .= 'public function get' . ucfirst($key) . ' ()' . $typeDeclaration .  " {\n";
 
         $code .= "\t" . '$data = $this->' . $key . ";\n";
         $code .= "\t" . 'if(!$data) { ' . "\n";
@@ -790,6 +799,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
             if ($validationExceptions) {
                 $aggregatedExceptions = new Model\Element\ValidationException('invalid brick ' . $this->getName());
                 $aggregatedExceptions->setSubItems($validationExceptions);
+
                 throw $aggregatedExceptions;
             }
         }
@@ -876,7 +886,7 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                 $brickdata = [
                     'brick' => substr($getter, 3),
                     'name' => $fd->getName(),
-                    'subdata' => $subdata
+                    'subdata' => $subdata,
                 ];
                 $diffdata['data'] = $brickdata;
             }
@@ -1074,5 +1084,61 @@ class Objectbricks extends Data implements CustomResourcePersistingInterface
                 }
             }
         }
+    }
+
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof Objectbrick) {
+            $result = [];
+            $value = $value->getObjectVars();
+            /** @var Objectbrick\Data\AbstractData $item */
+            foreach ($value as $item) {
+                if (!$item instanceof DataObject\Objectbrick\Data\AbstractData) {
+                    continue;
+                }
+
+                $type = $item->getType();
+                $result[$type] = [];
+                $brickDef = Objectbrick\Definition::getByKey($type);
+                $fds = $brickDef->getFieldDefinitions();
+                foreach ($fds as $fd) {
+                    $value = $item->{'get' . $fd->getName()}();
+                    if ($fd instanceof NormalizerInterface) {
+                        $result[$type][$fd->getName()] = $fd->normalize($value, $params);
+                    } else {
+                        throw new \Exception($fd->getName() . ' does not implement NormalizerInterface');
+                    }
+                }
+            }
+
+            return $result;
+        }
+
+        return null;
+    }
+
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $result = [];
+            foreach ($value as $key => $v) {
+                $brickDef = Objectbrick\Definition::getByKey($key);
+                $fds = $brickDef->getFieldDefinitions();
+
+                $result[$key] = [];
+
+                foreach ($v as $fieldKey => $fieldValue) {
+                    $fd = $fds[$fieldKey];
+                    if ($fd instanceof NormalizerInterface) {
+                        $fieldValue = $fd->denormalize($fieldValue, $params);
+                    }
+                    $result[$key][$fieldKey] = $fieldValue;
+                }
+            }
+
+            return $result;
+        }
+
+        return null;
     }
 }

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -20,7 +21,7 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\PriceSystem\PriceInterface;
 use Pimcore\Model\DataObject\Listing\Concrete;
 
 /**
- * Interface for checkout payment provider
+ * @deprecated since version 6.1.0 and will be removed in Pimcore 10
  */
 interface PaymentInterface
 {
@@ -87,7 +88,7 @@ interface PaymentInterface
     /**
      * Payment supports recurring payment
      *
-     * @todo Pimcore 7 remove this method as it moved to RecurringPaymentInterface
+     * @todo Pimcore 10 remove this method as it moved to RecurringPaymentInterface
      *
      * @return bool
      */
@@ -97,7 +98,7 @@ interface PaymentInterface
      * @param AbstractOrder $sourceOrder
      * @param object $paymentBrick
      *
-     * @todo Pimcore 7 remove this method as it moved to RecurringPaymentInterface
+     * @todo Pimcore 10 remove this method as it moved to RecurringPaymentInterface
      *
      * @return mixed
      */
@@ -106,7 +107,7 @@ interface PaymentInterface
     /**
      * @param Concrete $orderListing
      *
-     * @todo Pimcore 7 remove this method as it moved to RecurringPaymentInterface
+     * @todo Pimcore 10 remove this method as it moved to RecurringPaymentInterface
      *
      * @return Concrete
      */

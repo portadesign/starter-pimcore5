@@ -7,17 +7,18 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Controller\Config;
 
-use Doctrine\Common\Inflector\Inflector;
+use Doctrine\Inflector\Inflector;
+use Doctrine\Inflector\InflectorFactory;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
@@ -27,7 +28,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
  * Most of the normalizations here could be removed when we do not need to support legacy ZF1 notations (e.g. DB was
  * fully migrated).
  *
- * TODO use a config switch to enable/disable ZF1 compatibility
+ * @deprecated Only the default Symfony controller references are supported anymore service_id|fqcn::method_name
  */
 class ConfigNormalizer
 {
@@ -35,6 +36,11 @@ class ConfigNormalizer
      * @var KernelInterface
      */
     private $kernel;
+
+    /**
+     * @var Inflector
+     */
+    private $inflector;
 
     /**
      * @var array
@@ -52,6 +58,7 @@ class ConfigNormalizer
     public function __construct(KernelInterface $kernel)
     {
         $this->kernel = $kernel;
+        $this->inflector = InflectorFactory::create()->build();
     }
 
     public function setRoutingDefaults(array $routingDefaults)
@@ -70,12 +77,17 @@ class ConfigNormalizer
      */
     public function formatControllerReference(string $bundle = null, string $controller = null, string $action = null): string
     {
+        if (strpos($controller, '::')) {
+            // new reference style (AppBundle\Controller\FooController::barAction), just return
+            return $controller;
+        }
+
         $action = $this->normalizeActionName($action);
 
         // check if controller is a service (prefixed with @)
         if (null !== $controller && 0 === strpos($controller, '@')) {
             return sprintf(
-                '%s:%sAction',
+                '%s::%sAction',
                 substr($controller, 1),
                 $action
             );
@@ -165,7 +177,7 @@ class ConfigNormalizer
             return $this->routingDefaults['action'];
         }
 
-        return Inflector::camelize($action);
+        return $this->inflector->camelize($action);
     }
 
     /**

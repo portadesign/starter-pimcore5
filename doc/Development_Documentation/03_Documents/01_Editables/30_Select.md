@@ -12,7 +12,7 @@ The select editable generates select-box component in Editmode.
 | `reload` | bool    | Set true to reload the page in editmode after selecting an item                    |
 | `width`  | integer | Width of the select box in pixel                                                   |
 | `class`  | string  | A CSS class that is added to the surrounding container of this element in editmode |
-| `defaultValue`  | string   | A default value for the available options.                                       |
+| `defaultValue`  | string   | A default value for the available options. Note: This value needs to be saved before calling getData() or use setDataFromResource().                          |
 ## Methods
 
 | Name        | Return | Description                                                           |
@@ -28,7 +28,6 @@ The code below shows a select box in editmode,
 in the frontend preview you will see simply the value of the chosen option.
 
 <div class="code-section">
-
 
 ```php
 <?php
@@ -67,6 +66,7 @@ else:
     </p>
 {% endif %}
 ```
+
 </div>
 
 Editmode:
@@ -74,4 +74,32 @@ Editmode:
 
 Frontend:
 ![Select editable in frontend](../../img/editables_select_frontend_preview.png)
+
+### Preselect the option
+You can *_preselect_* an option in your select editable by using `setDataFromResource()`
+
+<div class="code-section">
+
+```php
+if($this->editmode):
+    if($this->select("valid_for")->isEmpty()):
+        $this->select("valid_for")->setDataFromResource("unlimited");
+    endif;
+    
+    ...
+    
+endif;
+```
+
+```twig
+{% if editmode %}
+    {% if pimcore_select('valid_for').isEmpty() %}
+        {% do pimcore_select('valid_for').setDataFromResource('unlimited') %}
+    {% endif %}
+    
+    ...
+    
+{% endif %}
+```
+
 </div>

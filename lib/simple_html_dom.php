@@ -1,40 +1,16 @@
 <?php
+
 /**
- * Website: http://sourceforge.net/projects/simplehtmldom/
- * Acknowledge: Jose Solorzano (https://sourceforge.net/projects/php-html/)
- * Contributions by:
- *     Yousuke Kumakura (Attribute filters)
- *     Vadim Voituk (Negative indexes supports of "find" method)
- *     Antcs (Constructor with automatically load contents either text or file/url)
+ * Pimcore
  *
- * all affected sections have comments starting with "PaperG"
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
  *
- * Paperg - Added case insensitive testing of the value of the selector.
- * Paperg - Added tag_start for the starting index of tags - NOTE: This works but not accurately.
- *  This tag_start gets counted AFTER \r\n have been crushed out, and after the remove_noice calls so it will not reflect the REAL position of the tag in the source,
- *  it will almost always be smaller by some amount.
- *  We use this to determine how far into the file the tag in question is.  This "percentage will never be accurate as the $dom->size is the "real" number of bytes the dom was created from.
- *  but for most purposes, it's a really good estimation.
- * Paperg - Added the forceTagsClosed to the dom constructor.  Forcing tags closed is great for malformed html, but it CAN lead to parsing errors.
- * Allow the user to tell us how much they trust the html.
- * Paperg add the text and plaintext to the selectors for the find syntax.  plaintext implies text in the innertext of a node.  text implies that the tag is a text node.
- * This allows for us to find tags based on the text they contain.
- * Create find_ancestor_tag to see if a tag is - at any level - inside of another specific tag.
- * Paperg: added parse_charset so that we know about the character set of the source document.
- *  NOTE:  If the user's system has a routine called get_last_retrieve_url_contents_content_type availalbe, we will assume it's returning the content-type header from the
- *  last transfer or curl_exec, and we will parse that and use it in preference to any other method of charset detection.
- *
- * Licensed under The MIT License
- * Redistributions of files must retain the above copyright notice.
- *
- * @author S.C. Chen <me578022@gmail.com>
- * @author John Schlick
- * @author Rus Carroll
- *
- * @version 1.11 ($Rev: 184 $)
- *
- * @package PlaceLocalInclude
- * @subpackage simple_html_dom
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 /**
@@ -112,13 +88,21 @@ function dump_html_tree($node, $show_attr = true, $deep = 0)
 class simple_html_dom_node
 {
     public $nodetype = HDOM_TYPE_TEXT;
+
     public $tag = 'text';
+
     public $attr = [];
+
     public $children = [];
+
     public $nodes = [];
+
     public $parent = null;
+
     public $_ = [];
+
     public $tag_start = 0;
+
     private $dom = null;
 
     public function __construct($dom)
@@ -445,8 +429,12 @@ class simple_html_dom_node
                 $ret .= $key;
             } else {
                 switch ($this->_[HDOM_INFO_QUOTE][$i]) {
-                    case HDOM_QUOTE_DOUBLE: $quote = '"'; break;
-                    case HDOM_QUOTE_SINGLE: $quote = '\''; break;
+                    case HDOM_QUOTE_DOUBLE: $quote = '"';
+
+break;
+                    case HDOM_QUOTE_SINGLE: $quote = '\'';
+
+break;
                     default: $quote = '';
                 }
                 $ret .= $key.$this->_[HDOM_INFO_SPACE][$i][1].'='.$this->_[HDOM_INFO_SPACE][$i][2].$quote.$val.$quote;
@@ -562,6 +550,7 @@ class simple_html_dom_node
                 if (in_array($node, $this->children, true)) {
                     $ret[$i] = 1;
                 }
+
                 continue;
             }
 
@@ -915,27 +904,46 @@ class simple_html_dom_node
 class simple_html_dom
 {
     public $root = null;
+
     public $nodes = [];
+
     public $callback = null;
+
     public $lowercase = false;
+
     public $size;
+
     protected $pos;
+
     protected $doc;
+
     protected $char;
+
     protected $cursor;
+
     protected $parent;
+
     protected $noise = [];
+
     protected $token_blank = " \t\r\n";
+
     protected $token_equal = ' =/>';
+
     protected $token_slash = " />\r\n\t";
+
     protected $token_attr = ' >';
+
     protected $_charset = '';
+
     protected $_target_charset = '';
+
     protected $default_br_text = '';
 
     // use isset instead of in_array, performance boost about 30%...
     protected $self_closing_tags = ['img' => 1, 'br' => 1, 'input' => 1, 'meta' => 1, 'link' => 1, 'hr' => 1, 'base' => 1, 'embed' => 1, 'spacer' => 1];
+
     protected $block_tags = ['root' => 1, 'body' => 1, 'form' => 1, 'div' => 1, 'span' => 1, 'table' => 1];
+
     // Known sourceforge issue #2977341
     // B tags that are not closed cause us to return everything to the end of the document.
     protected $optional_closing_tags = [
@@ -1275,6 +1283,7 @@ class simple_html_dom
             }
 
             $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
             return true;
         }
 
@@ -1300,6 +1309,7 @@ class simple_html_dom
             }
             $this->link_nodes($node, true);
             $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
             return true;
         }
 
@@ -1309,6 +1319,7 @@ class simple_html_dom
             $node->_[HDOM_INFO_TEXT] = $tag;
             $this->link_nodes($node, false);
             $this->char = $this->doc[--$this->pos]; // prev
+
             return true;
         }
 
@@ -1325,6 +1336,7 @@ class simple_html_dom
             }
             $this->link_nodes($node, false);
             $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
             return true;
         }
 
@@ -1353,6 +1365,7 @@ class simple_html_dom
             $name = $this->copy_until($this->token_equal);
             if ($guard === $this->pos) {
                 $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
                 continue;
             }
             $guard = $this->pos;
@@ -1446,12 +1459,14 @@ class simple_html_dom
                 $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
                 $node->attr[$name] = $this->restore_noise($this->copy_until_char_escape('"'));
                 $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
                 break;
             case '\'':
                 $node->_[HDOM_INFO_QUOTE][] = HDOM_QUOTE_SINGLE;
                 $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
                 $node->attr[$name] = $this->restore_noise($this->copy_until_char_escape('\''));
                 $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
                 break;
             default:
                 $node->_[HDOM_INFO_QUOTE][] = HDOM_QUOTE_NO;
@@ -1484,6 +1499,7 @@ class simple_html_dom
         $node->_[HDOM_INFO_TEXT] = '</' . $tag . '>';
         $this->link_nodes($node, false);
         $this->char = (++$this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
         return true;
     }
 
@@ -1512,6 +1528,7 @@ class simple_html_dom
         $len = strcspn($this->doc, $chars, $pos);
         $this->pos += $len;
         $this->char = ($this->pos < $this->size) ? $this->doc[$this->pos] : null; // next
+
         return substr($this->doc, $pos, $len);
     }
 
@@ -1561,6 +1578,7 @@ class simple_html_dom
 
             if ($this->doc[$pos - 1] === '\\') {
                 $start = $pos + 1;
+
                 continue;
             }
 

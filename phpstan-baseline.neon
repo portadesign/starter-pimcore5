@@ -1,6 +1,18 @@
 parameters:
 	ignoreErrors:
 		-
+			message: "#^Access to an undefined property Pimcore\\\\Model\\\\Webservice\\\\Data\\:\\:\\$notes\\.$#"
+			count: 1
+			path: models/Webservice/Data.php
+		-
+			message: "#^Access to an undefined property Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Localizedfields\\:\\:\\$permissionView\\.$#"
+			count: 1
+			path: models/DataObject/Service.php
+		-
+			message: "#^Access to an undefined property Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Localizedfields\\:\\:\\$permissionEdit\\.$#"
+			count: 1
+			path: models/DataObject/Service.php
+		-
 			message: "#^Cannot access property \\$thumbnail on array\\|string\\.$#"
 			count: 1
 			path: bundles/AdminBundle/Controller/Rest/Element/AssetController.php
@@ -31,9 +43,24 @@ parameters:
 			path: bundles/AdminBundle/GDPR/DataProvider/DataObjects.php
 
 		-
-			message: "#^Call to method getUser\\(\\) on an unknown class Stringable\\.$#"
+			message: "#^Call to an undefined method Symfony\\\\Component\\\\Templating\\\\Helper\\\\HelperInterface\\:\\:setDomain\\(\\)\\.$#"
 			count: 1
-			path: bundles/AdminBundle/Security/Guard/AdminAuthenticator.php
+			path: bundles/AdminBundle/Resources/views/Admin/Login/twoFactorAuthentication.html.php
+
+		-
+			message: "#^Access to an undefined property Pimcore\\\\Templating\\\\PhpEngine\\:\\:\\$error\\.$#"
+			count: 1
+			path: bundles/AdminBundle/Resources/views/Admin/Login/twoFactorAuthentication.html.php
+
+		-
+			message: "#^Access to an undefined property Pimcore\\\\Templating\\\\PhpEngine\\:\\:\\$csrfToken\\.$#"
+			count: 1
+			path: bundles/AdminBundle/Resources/views/Admin/Login/twoFactorAuthentication.html.php
+
+		-
+			message: "#^Parameter \\#1 \\(array\\) of echo cannot be converted to string\\.$#"
+			count: 1
+			path: bundles/AdminBundle/Resources/views/Admin/Login/twoFactorAuthentication.html.php
 
 		-
 			message: "#^Cannot call method getUser\\(\\) on string\\|Stringable\\|Symfony\\\\Component\\\\Security\\\\Core\\\\User\\\\UserInterface\\.$#"
@@ -44,11 +71,6 @@ parameters:
 			message: "#^Call to an undefined method Symfony\\\\Contracts\\\\Translation\\\\TranslatorInterface\\:\\:setLocale\\(\\)\\.$#"
 			count: 1
 			path: bundles/AdminBundle/Security/Guard/AdminAuthenticator.php
-
-		-
-			message: "#^Call to method getUsername\\(\\) on an unknown class Stringable\\.$#"
-			count: 1
-			path: bundles/AdminBundle/Security/Guard/WebserviceAuthenticator.php
 
 		-
 			message: "#^Property Pimcore\\\\Bundle\\\\AdminBundle\\\\Security\\\\LogoutSuccessHandler\\:\\:\\$tokenStorage \\(Symfony\\\\Component\\\\Security\\\\Core\\\\Authentication\\\\Token\\\\Storage\\\\TokenStorage\\) does not accept Symfony\\\\Component\\\\Security\\\\Core\\\\Authentication\\\\Token\\\\Storage\\\\TokenStorageInterface\\.$#"
@@ -102,7 +124,7 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Pimcore\\\\Model\\\\Asset\\:\\:getThumbnail\\(\\)\\.$#"
-			count: 4
+			count: 2
 			path: bundles/CoreBundle/Command/ThumbnailsVideoCommand.php
 
 		-
@@ -149,6 +171,11 @@ parameters:
 			message: "#^Property Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\CartManager\\\\AbstractCart\\:\\:\\$creationDateTimestamp \\(int\\) does not accept null\\.$#"
 			count: 1
 			path: bundles/EcommerceFrameworkBundle/CartManager/AbstractCart.php
+
+		-
+			message: "#^Method Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\IndexService\\\\ProductList\\\\DefaultMysql\\:\\:load\\(\\) should return array\\<Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\IndexableInterface\\> but returns array\\<int, array\\|Pimcore\\\\Model\\\\DataObject\\\\AbstractObject\\>\\.$#"
+			count: 1
+			path: bundles/EcommerceFrameworkBundle/IndexService/ProductList/DefaultMysql.php
 
 		-
 			message: "#^Property Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\CartManager\\\\AbstractCart\\:\\:\\$creationDate \\(DateTime\\) does not accept null\\.$#"
@@ -227,6 +254,11 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Pimcore\\\\Model\\\\Dao\\\\AbstractDao\\:\\:delete\\(\\)\\.$#"
+			count: 1
+			path: bundles/EcommerceFrameworkBundle/CartManager/Cart.php
+
+		-
+			message: "#^Call to an undefined method Pimcore\\\\Model\\\\Dao\\\\AbstractDao\\:\\:getById\\(\\)\\.$#"
 			count: 1
 			path: bundles/EcommerceFrameworkBundle/CartManager/Cart.php
 
@@ -819,11 +851,6 @@ parameters:
 			message: "#^Call to an undefined method Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\IndexableInterface\\:\\:getTenants\\(\\)\\.$#"
 			count: 2
 			path: bundles/EcommerceFrameworkBundle/IndexService/Config/DefaultMysqlSubTenantConfig.php
-
-		-
-			message: "#^Method Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\IndexService\\\\Config\\\\ElasticSearch\\:\\:getObjectMockupById\\(\\) should return array\\|Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\IndexableInterface but returns Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\DefaultMockup\\.$#"
-			count: 1
-			path: bundles/EcommerceFrameworkBundle/IndexService/Config/ElasticSearch.php
 
 		-
 			message: "#^Method Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\IndexService\\\\Config\\\\OptimizedMysql\\:\\:getObjectMockupById\\(\\) should return array\\|Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\IndexableInterface but returns Pimcore\\\\Bundle\\\\EcommerceFrameworkBundle\\\\Model\\\\DefaultMockup\\.$#"
@@ -1431,9 +1458,9 @@ parameters:
 			path: lib/Document/Tag/TagHandler.php
 
 		-
-			message: "#^Property Pimcore\\\\Document\\\\Tag\\\\TagUsageResolver\\:\\:\\$subscriber \\(Pimcore\\\\Document\\\\Tag\\\\UsageRecorderSubscriber\\) does not accept null\\.$#"
+			message: "#^Property Pimcore\\\\Document\\\\Editable\\\\EditableUsageResolver\\:\\:\\$subscriber \\(Pimcore\\\\Document\\\\Editable\\\\UsageRecorderSubscriber\\) does not accept null\\.$#"
 			count: 1
-			path: lib/Document/Tag/TagUsageResolver.php
+			path: lib/Document/Editable/EditableUsageResolver.php
 
 		-
 			message: "#^Property Pimcore\\\\Event\\\\Admin\\\\Login\\\\LoginFailedEvent\\:\\:\\$credentials \\(string\\) does not accept array\\.$#"
@@ -1502,6 +1529,11 @@ parameters:
 
 		-
 			message: "#^Property Pimcore\\\\Localization\\\\IntlFormatter\\:\\:\\$numberFormatter \\(NumberFormatter\\) does not accept null\\.$#"
+			count: 1
+			path: lib/Localization/IntlFormatter.php
+
+		-
+			message: "#^Array \\(array\\<IntlDateFormatter\\>\\) does not accept Symfony\\\\Component\\\\Intl\\\\DateFormatter\\\\IntlDateFormatter\\.$#"
 			count: 1
 			path: lib/Localization/IntlFormatter.php
 
@@ -1671,7 +1703,7 @@ parameters:
 			path: lib/Translation/AttributeSet/AttributeSet.php
 
 		-
-			message: "#^Call to an undefined method Pimcore\\\\Model\\\\Document\\\\Tag\\:\\:setText\\(\\)\\.$#"
+			message: "#^Call to an undefined method Pimcore\\\\Model\\\\Document\\\\Editable\\:\\:setText\\(\\)\\.$#"
 			count: 1
 			path: lib/Translation/ImporterService/Importer/DocumentImporter.php
 
@@ -1776,11 +1808,6 @@ parameters:
 			path: models/DataObject/ClassDefinition/Data/Hotspotimage.php
 
 		-
-			message: "#^Parameter \\#1 \\$object \\(string\\) of method Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Hotspotimage\\:\\:getForWebserviceExport\\(\\) should be compatible with parameter \\$object \\(Pimcore\\\\Model\\\\DataObject\\\\AbstractObject\\) of method Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Image\\:\\:getForWebserviceExport\\(\\)$#"
-			count: 1
-			path: models/DataObject/ClassDefinition/Data/Hotspotimage.php
-
-		-
 			message: "#^Parameter \\#1 \\$data \\(Pimcore\\\\Model\\\\DataObject\\\\Data\\\\Hotspotimage\\|null\\) of method Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Hotspotimage\\:\\:getDataForGrid\\(\\) should be compatible with parameter \\$data \\(Pimcore\\\\Model\\\\Asset\\) of method Pimcore\\\\Model\\\\DataObject\\\\ClassDefinition\\\\Data\\\\Image\\:\\:getDataForGrid\\(\\)$#"
 			count: 1
 			path: models/DataObject/ClassDefinition/Data/Hotspotimage.php
@@ -1805,3 +1832,47 @@ parameters:
 			count: 1
 			path: models/Webservice/Data/DataObject/Concrete.php
 
+		-
+			message: "#^Property Pimcore\\\\Templating\\\\Renderer\\\\EditableRenderer\\:\\:\\$editableLoader \\(Pimcore\\\\Model\\\\Document\\\\Editable\\\\Loader\\\\EditableLoader\\) does not accept Pimcore\\\\Model\\\\Document\\\\Editable\\\\Loader\\\\EditableLoaderInterface\\.$#"
+			count: 1
+			path: lib/Templating/Renderer/EditableRenderer.php
+
+		-
+			message: "#^Parameter \\$event of method Pimcore\\\\Controller\\\\KernelControllerEventInterface\\:\\:onKernelControllerEvent\\(\\) has invalid typehint type Symfony\\\\Component\\\\HttpKernel\\\\Event\\\\ControllerEvent#"
+			count: 2
+			path: lib/Controller/KernelControllerEventInterface.php
+
+		-
+			message: "#^Parameter \\$event of method Pimcore\\\\Controller\\\\KernelResponseEventInterface\\:\\:onKernelResponseEvent\\(\\) has invalid typehint type Symfony\\\\Component\\\\HttpKernel\\\\Event\\\\ResponseEvent#"
+			count: 2
+			path: lib/Controller/KernelResponseEventInterface.php
+
+		-
+			message: "#^Cannot access property \\$type on string\\.$#"
+			count: 2
+			path: lib/Twig/Extension/Templating/HeadMeta.php
+
+		-
+			message: "#^Method Pimcore\\\\Templating\\\\Model\\\\ViewModel\\:\\:getIterator\\(\\) should return ArrayIterator but returns Traversable\\<string, mixed\\>\\.$#"
+			count: 1
+			path: lib/Templating/Model/ViewModel.php
+
+		-
+			message: "#^PHPDoc tag @param references unknown parameter\\: \\$data$#"
+			count: 1
+			path: models/Document/PageSnippet.php
+
+		-
+			message: "#^PHPDoc tag @param references unknown parameter\\: \\$name$#"
+			count: 1
+			path: models/Document/PageSnippet.php
+
+		-
+			message: "#^PHPDoc tag @param references unknown parameter\\: \\$data$#"
+			count: 1
+			path: models/Document/TargetingDocument.php
+
+		-
+			message: "#^PHPDoc tag @param references unknown parameter\\: \\$name$#"
+			count: 1
+			path: models/Document/TargetingDocument.php

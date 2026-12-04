@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\InstallBundle\SystemConfig;
@@ -34,64 +34,64 @@ class ConfigWriter
             ],
             'documents' => [
                 'versions' => [
-                    'steps' => '10'
+                    'steps' => '10',
                 ],
                 'error_pages' => [
-                    'default' => '/'
+                    'default' => '/',
                 ],
                 'allow_trailing_slash' => 'no',
-                'generate_preview' => false
+                'generate_preview' => false,
             ],
             'objects' => [
                 'versions' => [
-                    'steps' => '10'
-                ]
+                    'steps' => '10',
+                ],
             ],
             'assets' => [
                 'versions' => [
-                    'steps' => '10'
-                ]
+                    'steps' => '10',
+                ],
             ],
             'services' => [],
             'full_page_cache' => [
-                'exclude_cookie' => ''
+                'exclude_cookie' => '',
             ],
             'httpclient' => [
-                'adapter' => 'Socket'
+                'adapter' => 'Socket',
             ],
             'email' => [
                 'sender' => [
                     'name' => '',
-                    'email' => ''
+                    'email' => '',
                 ],
                 'return' => [
                     'name' => '',
-                    'email' => ''
+                    'email' => '',
                 ],
                 'method' => 'sendmail',
                 'debug' => [
-                    'email_addresses' => ''
-                ]
+                    'email_addresses' => '',
+                ],
             ],
             'newsletter' => [
                 'sender' => [
                     'name' => '',
-                    'email' => ''
+                    'email' => '',
                 ],
                 'return' => [
                     'name' => '',
-                    'email' => ''
+                    'email' => '',
                 ],
                 'method' => 'sendmail',
-                'use_specific' => false
-            ]
+                'use_specific' => false,
+            ],
         ],
         'pimcore_admin' => [
             'branding' => [
                 'color_login_screen' => '',
                 'color_admin_interface' => '',
                 'login_screen_custom_image' => '',
-            ]
+            ],
         ],
         'swiftmailer' => [
             'mailers' => [
@@ -103,7 +103,7 @@ class ConfigWriter
                     'password' => '',
                     'port' => '',
                     'encryption' => null,
-                    'auth_mode' => null
+                    'auth_mode' => null,
                 ],
                 'newsletter_mailer' => [
                     'transport' => 'sendmail',
@@ -113,10 +113,10 @@ class ConfigWriter
                     'password' => '',
                     'port' => '',
                     'encryption' => null,
-                    'auth_mode' => null
-                ]
-            ]
-        ]
+                    'auth_mode' => null,
+                ],
+            ],
+        ],
     ];
 
     public function __construct(array $defaultConfig = null)
@@ -134,7 +134,7 @@ class ConfigWriter
         // used eg. by the demo installer
         $configTemplatePaths = [
             PIMCORE_CONFIGURATION_DIRECTORY . '/system.yml',
-            PIMCORE_CONFIGURATION_DIRECTORY . '/system.template.yml'
+            PIMCORE_CONFIGURATION_DIRECTORY . '/system.template.yml',
         ];
 
         foreach ($configTemplatePaths as $configTemplatePath) {
@@ -179,6 +179,11 @@ class ConfigWriter
         }
     }
 
+    /**
+     * @deprecated Will be removed in Pimcore 10
+     *
+     * @param string $ip
+     */
     public function writeDebugModeConfig($ip = '')
     {
         File::putPhpFile(PIMCORE_CONFIGURATION_DIRECTORY . '/debug-mode.php', to_php_data_file_format([

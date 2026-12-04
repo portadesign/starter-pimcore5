@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Tool\RestClient;
@@ -802,15 +803,19 @@ abstract class AbstractRestClient implements LoggerAwareInterface
                         switch ($mimeType) {
                             case 'image/tiff':
                                 $filename = $this->changeExtension($filename, 'tiff');
+
                                 break;
                             case 'image/jpeg':
                                 $filename = $this->changeExtension($filename, 'jpg');
+
                                 break;
                             case 'image/gif':
                                 $filename = $this->changeExtension($filename, 'gif');
+
                                 break;
                             case 'image/png':
                                 $filename = $this->changeExtension($filename, 'png');
+
                                 break;
 
                         }
@@ -1214,7 +1219,7 @@ abstract class AbstractRestClient implements LoggerAwareInterface
     public function getImageThumbnail($id)
     {
         $params = [
-            'id' => $id
+            'id' => $id,
         ];
 
         $response = $this->getJsonResponse('GET', '/image-thumbnail', $params);

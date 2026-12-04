@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Worker;
@@ -22,7 +23,7 @@ use Pimcore\Event\Ecommerce\IndexServiceEvents;
 use Pimcore\Event\Model\Ecommerce\IndexService\PreprocessAttributeErrorEvent;
 use Pimcore\Event\Model\Ecommerce\IndexService\PreprocessErrorEvent;
 use Pimcore\Logger;
-use Pimcore\Model\DataObject\AbstractObject;
+use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\Concrete;
 use Pimcore\Model\DataObject\Localizedfield;
 
@@ -30,10 +31,14 @@ use Pimcore\Model\DataObject\Localizedfield;
  * Provides worker functionality for batch preparing data and updating index
  *
  * @property AbstractConfig $tenantConfig
+ *
+ * @deprecated will be removed in Pimcore 10.0 use ProductCentricBatchProcessing instead
+ * @TODO Pimcore 10 - remove this
  */
 abstract class AbstractBatchProcessingWorker extends AbstractWorker implements BatchProcessingWorkerInterface
 {
     const INDEX_STATUS_PREPARATION_STATUS_DONE = 0;
+
     const INDEX_STATUS_PREPARATION_STATUS_ERROR = 5;
 
     /**
@@ -80,7 +85,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
           KEY `update_worker_index` (`tenant`,`crc_current`,`crc_index`,`worker_timestamp`),
           KEY `preparation_status_index` (`tenant`,`preparation_status`),
           KEY `in_preparation_queue_index` (`tenant`,`in_preparation_queue`),
-          KEY `worker_id_index` (`worker_id`)        
+          KEY `worker_id_index` (`worker_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8;");
     }
 
@@ -152,7 +157,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
             $virtualProductId = $this->tenantConfig->createVirtualParentIdForSubId($object, $subObjectId);
         }
 
-        $virtualProduct = AbstractObject::getById($virtualProductId);
+        $virtualProduct = DataObject::getById($virtualProductId);
         if ($virtualProduct && method_exists($virtualProduct, 'isActive')) {
             $virtualProductActive = $virtualProduct->isActive();
         }
@@ -195,11 +200,11 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
             $insertData = [];
             if ($object->getOSDoIndexProduct() && $this->tenantConfig->inIndex($object)) {
                 $a = \Pimcore::inAdmin();
-                $b = AbstractObject::doGetInheritedValues();
+                $b = DataObject::doGetInheritedValues();
                 \Pimcore::unsetAdminMode();
-                AbstractObject::setGetInheritedValues(true);
-                $hidePublishedMemory = AbstractObject::doHideUnpublished();
-                AbstractObject::setHideUnpublished(false);
+                DataObject::setGetInheritedValues(true);
+                $hidePublishedMemory = DataObject::doHideUnpublished();
+                DataObject::setHideUnpublished(false);
                 $getFallbackLanguagesMemory = Localizedfield::getGetFallbackValues();
                 Localizedfield::setGetFallbackValues(true);
 
@@ -258,16 +263,19 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
                 if ($a) {
                     \Pimcore::setAdminMode();
                 }
-                AbstractObject::setGetInheritedValues($b);
-                AbstractObject::setHideUnpublished($hidePublishedMemory);
+                DataObject::setGetInheritedValues($b);
+                DataObject::setHideUnpublished($hidePublishedMemory);
                 Localizedfield::setGetFallbackValues($getFallbackLanguagesMemory);
 
                 $subTenantData = $this->tenantConfig->prepareSubTenantEntries($object, $subObjectId);
-                $jsonData = json_encode([
-                    'data' => $data,
-                    'relations' => ($relationData ? $relationData : []),
-                    'subtenants' => ($subTenantData ? $subTenantData : [])
-                ]);
+                $jsonData = json_encode(
+                    [
+                        'data' => $data,
+                        'relations' => ($relationData ? $relationData : []),
+                        'subtenants' => ($subTenantData ? $subTenantData : []),
+                    ],
+                    JSON_PRESERVE_ZERO_FRACTION
+                );
 
                 $jsonLastError = \json_last_error();
                 $generalErrors = [];
@@ -284,21 +292,11 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
                 }
 
                 $crc = crc32($jsonData);
-                if (count($attributeErrors) <= 0 && count($generalErrors) <= 0) {
-                    $processedSubObjects[$subObjectId] = $object;
-                    $insertData = [
-                        'o_id' => $subObjectId,
-                        'o_virtualProductId' => $data['o_virtualProductId'],
-                        'tenant' => $this->name,
-                        'data' => $jsonData,
-                        'crc_current' => $crc,
-                        'preparation_worker_timestamp' => 0,
-                        'preparation_worker_id' => $this->db->quote(null),
-                        'in_preparation_queue' => (int)false,
-                        'preparation_status' => self::INDEX_STATUS_PREPARATION_STATUS_DONE,
-                        'preparation_error' => ''
-                    ];
-                } else {
+
+                $preparationErrorDb = '';
+                $hasError = !(count($attributeErrors) <= 0 && count($generalErrors) <= 0);
+
+                if ($hasError) {
                     $preparationError = '';
                     if (count($generalErrors) > 0) {
                         $preparationError = implode(', ', $generalErrors);
@@ -311,21 +309,25 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
                     if (strlen($preparationErrorDb) > 255) {
                         $preparationErrorDb = substr($preparationErrorDb, 0, 252).'...';
                     }
-                    $insertData = [
-                        'o_id' => $subObjectId,
-                        'o_virtualProductId' => $data['o_virtualProductId'],
-                        'tenant' => $this->name,
-                        'data' => $jsonData,
-                        'crc_current' => time(), //force update by setting crc_current to timestamp. If empty, no update will take place.
-                        //'preparation_worker_timestamp' => 0,
-                        //'preparation_worker_id' => $this->db->quote(null),
-                        'in_preparation_queue' => (int)true,
-                        'preparation_status' => self::INDEX_STATUS_PREPARATION_STATUS_ERROR,
-                        'preparation_error' => $preparationErrorDb
-                    ];
+                }
+
+                $insertData = [
+                    'o_id' => $subObjectId,
+                    'o_virtualProductId' => $data['o_virtualProductId'],
+                    'tenant' => $this->name,
+                    'data' => $jsonData,
+                    'crc_current' => $crc,
+                    'in_preparation_queue' => $hasError ? (int)true : (int)false,
+                    'preparation_status' => $hasError ? self::INDEX_STATUS_PREPARATION_STATUS_ERROR : self::INDEX_STATUS_PREPARATION_STATUS_DONE,
+                    'preparation_error' => $preparationErrorDb,
+                ];
+
+                if ($hasError) {
                     Logger::alert(sprintf('Mark product "%s" with preparation error.', $subObjectId),
                         array_merge($generalErrors, $attributeErrors)
                     );
+                } else {
+                    $processedSubObjects[$subObjectId] = $object;
                 }
                 $this->insertDataToIndex($insertData, $subObjectId);
             } else {
@@ -353,9 +355,14 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
             $this->db->insert($this->getStoreTableName(), $data);
         } elseif ($currentEntry['crc_current'] != $data['crc_current']) {
             $this->executeTransactionalQuery(function () use ($data, $subObjectId) {
+                $data['preparation_worker_timestamp'] = 0;
+                $data['preparation_worker_id'] = null;
+
                 $this->db->updateWhere($this->getStoreTableName(), $data, 'o_id = ' . $this->db->quote((string)$subObjectId) . ' AND tenant = ' . $this->db->quote($this->name));
             });
         } elseif ($currentEntry['in_preparation_queue']) {
+
+            //since no data has changed, just update flags, not data
             $this->executeTransactionalQuery(function () use ($subObjectId) {
                 $this->db->query('UPDATE ' . $this->getStoreTableName() . ' SET in_preparation_queue = 0, preparation_worker_timestamp = 0, preparation_worker_id = null WHERE o_id = ? AND tenant = ?', [$subObjectId, $this->name]);
             });
@@ -375,13 +382,15 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
      * fills queue based on path
      *
      * @param IndexableInterface $object
+     *
+     * @throws \Exception
      */
     public function fillupPreparationQueue(IndexableInterface $object)
     {
         if ($object instanceof Concrete) {
 
             //need check, if there are sub objects because update on empty result set is too slow
-            $objects = $this->db->fetchCol('SELECT o_id FROM objects WHERE o_path LIKE ?', [$object->getFullPath() . '/%']);
+            $objects = $this->db->fetchCol('SELECT o_id FROM objects WHERE o_path LIKE ?', [$this->db->escapeLike($object->getFullPath()) . '/%']);
             if ($objects) {
                 $this->executeTransactionalQuery(function () use ($objects) {
                     $updateStatement = 'UPDATE ' . $this->getStoreTableName() . ' SET in_preparation_queue = 1 WHERE tenant = ? AND o_id IN ('.implode(',', $objects).')';
@@ -392,6 +401,9 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
     }
 
     /**
+     * @deprecated will be removed in Pimcore 10.0
+     * @TODO Pimcore 10 - remove this
+     *
      * processes elements in the queue for preparation of index data
      * can be run in parallel since each thread marks the entries it is working on and only processes these entries
      *
@@ -401,6 +413,12 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
      */
     public function processPreparationQueue($limit = 200)
     {
+        @trigger_error(
+            'Method AbstractBatchProcessingWorker::processPrepartionQueue is deprecated since version 6.7.0 and will be removed in Pimcore 10. ' .
+            'Use ecommerce:indexservice:process-preparation-queue command instead.',
+            E_USER_DEPRECATED
+        );
+
         $workerId = uniqid();
         $workerTimestamp = time();
         $this->db->query(
@@ -435,6 +453,9 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
     }
 
     /**
+     * @deprecated will be removed in Pimcore 10.0
+     * @TODO Pimcore 10 - remove this
+     *
      * processes the update index queue - updates all elements where current_crc != index_crc
      * can be run in parallel since each thread marks the entries it is working on and only processes these entries
      *
@@ -444,6 +465,12 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
      */
     public function processUpdateIndexQueue($limit = 200)
     {
+        @trigger_error(
+            'Method AbstractBatchProcessingWorker::processUpdateIndexQueue is deprecated since version 6.7.0 and will be removed in Pimcore 10. ' .
+            'Use ecommerce:indexservice:process-update-queue command instead.',
+            E_USER_DEPRECATED
+        );
+
         $workerId = uniqid();
         $workerTimestamp = time();
         $entries = [];
@@ -454,7 +481,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
             //statement can take several seconds on large-scale systems.
 
             $this->db->beginTransaction();
-            $query = "SELECT o_id, data, metadata FROM {$this->getStoreTableName()} 
+            $query = "SELECT o_id, data, metadata FROM {$this->getStoreTableName()}
                   WHERE (crc_current != crc_index OR ISNULL(crc_index)) AND tenant = ? AND (ISNULL(worker_timestamp) OR worker_timestamp < ?) LIMIT "
                 . intval($limit) . ' FOR UPDATE';
 
@@ -471,6 +498,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
             $this->db->commit();
         } catch (\Exception $e) {
             Logger::warn('Error during processUpdateIndexQueue().');
+
             try {
                 $this->db->rollBack();
             } catch (\Exception $e) {
@@ -507,7 +535,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
                         in_preparation_queue = 1 WHERE tenant = ?";
         $this->db->query($query, [
             sprintf('Reset preparation queue in "%s".', $className),
-            $this->name
+            $this->name,
         ]);
     }
 
@@ -526,7 +554,7 @@ abstract class AbstractBatchProcessingWorker extends AbstractWorker implements B
                         crc_index = 0 WHERE tenant = ?';
         $this->db->query($query, [
             sprintf('Reset indexing queue in "%s".', $className),
-            $this->name
+            $this->name,
         ]);
     }
 

@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Log\Handler;
@@ -20,6 +21,7 @@ use Pimcore\Db;
 class ApplicationLoggerDb extends AbstractProcessingHandler
 {
     const TABLE_NAME = 'application_logs';
+
     const TABLE_ARCHIVE_PREFIX = 'application_logs_archive';
 
     /**
@@ -54,7 +56,7 @@ class ApplicationLoggerDb extends AbstractProcessingHandler
             'fileobject' => $record['context']['fileObject'] ?? null,
             'relatedobject' => $record['context']['relatedObject'] ?? null,
             'relatedobjecttype' => $record['context']['relatedObjectType'] ?? null,
-            'source' => $record['context']['source'] ?? null
+            'source' => $record['context']['source'] ?? null,
         ];
 
         $this->db->insert(self::TABLE_NAME, $data);
@@ -90,7 +92,7 @@ class ApplicationLoggerDb extends AbstractProcessingHandler
             'error' => 'ERR',
             'critical' => 'CRIT',
             'alert' => 'ALERT',
-            'emergency' => 'EMERG'
+            'emergency' => 'EMERG',
         ];
 
         $db = Db::get();

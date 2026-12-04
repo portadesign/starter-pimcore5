@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Tool\CustomReport\Adapter;
@@ -78,7 +79,7 @@ class Analytics extends AbstractAdapter
     protected function setFilters($filters, $drillDownFilters = [])
     {
         $gaFilters = [ $this->config->filters ];
-        if (sizeof($filters)) {
+        if (count($filters)) {
             foreach ($filters as $filter) {
                 if ($filter['type'] == 'string') {
                     $value = str_replace(';', '', addslashes($filter['value']));
@@ -88,7 +89,7 @@ class Analytics extends AbstractAdapter
                     $compMapping = [
                         'lt' => '<',
                         'gt' => '>',
-                        'eq' => '=='
+                        'eq' => '==',
                     ];
                     if ($compMapping[$filter['comparison']]) {
                         $gaFilters[] = "{$filter['field']}{$compMapping[$filter['comparison']]}{$value}";
@@ -100,7 +101,7 @@ class Analytics extends AbstractAdapter
             }
         }
 
-        if (sizeof($drillDownFilters)) {
+        if (count($drillDownFilters)) {
             foreach ($drillDownFilters as $key => $value) {
                 $gaFilters[] = "{$key}=={$value}";
             }
@@ -128,7 +129,7 @@ class Analytics extends AbstractAdapter
     {
         $configuration = clone $this->config;
 
-        if (is_array($fields) && sizeof($fields)) {
+        if (is_array($fields) && count($fields)) {
             $configuration = $this->handleFields($configuration, $fields);
         }
 
@@ -243,7 +244,7 @@ class Analytics extends AbstractAdapter
     protected function handleDimensions($configuration)
     {
         $dimension = $configuration->dimension;
-        if (sizeof($dimension)) {
+        if (count($dimension)) {
             foreach ($this->fullConfig->columnConfiguration as $column) {
                 if ($column['filter_drilldown'] == 'only_filter') {
                     foreach ($dimension as $key => $dim) {
@@ -278,12 +279,12 @@ class Analytics extends AbstractAdapter
                         && in_array($matches[3], ['d', 'm', 'y'])
                     ) {
                         $applyModifiers[] = ['sign' => $matches[1], 'number' => $matches[2],
-                            'type' => $matches[3]];
+                            'type' => $matches[3], ];
                     }
                 }
             }
 
-            if (sizeof($applyModifiers)) {
+            if (count($applyModifiers)) {
                 $date = new \DateTime();
 
                 foreach ($applyModifiers as $modifier) {

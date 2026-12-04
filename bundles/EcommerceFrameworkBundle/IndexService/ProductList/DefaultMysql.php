@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\ProductList;
@@ -21,7 +22,6 @@ use Pimcore\Bundle\EcommerceFrameworkBundle\IndexService\Config\MysqlConfigInter
 use Pimcore\Bundle\EcommerceFrameworkBundle\Model\AbstractCategory;
 use Pimcore\Bundle\EcommerceFrameworkBundle\Model\AbstractProduct;
 use Pimcore\Bundle\EcommerceFrameworkBundle\Model\IndexableInterface;
-use Zend\Paginator\Adapter\AdapterInterface;
 
 /**
  * Implementation of product list which works based on the product index of the online shop framework
@@ -222,6 +222,7 @@ class DefaultMysql implements ProductListInterface
     }
 
     protected $order;
+
     /**
      * @var string | array
      */
@@ -570,16 +571,19 @@ class DefaultMysql implements ProductListInterface
 
                 //make sure, that only variant objects are considered
                 $condition .= ' AND a.o_id != o_virtualProductId ';
+
                 break;
 
             case ProductListInterface::VARIANT_MODE_HIDE:
 
                 $condition .= " AND o_type != 'variant'";
+
                 break;
 
             case ProductListInterface::VARIANT_MODE_VARIANTS_ONLY:
 
                 $condition .= " AND o_type = 'variant'";
+
                 break;
         }
 
@@ -794,7 +798,9 @@ class DefaultMysql implements ProductListInterface
     /**
      * Return a fully configured Paginator Adapter from this method.
      *
-     * @return AdapterInterface
+     * @deprecated will be removed in Pimcore 10
+     *
+     * @return self
      */
     public function getPaginatorAdapter()
     {

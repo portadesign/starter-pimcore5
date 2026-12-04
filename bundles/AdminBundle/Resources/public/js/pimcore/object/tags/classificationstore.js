@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.object.tags.classificationstore");
@@ -47,7 +47,7 @@ pimcore.object.tags.classificationstore = Class.create(pimcore.object.tags.abstr
         this.fieldConfig = fieldConfig;
 
         if (this.fieldConfig.localized) {
-            if (pimcore.currentuser.admin || fieldConfig.permissionView === undefined) {
+            if (pimcore.currentuser.admin || fieldConfig.permissionView === undefined || fieldConfig.permissionView === null) {
                 this.frontendLanguages = pimcore.settings.websiteLanguages.slice(0);
                 this.frontendLanguages.unshift("default");
             } else {
@@ -149,7 +149,7 @@ pimcore.object.tags.classificationstore = Class.create(pimcore.object.tags.abstr
         } else {
             var panelConf = {
                 autoScroll: true,
-                cls: "object_field",
+                cls: "object_field object_field_type_" + this.type,
                 activeTab: 0,
                 height: "auto",
                 items: [],
@@ -189,7 +189,7 @@ pimcore.object.tags.classificationstore = Class.create(pimcore.object.tags.abstr
                 }
                 var title = this.frontendLanguages[i];
                 if (title != "default") {
-                    var title = pimcore.available_languages[title];
+                    var title = t(pimcore.available_languages[title]);
                     var icon = "pimcore_icon_language_" + this.frontendLanguages[i].toLowerCase();
                 } else {
                     var title = t(title);
@@ -379,6 +379,7 @@ pimcore.object.tags.classificationstore = Class.create(pimcore.object.tags.abstr
         var editable = !this.fieldConfig.noteditable &&
             (pimcore.currentuser.admin
                 || this.fieldConfig.permissionEdit === undefined
+                || this.fieldConfig.permissionEdit === null
                 || this.fieldConfig.permissionEdit.length == 0
                 || in_array(this.currentLanguage, this.fieldConfig.permissionEdit));
 

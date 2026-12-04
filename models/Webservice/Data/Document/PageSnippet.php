@@ -1,18 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- * @package    Webservice
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Webservice\Data\Document;
@@ -51,15 +49,15 @@ class PageSnippet extends Model\Webservice\Data\Document
      */
     public function map($object, $options = null)
     {
-        $originalElements = [];
-        if (is_array($object->getElements())) {
-            $originalElements = $object->getElements();
+        $originalEditables = [];
+        if (is_array($object->getEditables())) {
+            $originalEditables = $object->getEditables();
         }
 
         parent::map($object);
 
         $this->elements = [];
-        foreach ($originalElements as $element) {
+        foreach ($originalEditables as $element) {
             $el = new Webservice\Data\Document\Element();
             $el->name = $element->getName();
             $el->type = $element->getType();
@@ -80,14 +78,14 @@ class PageSnippet extends Model\Webservice\Data\Document
         parent::reverseMap($object, $disableMappingExceptions, $idMapper);
 
         $object->setChildren(null);
-        $object->setElements([]);
+        $object->setEditables([]);
 
         if (is_array($this->elements)) {
             foreach ($this->elements as $element) {
                 $tag = Model\Document\Tag::factory($element->type, $element->name, $this->id);
                 $tag->getFromWebserviceImport($element, $object, [], $idMapper);
 
-                $object->setElement($element->name, $tag);
+                $object->setEditable($tag);
             }
         }
     }

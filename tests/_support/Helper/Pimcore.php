@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Tests\Helper;
 
 use Codeception\Exception\ModuleException;
@@ -41,7 +54,7 @@ class Pimcore extends Module\Symfony
             'purge_class_directory' => true,
 
             // initializes objects from definitions, only if connect_db and initialize_db
-            'setup_objects' => false
+            'setup_objects' => false,
         ]);
 
         parent::__construct($moduleContainer, $config);
@@ -118,7 +131,7 @@ class Pimcore extends Module\Symfony
     {
         $directories = [
             PIMCORE_CLASS_DIRECTORY,
-            PIMCORE_ASSET_DIRECTORY
+            PIMCORE_ASSET_DIRECTORY,
         ];
 
         $filesystem = new Filesystem();
@@ -210,7 +223,7 @@ class Pimcore extends Module\Symfony
         $installer->setImportDatabaseDataDump(false);
         $installer->setupDatabase([
             'username' => 'admin',
-            'password' => microtime()
+            'password' => microtime(),
         ]);
 
         $this->debug(sprintf('[DB] Initialized the test DB %s', $dbName));
@@ -293,8 +306,8 @@ class Pimcore extends Module\Symfony
     {
         \Pimcore::setAdminMode();
         Document::setHideUnpublished(false);
-        DataObject\AbstractObject::setHideUnpublished(false);
-        DataObject\AbstractObject::setGetInheritedValues(false);
+        DataObject::setHideUnpublished(false);
+        DataObject::setGetInheritedValues(false);
         DataObject\Localizedfield::setGetFallbackValues(false);
     }
 
@@ -305,8 +318,8 @@ class Pimcore extends Module\Symfony
     {
         \Pimcore::unsetAdminMode();
         Document::setHideUnpublished(true);
-        DataObject\AbstractObject::setHideUnpublished(true);
-        DataObject\AbstractObject::setGetInheritedValues(true);
+        DataObject::setHideUnpublished(true);
+        DataObject::setGetInheritedValues(true);
         DataObject\Localizedfield::setGetFallbackValues(true);
     }
 }

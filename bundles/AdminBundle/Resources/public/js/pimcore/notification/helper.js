@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 pimcore.registerNS("pimcore.notification.helper.x");
 
@@ -116,6 +116,7 @@ pimcore.notification.helper.openDetails = function (id, callback) {
         success: function (response) {
             response = Ext.decode(response.responseText);
             if (!response.success) {
+                Ext.MessageBox.alert(t("error"), t("element_not_found"));
                 return;
             }
             pimcore.notification.helper.openDetailsWindow(

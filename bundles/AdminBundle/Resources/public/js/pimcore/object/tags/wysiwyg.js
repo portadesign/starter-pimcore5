@@ -3,12 +3,12 @@
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
  * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ * @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 pimcore.registerNS("pimcore.object.tags.wysiwyg");
@@ -94,7 +94,7 @@ pimcore.object.tags.wysiwyg = Class.create(pimcore.object.tags.abstract, {
             bodyStyle: 'background: #fff',
             style: "margin-bottom: 10px",
             manageHeight: false,
-            cls: "object_field"
+            cls: "object_field object_field_type_" + this.type
         };
 
         if(this.fieldConfig.width) {
@@ -164,7 +164,7 @@ pimcore.object.tags.wysiwyg = Class.create(pimcore.object.tags.abstract, {
             entities: false,
             entities_greek: false,
             entities_latin: false,
-            extraAllowedContent: "*[pimcore_type,pimcore_id]",
+            extraAllowedContent: "*[pimcore_type,pimcore_id,pimcore_disable_thumbnail]",
             baseFloatZIndex: 40000 // prevent that the editor gets displayed behind the grid cell editor window
         };
 
@@ -297,7 +297,7 @@ pimcore.object.tags.wysiwyg = Class.create(pimcore.object.tags.abstract, {
                 // converted by the pimcore thumbnailing service so that they can be displayed in the editor
                 var defaultWidth = 600;
                 var additionalAttributes = "";
-                uri = Routing.generate('pimcore_admin_asset_getimagethumbnail', {id: id, width: defaultWidth, aspectration: true});
+                uri = Routing.generate('pimcore_admin_asset_getimagethumbnail', {id: id, width: defaultWidth, aspectratio: true});
 
                 if(typeof node.data.imageWidth != "undefined") {
                     if(node.data.imageWidth < defaultWidth

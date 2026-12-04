@@ -1,16 +1,18 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
+
 use Pimcore\Cache;
 use Pimcore\File;
 use Pimcore\Model;
@@ -25,11 +27,15 @@ class Pimcore
     public static $adminMode;
 
     /**
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @var bool|null
      */
     protected static $debugMode;
 
     /**
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @var bool|null
      */
     protected static $devMode;
@@ -65,6 +71,8 @@ class Pimcore
     /**
      * @internal
      *
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @return bool|null
      */
     public static function getDebugMode(): ?bool
@@ -74,6 +82,8 @@ class Pimcore
 
     /**
      * @internal
+     *
+     * @deprecated Will be removed in Pimcore 10
      *
      * @param bool $debugMode
      */
@@ -93,6 +103,8 @@ class Pimcore
     /**
      * @internal
      *
+     * @deprecated Will be removed in Pimcore 10
+     *
      * @return bool|null
      */
     public static function getDevMode(): ?bool
@@ -102,6 +114,8 @@ class Pimcore
 
     /**
      * @internal
+     *
+     * @deprecated Will be removed in Pimcore 10
      *
      * @param bool $devMode
      */
@@ -152,7 +166,7 @@ class Pimcore
     public static function isInstalled()
     {
         try {
-            \Pimcore\Db::get();
+            \Pimcore\Db::get()->query('SELECT VERSION()');
 
             return true;
         } catch (\Exception $e) {
@@ -252,8 +266,8 @@ class Pimcore
         $longRunningHelper = self::getContainer()->get(\Pimcore\Helper\LongRunningHelper::class);
         $longRunningHelper->cleanUp([
             'pimcoreRuntimeCache' => [
-                'keepItems' => $keepItems
-            ]
+                'keepItems' => $keepItems,
+            ],
         ]);
     }
 

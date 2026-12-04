@@ -1,29 +1,30 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
 
 use Pimcore\Model;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool\Serialize;
 
-class RgbaColor extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface
+class RgbaColor extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface, TypeDeclarationSupportInterface, EqualComparisonInterface, VarExporterInterface, NormalizerInterface
 {
     use Extension\ColumnType;
     use Extension\QueryColumnType;
+    use Model\DataObject\ClassDefinition\NullablePhpdocReturnTypeTrait;
 
     /**
      * Static type of this element
@@ -44,7 +45,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      */
     public $queryColumnType = [
         'rgb' => 'VARCHAR(6) NULL DEFAULT NULL',
-        'a' => 'VARCHAR(2) NULL DEFAULT NULL'
+        'a' => 'VARCHAR(2) NULL DEFAULT NULL',
     ];
 
     /**
@@ -53,7 +54,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @var array
      */
     public $columnType = ['rgb' => 'VARCHAR(6) NULL DEFAULT NULL',
-        'a' => 'VARCHAR(2) NULL DEFAULT NULL'
+        'a' => 'VARCHAR(2) NULL DEFAULT NULL',
     ];
 
     /**
@@ -87,7 +88,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @see ResourcePersistenceAwareInterface::getDataForResource
      *
      * @param Model\DataObject\Data\RgbaColor $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -100,13 +101,13 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
 
             return [
                 $this->getName() . '__rgb' => $rgb,
-                $this->getName() . '__a' => $a
+                $this->getName() . '__a' => $a,
             ];
         }
 
         return [
             $this->getName() . '__rgb' => null,
-            $this->getName() . '__a' => null
+            $this->getName() . '__a' => null,
         ];
     }
 
@@ -114,23 +115,25 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @see ResourcePersistenceAwareInterface::getDataFromResource
      *
      * @param array $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\RgbaColor|null
      */
     public function getDataFromResource($data, $object = null, $params = [])
     {
-        if ($data && $data[$this->getName() . '__rgb'] && $data[$this->getName() . '__a']) {
+        if (is_array($data) && isset($data[$this->getName() . '__rgb']) && isset($data[$this->getName() . '__a'])) {
             list($r, $g, $b) = sscanf($data[$this->getName() . '__rgb'], '%02x%02x%02x');
             $a = hexdec($data[$this->getName() . '__a']);
-            $color = new Model\DataObject\Data\RgbaColor($r, $g, $b, $a);
+            $data = new Model\DataObject\Data\RgbaColor($r, $g, $b, $a);
+        }
 
+        if ($data instanceof Model\DataObject\Data\RgbaColor) {
             if (isset($params['owner'])) {
-                $color->setOwner($params['owner'], $params['fieldname'], $params['language']);
+                $data->setOwner($params['owner'], $params['fieldname'], $params['language'] ?? null);
             }
 
-            return $color;
+            return $data;
         }
 
         return null;
@@ -140,7 +143,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param Model\DataObject\Data\RgbaColor $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array
@@ -154,7 +157,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @see Data::getDataForEditmode
      *
      * @param Model\DataObject\Data\RgbaColor|null $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string|null
@@ -174,7 +177,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @see Data::getDataFromEditmode
      *
      * @param string|null $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\RgbaColor|null
@@ -240,7 +243,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      *
      * @deprecated
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -262,7 +265,7 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
      * @deprecated
      *
      * @param mixed $value
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
      * @param Model\Webservice\IdMapperInterface|null $idMapper
      *
@@ -310,8 +313,11 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
     }
 
     /** Encode value for packing it into a single column.
+     *
+     * @deprecated marshal is deprecated and will be removed in Pimcore 10. Use normalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return mixed
@@ -324,14 +330,24 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
 
             return [
                 'value' => $rgb,
-                'value2' => $a
+                'value2' => $a,
+            ];
+        } elseif (is_array($value)) {
+            return [
+                'value' => $value[$this->getName() . '__rgb'],
+                'value2' => $value[$this->getName() . '__a'],
             ];
         }
+
+        return $value;
     }
 
     /** See marshal
+     *
+     * @deprecated unmarshal is deprecated and will be removed in Pimcore 10. Use denormalize instead.
+     *
      * @param mixed $value
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param mixed $params
      *
      * @return Model\DataObject\Data\RgbaColor|null
@@ -352,11 +368,46 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
     }
 
     /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof Model\DataObject\Data\RgbaColor) {
+            return [
+                'r' => $value->getR(),
+                'g' => $value->getG(),
+                'b' => $value->getB(),
+                'a' => $value->getA(),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $color = new Model\DataObject\Data\RgbaColor();
+            $color->setR($value['r']);
+            $color->setG($value['g']);
+            $color->setB($value['b']);
+            $color->setA($value['a']);
+
+            return $color;
+        }
+
+        return null;
+    }
+
+    /**
      * converts object data to a simple string value or CSV Export
      *
      * @abstract
      *
-     * @param Model\DataObject\AbstractObject $object
+     * @param Model\DataObject\Concrete $object
      * @param array $params
      *
      * @return string
@@ -369,6 +420,8 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
     }
 
     /**
+     * @deprecated
+     *
      * @param string $importValue
      * @param null|Model\DataObject\Concrete $object
      * @param mixed $params
@@ -456,5 +509,19 @@ class RgbaColor extends Data implements ResourcePersistenceAwareInterface, Query
     public function unmarshalAfterDecryption($value, $object = null, $params = [])
     {
         return Serialize::unserialize($value);
+    }
+
+    /**
+     * @param Model\DataObject\Data\RgbaColor|null $oldValue
+     * @param Model\DataObject\Data\RgbaColor|null $newValue
+     *
+     * @return bool
+     */
+    public function isEqual($oldValue, $newValue): bool
+    {
+        $oldValue = $oldValue instanceof Model\DataObject\Data\RgbaColor ? $oldValue->getHex(true, false) : null;
+        $newValue = $newValue instanceof Model\DataObject\Data\RgbaColor ? $newValue->getHex(true, false) : null;
+
+        return $oldValue === $newValue;
     }
 }

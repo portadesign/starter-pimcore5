@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\Tracking;
@@ -26,6 +27,8 @@ abstract class Tracker implements TrackerInterface
 
     /**
      * @var EngineInterface
+     *
+     * @deprecated
      */
     protected $templatingEngine;
 
@@ -36,6 +39,8 @@ abstract class Tracker implements TrackerInterface
 
     /**
      * @var string
+     *
+     * @deprecated Use Twig template instead.
      */
     protected $templateExtension;
 
@@ -86,7 +91,7 @@ abstract class Tracker implements TrackerInterface
     {
         $resolver->setRequired(['template_prefix', 'template_extension']);
         $resolver->setDefaults([
-            'template_extension' => 'php'
+            'template_extension' => 'php',
         ]);
 
         $resolver->setAllowedTypes('template_prefix', 'string');
@@ -95,6 +100,14 @@ abstract class Tracker implements TrackerInterface
 
     protected function getTemplatePath(string $name)
     {
+        if ($this->templateExtension == 'php') {
+            @trigger_error(
+                '*.js.php templates are deprecated since version 6.9 and will not be supported in Pimcore 10. ' .
+                'Use Twig(*.js.twig) templates instead.',
+                E_USER_DEPRECATED
+            );
+        }
+
         return sprintf(
             '%s:%s.js.%s',
             $this->templatePrefix,

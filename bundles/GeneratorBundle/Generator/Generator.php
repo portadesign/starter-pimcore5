@@ -1,10 +1,24 @@
 <?php
 
+/**
+ * Pimcore
+ *
+ * This source file is available under two different licenses:
+ * - GNU General Public License version 3 (GPLv3)
+ * - Pimcore Commercial License (PCL)
+ * Full copyright and license information is available in
+ * LICENSE.md which is distributed with this source code.
+ *
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
+ */
+
 namespace Pimcore\Bundle\GeneratorBundle\Generator;
 
 use Symfony\Component\Console\Output\ConsoleOutput;
 
 /**
+ * @deprecated
  * Generator is the base class for all generators.
  *
  * The following class is copied from \Sensio\Bundle\GeneratorBundle\Generator\Generator
@@ -12,6 +26,7 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 class Generator
 {
     private $skeletonDirs;
+
     private static $output;
 
     /**

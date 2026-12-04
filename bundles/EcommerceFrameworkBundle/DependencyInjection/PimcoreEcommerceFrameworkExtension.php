@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\DependencyInjection;
@@ -43,12 +44,19 @@ use Symfony\Component\HttpKernel\DependencyInjection\ConfigurableExtension;
 class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
 {
     const SERVICE_ID_FACTORY = 'pimcore_ecommerce.factory';
+
     const SERVICE_ID_ENVIRONMENT = 'pimcore_ecommerce.environment';
+
     const SERVICE_ID_PAYMENT_MANAGER = 'pimcore_ecommerce.payment_manager';
+
     const SERVICE_ID_INDEX_SERVICE = 'pimcore_ecommerce.index_service';
+
     const SERVICE_ID_VOUCHER_SERVICE = 'pimcore_ecommerce.voucher_service';
+
     const SERVICE_ID_TOKEN_MANAGER_FACTORY = 'pimcore_ecommerce.voucher_service.token_manager_factory';
+
     const SERVICE_ID_OFFER_TOOL = 'pimcore_ecommerce.offer_tool';
+
     const SERVICE_ID_TRACKING_MANAGER = 'pimcore_ecommerce.tracking.tracking_manager';
 
     /**
@@ -213,7 +221,7 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
             $mapping,
             OrderManagerLocator::class,
             [
-                'pimcore_ecommerce.locator.order_manager'
+                'pimcore_ecommerce.locator.order_manager',
             ]
         );
     }
@@ -247,7 +255,7 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
             $mapping,
             PricingManagerLocator::class,
             [
-                'pimcore_ecommerce.locator.pricing_manager'
+                'pimcore_ecommerce.locator.pricing_manager',
             ]
         );
     }
@@ -414,6 +422,9 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
 
         $container->setParameter('pimcore_ecommerce.index_service.default_tenant', $config['default_tenant']);
 
+        //@TODO Pimcore 10 - remove this
+        $container->setParameter('pimcore_ecommerce.index_service.worker_mode', $config['worker_mode']);
+
         $getterIds = [];
         $interpreterIds = [];
 
@@ -445,11 +456,12 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
                 '$tenantName' => $tenant,
                 '$attributes' => $attributes,
                 '$searchAttributes' => $tenantConfig['search_attributes'],
-                '$filterTypes' => []
+                '$filterTypes' => [],
             ]);
 
             if (!empty($tenantConfig['config_options'])) {
                 $config->setArgument('$options', $tenantConfig['config_options']);
+                $this->registerIndexServiceElasticSearchSynonymProviders($tenantConfig['config_options'], $config, $container);
             }
 
             $worker = new ChildDefinition($tenantConfig['worker_id']);
@@ -462,6 +474,33 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
 
         $this->setupServiceLocator($container, 'index_service.getters', $getterIds);
         $this->setupServiceLocator($container, 'index_service.interpreters', $interpreterIds);
+    }
+
+    /**
+     * Register synonym providers and their options per tenant config.
+     *
+     * @param array $tenantConfigOptions
+     * @param Definition $config
+     * @param ContainerBuilder $container
+     */
+    private function registerIndexServiceElasticSearchSynonymProviders(array $tenantConfigOptions,
+                                                                       Definition $config,
+                                                                       ContainerBuilder $container)
+    {
+        if (!isset($tenantConfigOptions['synonym_providers'])) {
+            return;
+        }
+
+        $providers = [];
+        foreach ($tenantConfigOptions['synonym_providers'] as $name => $synonymProviderConfig) {
+            $synonymProvider = new ChildDefinition($synonymProviderConfig['provider_id']);
+            $synonymProvider->setArgument('$options', $synonymProviderConfig['options'] ?? []);
+            $synonymProviderServiceId = self::SERVICE_ID_INDEX_SERVICE.'.synonym_provider.'.$name;
+            $container->setDefinition($synonymProviderServiceId, $synonymProvider);
+            $providers[$name] = $synonymProvider;
+        }
+
+        $config->setArgument('$synonymProviders', $providers);
     }
 
     private function registerFilterServiceConfig(ContainerBuilder $container, array $config)
@@ -500,7 +539,7 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
             $mapping,
             FilterServiceLocator::class,
             [
-                'pimcore_ecommerce.locator.filter_service'
+                'pimcore_ecommerce.locator.filter_service',
             ]
         );
     }
@@ -602,7 +641,7 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
         $container->setDefinition($id, new Definition($class, [
             $serviceLocator,
             new Reference('pimcore_ecommerce.environment'),
-            $container->getParameter('pimcore_ecommerce.factory.strict_tenants')
+            $container->getParameter('pimcore_ecommerce.factory.strict_tenants'),
         ]));
 
         foreach ($aliases as $alias) {
@@ -615,7 +654,7 @@ class PimcoreEcommerceFrameworkExtension extends ConfigurableExtension
         $serviceLocator = $this->setupServiceLocator($container, $id, $mapping, false);
 
         $locator = new Definition($class, [
-            $serviceLocator
+            $serviceLocator,
         ]);
 
         $container->setDefinition(sprintf('pimcore_ecommerce.locator.%s', $id), $locator);

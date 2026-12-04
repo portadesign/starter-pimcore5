@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 /**
@@ -207,6 +208,7 @@ abstract class Page extends Container
                 switch (strtolower($type)) {
                     case 'uri':
                         $type = '\Pimcore\Navigation\Page\Url';
+
                         break;
                 }
 
@@ -1192,13 +1194,13 @@ abstract class Page extends Container
     }
 
     /**
-     * Returns a hash code value for the page
+     * Returns a unique code value for the page
      *
-     * @return string  a hash code value for this page
+     * @return int a unique code value for this page
      */
     final public function hashCode()
     {
-        return spl_object_hash($this);
+        return \spl_object_id($this);
     }
 
     /**
@@ -1225,7 +1227,7 @@ abstract class Page extends Container
                 'active' => $this->isActive(),
                 'visible' => $this->isVisible(),
                 'type' => get_class($this),
-                'pages' => parent::toArray()
+                'pages' => parent::toArray(),
             ]
         );
     }

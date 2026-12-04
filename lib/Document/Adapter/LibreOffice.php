@@ -1,23 +1,25 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Document\Adapter;
 
 use Pimcore\File;
 use Pimcore\Logger;
-use Pimcore\Model;
 use Pimcore\Tool\Console;
+use Symfony\Component\Lock\Factory as LockFactory;
+use Symfony\Component\Process\Process;
 
 class LibreOffice extends Ghostscript
 {
@@ -37,7 +39,7 @@ class LibreOffice extends Ghostscript
                 return true;
             }
         } catch (\Exception $e) {
-            Logger::warning($e);
+            Logger::notice($e->getMessage());
         }
 
         return false;
@@ -50,7 +52,6 @@ class LibreOffice extends Ghostscript
      */
     public function isFileTypeSupported($fileType)
     {
-
         // it's also possible to pass a path or filename
         if (preg_match("/\.?(pdf|doc|docx|odt|xls|xlsx|ods|ppt|pptx|odp)$/i", $fileType)) {
             return true;
@@ -60,13 +61,13 @@ class LibreOffice extends Ghostscript
     }
 
     /**
-     * @return mixed
+     * @return string
      *
      * @throws \Exception
      */
     public static function getLibreOfficeCli()
     {
-        return \Pimcore\Tool\Console::getExecutable('soffice', true);
+        return Console::getExecutable('soffice', true);
     }
 
     /**
@@ -89,6 +90,7 @@ class LibreOffice extends Ghostscript
         if (!$this->isFileTypeSupported($path)) {
             $message = "Couldn't load document " . $path . ' only Microsoft/Libre/Open-Office/PDF documents are currently supported';
             Logger::error($message);
+
             throw new \Exception($message);
         }
 
@@ -127,9 +129,9 @@ class LibreOffice extends Ghostscript
 
         try {
             // if the document is already an PDF, delegate the call directly to parent::getPdf() (Ghostscript)
-            $pdfPath = parent::getPdf($path);
-
-            return $pdfPath;
+            if (parent::isFileTypeSupported($path)) {
+                return parent::getPdf($path);
+            }
         } catch (\Exception $e) {
             // nothing to do, delegate to libreoffice
         }
@@ -139,17 +141,33 @@ class LibreOffice extends Ghostscript
             File::mkdir(dirname($pdfFile));
         }
 
-        $lockKey = 'soffice';
-
+        $lock = \Pimcore::getContainer()->get(LockFactory::class)->createLock('soffice');
         if (!file_exists($pdfFile)) {
 
             // a list of all available filters is here:
             // http://cgit.freedesktop.org/libreoffice/core/tree/filter/source/config/fragments/filters
-            $cmd = self::getLibreOfficeCli() . ' --headless --nologo --nofirststartwizard --norestore --convert-to pdf:writer_web_pdf_Export --outdir ' . escapeshellarg(PIMCORE_SYSTEM_TEMP_DIRECTORY) . ' ' . escapeshellarg($path);
+            $cmd = [
+                self::getLibreOfficeCli(),
+                '--headless', '--nologo', '--nofirststartwizard',
+                '--norestore', '--convert-to', 'pdf:writer_web_pdf_Export',
+                '--outdir', PIMCORE_SYSTEM_TEMP_DIRECTORY, $path,
+            ];
 
-            Model\Tool\Lock::acquire($lockKey); // avoid parallel conversions
-            $out = Console::exec($cmd, PIMCORE_LOG_DIRECTORY . '/libreoffice-pdf-convert.log', 240);
-            Model\Tool\Lock::release($lockKey);
+            $lock->acquire(true);
+            Console::addLowProcessPriority($cmd);
+            $process = new Process($cmd);
+            $process->setTimeout(240);
+            $process->start();
+
+            $tmpFile = PIMCORE_LOG_DIRECTORY . '/libreoffice-pdf-convert.log';
+            $tmpHandle = fopen($tmpFile, 'a');
+            $process->wait(function ($type, $buffer) use ($tmpHandle) {
+                fwrite($tmpHandle, $buffer);
+            });
+            fclose($tmpHandle);
+
+            $out = $process->getOutput();
+            $lock->release();
 
             Logger::debug('LibreOffice Output was: ' . $out);
 
@@ -158,8 +176,9 @@ class LibreOffice extends Ghostscript
                 File::rename($tmpName, $pdfFile);
                 $pdfPath = $pdfFile;
             } else {
-                $message = "Couldn't convert document to PDF: " . $path . " with the command: '" . $cmd . "'";
+                $message = "Couldn't convert document to PDF: " . $path . " with the command: '" . $process->getCommandLine() . "'";
                 Logger::error($message);
+
                 throw new \Exception($message);
             }
         } else {
@@ -181,13 +200,18 @@ class LibreOffice extends Ghostscript
     {
         $path = $path ? $this->preparePath($path) : $this->path;
 
-        if ($page || parent::isFileTypeSupported($path)) {
+        if ($page) {
             // for per page extraction we have to convert the document to PDF and extract the text via ghostscript
             return parent::getText($page, $this->getPdf($path));
-        } elseif (File::getFileExtension($path)) {
+        }
+        if (File::getFileExtension($path)) {
             // if we want to get the text of the whole document, we can use libreoffices text export feature
-            $cmd = self::getLibreOfficeCli() . ' --headless --nologo --nofirststartwizard --norestore --convert-to txt:Text --outdir ' . escapeshellarg(PIMCORE_TEMPORARY_DIRECTORY) . ' ' . escapeshellarg($path);
-            $out = Console::exec($cmd, null, 240);
+            $cmd = [self::getLibreOfficeCli(), '--headless', '--nologo', '--nofirststartwizard', '--norestore', '--convert-to', 'txt:Text', '--outdir',  PIMCORE_TEMPORARY_DIRECTORY, $path];
+            Console::addLowProcessPriority($cmd);
+            $process = new Process($cmd);
+            $process->setTimeout(240);
+            $process->run();
+            $out = $process->getOutput();
 
             Logger::debug('LibreOffice Output was: ' . $out);
 
@@ -198,12 +222,12 @@ class LibreOffice extends Ghostscript
                 unlink($tmpName);
 
                 return $text;
-            } else {
-                $message = "Couldn't convert document to PDF: " . $path . " with the command: '" . $cmd . "' - now trying to get the text out of the PDF ...";
-                Logger::error($message);
-
-                return parent::getText(null, $this->getPdf($path));
             }
+
+            $message = "Couldn't convert document to Text: " . $path . " with the command: '" . $process->getCommandLine() . "' - now trying to get the text out of the PDF with ghostscript...";
+            Logger::notice($message);
+
+            return parent::getText(null, $this->getPdf($path));
         }
 
         return ''; // default empty string

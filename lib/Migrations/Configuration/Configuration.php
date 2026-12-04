@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Migrations\Configuration;
@@ -28,6 +28,9 @@ use Pimcore\Extension\Bundle\Installer\MigrationInstallerInterface;
 use Pimcore\Migrations\InstallVersion;
 use Pimcore\Migrations\Version;
 
+/**
+ * @deprecated will be removed in Pimcore 10
+ */
 class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuration
 {
     /**
@@ -224,14 +227,14 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
                 $setColumn,
                 Type::getType('string'),
                 [
-                    'length' => 255
+                    'length' => 255,
                 ]
             ),
             $versionColumn => new Column(
                 $versionColumn,
                 Type::getType('string'),
                 [
-                    'length' => 255
+                    'length' => 255,
                 ]
             ),
             $migrationDateColumn => new Column(
@@ -266,7 +269,7 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
             $this->formatQuery('SELECT {version} FROM {table} WHERE {migration_set} = ? AND {version} = ?'),
             [
                 $this->migrationSet,
-                $version->getVersion()
+                $version->getVersion(),
             ]
         );
 
@@ -284,7 +287,7 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
         $this->createMigrationTable();
 
         $ret = $this->connection->fetchAll($this->formatQuery('SELECT {version} FROM {table} WHERE {migration_set} = ?'), [
-            $this->migrationSet
+            $this->migrationSet,
         ]);
 
         return array_map('current', $ret);
@@ -320,7 +323,7 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
 
         $sql = $this->connection->getDatabasePlatform()->modifyLimitQuery($sql, 1);
         $result = $this->connection->fetchColumn($sql, [
-            $this->migrationSet
+            $this->migrationSet,
         ]);
 
         if (false !== $result) {
@@ -360,7 +363,7 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
         $this->connection->executeQuery(
             $this->formatQuery('DELETE FROM {table} WHERE {migration_set} = ?'),
             [
-                $this->migrationSet
+                $this->migrationSet,
             ]
         );
     }
@@ -407,7 +410,7 @@ class Configuration extends \Doctrine\DBAL\Migrations\Configuration\Configuratio
             'table' => $this->getMigrationsTableName(),
             'migration_set' => $this->migrationSetColumnName,
             'version' => $this->getMigrationsColumnName(),
-            'migrated_at' => $this->migrationDateColumnName
+            'migrated_at' => $this->migrationDateColumnName,
         ];
 
         $from = array_map(function ($key) {

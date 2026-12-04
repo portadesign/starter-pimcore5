@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\AdminBundle\Controller\Rest\Element;
@@ -64,7 +65,7 @@ class AssetController extends AbstractElementController
         } else {
             $light = $request->get('light');
             $options = [
-                'LIGHT' => $light ? 1 : 0
+                'LIGHT' => $light ? 1 : 0,
             ];
 
             $object = $this->service->getAssetFileById($id, $options);
@@ -81,7 +82,7 @@ class AssetController extends AbstractElementController
 
             $object->checksum = [
                 'algo' => $algo,
-                'value' => $checksum
+                'value' => $checksum,
             ];
 
             if ($light) {
@@ -262,7 +263,7 @@ class AssetController extends AbstractElementController
         $count = Asset::getTotalCount($params);
 
         return $this->createSuccessResponse([
-            'totalCount' => $count
+            'totalCount' => $count,
         ]);
     }
 
@@ -306,7 +307,7 @@ class AssetController extends AbstractElementController
 
         throw $this->createNotFoundResponseException([
             'msg' => sprintf('Asset %d does not exist', (int)$id),
-            'code' => static::ELEMENT_DOES_NOT_EXIST
+            'code' => static::ELEMENT_DOES_NOT_EXIST,
         ]);
     }
 
@@ -339,7 +340,7 @@ class AssetController extends AbstractElementController
 
         if (null !== $id) {
             return $this->createSuccessResponse([
-                'id' => $id
+                'id' => $id,
             ], true);
         } else {
             return $this->createErrorResponse();

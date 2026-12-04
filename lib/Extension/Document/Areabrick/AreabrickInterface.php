@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Extension\Document\Areabrick;
@@ -17,6 +18,10 @@ namespace Pimcore\Extension\Document\Areabrick;
 use Pimcore\Model\Document\Tag\Area\Info;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * @method string hasTemplate()
+ * @method string getTemplate()
+ */
 interface AreabrickInterface
 {
     /**
@@ -64,6 +69,8 @@ interface AreabrickInterface
     /**
      * Determines if the brick has a view template
      *
+     * @deprecated use hasTemplate() instead
+     *
      * @return bool
      */
     public function hasViewTemplate();
@@ -71,12 +78,34 @@ interface AreabrickInterface
     /**
      * Get view template
      *
+     * @deprecated use getTemplate() instead
+     *
      * @return string|null
      */
     public function getViewTemplate();
 
     /**
+     * Determines if the brick has a view template
+     *
+     * @TODO active in Pimcore 10
+     *
+     * @return bool
+     */
+    //public function hasTemplate();
+
+    /**
+     * Get view template
+     *
+     * @TODO active in Pimcore 10
+     *
+     * @return string|null
+     */
+    //public function getTemplate();
+
+    /**
      * Determines if the brick has an edit template
+     *
+     * @deprecated method will be removed in Pimcore 10, please use the editable dialog box instead
      *
      * @return bool
      */
@@ -84,6 +113,8 @@ interface AreabrickInterface
 
     /**
      * Get edit template
+     *
+     * @deprecated method will be removed in Pimcore 10, please use the editable dialog box instead
      *
      * @return string|null
      */

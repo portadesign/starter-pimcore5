@@ -7,12 +7,12 @@ declare(strict_types=1);
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\Document;
@@ -50,6 +50,14 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
      */
     public function getTargetGroupElementPrefix(int $targetGroupId = null): string
     {
+        return $this->getTargetGroupEditablePrefix($targetGroupId);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getTargetGroupEditablePrefix(int $targetGroupId = null): string
+    {
         $prefix = '';
 
         if (!$targetGroupId) {
@@ -57,7 +65,7 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
         }
 
         if ($targetGroupId) {
-            $prefix = self::TARGET_GROUP_ELEMENT_PREFIX . $targetGroupId . self::TARGET_GROUP_ELEMENT_SUFFIX;
+            $prefix = self::TARGET_GROUP_EDITABLE_PREFIX . $targetGroupId . self::TARGET_GROUP_EDITABLE_SUFFIX;
         }
 
         return $prefix;
@@ -68,11 +76,19 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
      */
     public function getTargetGroupElementName(string $name): string
     {
+        return $this->getTargetGroupEditableName($name);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getTargetGroupEditableName(string $name): string
+    {
         if (!$this->getUseTargetGroup()) {
             return $name;
         }
 
-        $prefix = $this->getTargetGroupElementPrefix();
+        $prefix = $this->getTargetGroupEditablePrefix();
         if (!preg_match('/^' . preg_quote($prefix, '/') . '/', $name)) {
             $name = $prefix . $name;
         }
@@ -82,10 +98,20 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
 
     /**
      * @inheritDoc
+     *
+     * @deprecated since v6.7 and will be removed in Pimcore 10. Use hasTargetGroupSpecificEditables() instead.
      */
     public function hasTargetGroupSpecificElements(): bool
     {
-        return $this->getDao()->hasTargetGroupSpecificElements();
+        return $this->hasTargetGroupSpecificEditables();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function hasTargetGroupSpecificEditables(): bool
+    {
+        return $this->getDao()->hasTargetGroupSpecificEditables();
     }
 
     /**
@@ -93,25 +119,57 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
      */
     public function getTargetGroupSpecificElementNames(): array
     {
-        return $this->getDao()->getTargetGroupSpecificElementNames();
+        return $this->getTargetGroupSpecificEditableNames();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getTargetGroupSpecificEditableNames(): array
+    {
+        return $this->getDao()->getTargetGroupSpecificEditableNames();
     }
 
     /**
      * Set an element with the given key/name
      *
-     * @param string $name
-     * @param Tag $data
+     * @param string|Editable $name
+     * @param Editable|null $data
      *
-     * @return PageSnippet
+     * @return $this
      */
-    public function setElement($name, $data)
+    public function setEditable(/*string $name, Editable $data*/)
     {
+        $data = null;
+        $name = null;
+
+        $arguments = func_get_args();
+        if (count($arguments) === 2) {
+            if (is_string($arguments[0]) && $arguments[1] instanceof Editable) {
+                $data = $arguments[1];
+                $name = $arguments[0];
+
+                @trigger_error(sprintf('Calling %s with 2 arguments is deprecated and will throw an exception in Pimcore 10, just use 1 argument of type %s', __METHOD__, Editable::class), E_USER_DEPRECATED);
+            } else {
+                throw new \InvalidArgumentException('One or more passed arguments do not match the expected type, expected: string $name, Editable $data');
+            }
+        } elseif (count($arguments) === 1) {
+            if ($arguments[0] instanceof Editable) {
+                $data = $arguments[0];
+                $name = $data->getName();
+            } else {
+                throw new \InvalidArgumentException(sprintf('Type of passed argument is of wrong type, expected %s', Editable::class));
+            }
+        } else {
+            throw new \InvalidArgumentException(sprintf('Invalid amount of arguments passed, expected 2, got %d', count($arguments)));
+        }
+
         if ($this->getUseTargetGroup()) {
-            $name = $this->getTargetGroupElementName($name);
+            $name = $this->getTargetGroupEditableName($name);
             $data->setName($name);
         }
 
-        return parent::setElement($name, $data);
+        return parent::setEditable($data);
     }
 
     /**
@@ -119,38 +177,38 @@ abstract class TargetingDocument extends PageSnippet implements TargetingDocumen
      *
      * @param string $name
      *
-     * @return Tag
+     * @return Editable|null
      */
-    public function getElement($name)
+    public function getEditable($name)
     {
         // check if a target group is requested for this page, if yes deliver a different version of the element (prefixed)
         if ($this->getUseTargetGroup()) {
-            $targetGroupElementName = $this->getTargetGroupElementName($name);
+            $targetGroupEditableName = $this->getTargetGroupEditableName($name);
 
-            if ($element = parent::getElement($targetGroupElementName)) {
-                return $element;
+            if ($editable = parent::getEditable($targetGroupEditableName)) {
+                return $editable;
             } else {
                 // if there's no dedicated content for this target group, inherit from the "original" content (unprefixed)
                 // and mark it as inherited so it is clear in the ui that the content is not specific to the selected target group
                 // replace all occurrences of the target group prefix, this is needed because of block-prefixes
-                $inheritedName = str_replace($this->getTargetGroupElementPrefix(), '', $name);
-                $inheritedElement = parent::getElement($inheritedName);
+                $inheritedName = str_replace($this->getTargetGroupEditablePrefix(), '', $name);
+                $inheritedEditable = parent::getEditable($inheritedName);
 
-                if ($inheritedElement) {
-                    $inheritedElement = clone $inheritedElement;
-                    $inheritedElement->setDao(null);
-                    $inheritedElement->setName($targetGroupElementName);
-                    $inheritedElement->setInherited(true);
+                if ($inheritedEditable) {
+                    $inheritedEditable = clone $inheritedEditable;
+                    $inheritedEditable->setDao(null);
+                    $inheritedEditable->setName($targetGroupEditableName);
+                    $inheritedEditable->setInherited(true);
 
-                    $this->setElement($targetGroupElementName, $inheritedElement);
+                    $this->setEditable($inheritedEditable);
 
-                    return $inheritedElement;
+                    return $inheritedEditable;
                 }
             }
         }
 
         // delegate to default
-        return parent::getElement($name);
+        return parent::getEditable($name);
     }
 
     public function __sleep()

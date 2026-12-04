@@ -1,15 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Bundle\EcommerceFrameworkBundle\PaymentManager\Payment;
@@ -25,7 +26,7 @@ use Pimcore\Model\DataObject\Fieldcollection\Data\OrderPriceModifications;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * @deprecated
+ * @deprecated since v6.8.0 and will be removed in Pimcore 10.
  */
 class PayPal extends AbstractPayment
 {
@@ -157,7 +158,7 @@ class PayPal extends AbstractPayment
             'ReturnURL' => null,
             'CancelURL' => null,
             'OrderDescription' => null,
-            'InvoiceID' => null
+            'InvoiceID' => null,
         ];
 
         $config = array_intersect_key($config, $required);
@@ -204,6 +205,7 @@ class PayPal extends AbstractPayment
             foreach ($errors as $error) {
                 $messages .= $error->LongMessage ."\n";
             }
+
             throw new \Exception($messages);
         }
     }
@@ -225,12 +227,12 @@ class PayPal extends AbstractPayment
             'PayerID' => null,
             'InvoiceID' => null,
             'amount' => null,
-            'currency' => null
+            'currency' => null,
         ];
 
         $authorizedData = [
             'token' => null,
-            'PayerID' => null
+            'PayerID' => null,
         ];
 
         // check fields
@@ -303,7 +305,7 @@ class PayPal extends AbstractPayment
                 [
                     'paypal_TransactionType' => $paymentInfo->TransactionType,
                     'paypal_PaymentType' => $paymentInfo->PaymentType,
-                    'paypal_amount' => (string)$price
+                    'paypal_amount' => (string)$price,
                 ]
             );
         } else {

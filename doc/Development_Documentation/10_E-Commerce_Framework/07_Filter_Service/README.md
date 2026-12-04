@@ -30,7 +30,7 @@ The framework already defines a number of core filter types in [filter_service_f
 
 > FilterTypes are dependent of the used index backend. You need to use different FilterTypes when using MySQL or ElasticSearch etc. 
 > Pimcore ships with FilterTypes implementations for all supported index backends. For details see for example 
-> [Elastic Search Config](03_Elastic_Search/README.md).  
+> [Elasticsearch Config](03_Elastic_Search/README.md).  
  
 ```yaml
 pimcore_ecommerce_framework:
@@ -127,7 +127,7 @@ changed by the user in the frontend.
 - `Filters` that are visible in the frontend. 
 
 
-![FilterDefinition](../img/filter-definitions.jpg)
+![FilterDefinition](../../img/filter-definitions.jpg)
 
 
 The configuration of preconditions and filters is done by field collection entries, whereby the field collection types 
@@ -140,19 +140,19 @@ Pimcore documents to set up manual landing pages etc.
 Both is demonstrated at our [Demo](https://demo.pimcore.fun) and also available as 
 [source code](https://github.com/pimcore/demo). 
 
-In case that a filter contains relational objects (```FilterMultiRelation```, ```FilterRelation```, etc.), 
-the ```getName()``` method of the object is used to render the text in pre-select lists and filters. 
-Implement the ```getNameForFilterDefinition()``` method in your data objects to show customized (HTML) texts, including icons. 
+In case that a filter contains relational objects (`FilterMultiRelation`, `FilterRelation`, etc.), 
+the `getName()` method of the object is used to render the text in pre-select lists and filters. 
+Implement the `getNameForFilterDefinition()` method in your data objects to show customized (HTML) texts, including icons. 
 
 ## 3 - Putting it all together
 Once Filter Types and Filter Definitions are set up, it is quite easy to put it all together and use the *Filter Service* 
 in controller actions. 
  
 ### Controller
-For setting up the *Filter Service* (including Product List with `Zend\Paginator`) within the controller use following 
+For setting up the *Filter Service* (including Product List with `Knp\Paginator`) within the controller use following 
 sample: 
 
-```php 
+```php
 <?php 
 $ecommerceFactory = \Pimcore\Bundle\EcommerceFrameworkBundle\Factory::getInstance();
 
@@ -173,7 +173,12 @@ $viewModel->filterService = $filterService;
 $viewModel->filterDefinition = $filterDefinition;
 
 // init pagination
-$paginator = new Paginator($productListing);
+/** @var PaginatorInterface $paginator */
+$paginator->paginate(
+    $productListing,
+    $request->get('page', 1),
+    10
+);
 $paginator->setCurrentPageNumber($request->get('page'));
 $paginator->setItemCountPerPage(18);
 $paginator->setPageRange(5);
@@ -190,7 +195,7 @@ For putting all filters to the frontend use following sample. It is important th
 to get the parameter of changed filters delivered back to the controller. 
 
 <div class="code-section">
-    
+
 ```php
 <?php if($this->filterDefinitionObject->getFilters()): ?>
 	<div class="widget">

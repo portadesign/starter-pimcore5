@@ -1,17 +1,16 @@
 <?php
+
 /**
  * Pimcore
  *
  * This source file is available under two different licenses:
  * - GNU General Public License version 3 (GPLv3)
- * - Pimcore Enterprise License (PEL)
+ * - Pimcore Commercial License (PCL)
  * Full copyright and license information is available in
  * LICENSE.md which is distributed with this source code.
  *
- * @category   Pimcore
- *
- * @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
- * @license    http://www.pimcore.org/license     GPLv3 and PEL
+ *  @copyright  Copyright (c) Pimcore GmbH (http://www.pimcore.org)
+ *  @license    http://www.pimcore.org/license     GPLv3 and PCL
  */
 
 namespace Pimcore\Model\DataObject\ClassDefinition\Data;
@@ -22,12 +21,16 @@ use Pimcore\Model\DataObject;
 use Pimcore\Model\DataObject\ClassDefinition\Data;
 use Pimcore\Model\Document;
 use Pimcore\Model\Element;
+use Pimcore\Normalizer\NormalizerInterface;
 use Pimcore\Tool\Serialize;
 
-class Link extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface
+class Link extends Data implements ResourcePersistenceAwareInterface, QueryResourcePersistenceAwareInterface, TypeDeclarationSupportInterface, EqualComparisonInterface, VarExporterInterface, NormalizerInterface
 {
+    use DataObject\Traits\SimpleComparisonTrait;
     use Extension\ColumnType;
     use Extension\QueryColumnType;
+    use DataObject\ClassDefinition\NullablePhpdocReturnTypeTrait;
+    use DataObject\Traits\ObjectVarTrait;
 
     /**
      * Static type of this element
@@ -61,7 +64,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
      * @see ResourcePersistenceAwareInterface::getDataForResource
      *
      * @param DataObject\Data\Link $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string|null
@@ -99,7 +102,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
      * @see ResourcePersistenceAwareInterface::getDataFromResource
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return DataObject\Data\Link
@@ -110,7 +113,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
 
         if ($link instanceof DataObject\Data\Link) {
             if (isset($params['owner'])) {
-                $link->setOwner($params['owner'], $params['fieldname'], $params['language']);
+                $link->setOwner($params['owner'], $params['fieldname'], $params['language'] ?? null);
             }
 
             try {
@@ -128,7 +131,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
      * @see QueryResourcePersistenceAwareInterface::getDataForQueryResource
      *
      * @param DataObject\Data\Link $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string
@@ -142,7 +145,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
      * @see Data::getDataForEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -159,7 +162,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
 
     /**
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return array|null
@@ -173,7 +176,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
      * @see Data::getDataFromEditmode
      *
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return DataObject\Data\Link|null
@@ -192,7 +195,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
 
     /**
      * @param string $data
-     * @param null|Model\DataObject\AbstractObject $object
+     * @param null|DataObject\Concrete $object
      * @param mixed $params
      *
      * @return string
@@ -214,6 +217,36 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
     public function getVersionPreview($data, $object = null, $params = [])
     {
         return $data;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function marshal($value, $object = null, $params = [])
+    {
+        return $this->normalize($value, $params);
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function unmarshal($data, $object = null, $params = [])
+    {
+        if (is_array($data)) {
+            $link = new DataObject\Data\Link();
+            $link->setValues($data);
+            $data = $link;
+        }
+
+        if ($data instanceof DataObject\Data\Link) {
+            $target = Element\Service::getElementById($data->getInternalType(), $data->getInternal());
+            if (!$target) {
+                $data->setInternal(0);
+                $data->setInternalType(null);
+            }
+        }
+
+        return parent::unmarshal($data, $object, $params);
     }
 
     /**
@@ -261,7 +294,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
                         $key = 'document_' . $doc->getId();
                         $dependencies[$key] = [
                             'id' => $doc->getId(),
-                            'type' => 'document'
+                            'type' => 'document',
                         ];
                     }
                 } elseif ($data->getInternalType() == 'asset') {
@@ -270,7 +303,7 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
 
                         $dependencies[$key] = [
                             'id' => $asset->getId(),
-                            'type' => 'asset'
+                            'type' => 'asset',
                         ];
                     }
                 }
@@ -335,6 +368,8 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
 
     /**
      * fills object field data values from CSV Import String
+     *
+     * @deprecated
      *
      * @param string $importValue
      * @param null|DataObject\Concrete $object
@@ -537,5 +572,64 @@ class Link extends Data implements ResourcePersistenceAwareInterface, QueryResou
         }
 
         return $data;
+    }
+
+    /**
+     *
+     * @param DataObject\Data\Link|null $oldValue
+     * @param DataObject\Data\Link|null $newValue
+     *
+     * @return bool
+     */
+    public function isEqual($oldValue, $newValue): bool
+    {
+        if ($oldValue === null && $newValue === null) {
+            return true;
+        }
+
+        if ($oldValue instanceof DataObject\Data\Link) {
+            $oldValue = $oldValue->getObjectVars();
+            //clear OwnerawareTrait fields
+            unset($oldValue['_owner']);
+            unset($oldValue['_fieldname']);
+            unset($oldValue['_language']);
+        }
+
+        if ($newValue instanceof DataObject\Data\Link) {
+            $newValue = $newValue->getObjectVars();
+            //clear OwnerawareTrait fields
+            unset($newValue['_owner']);
+            unset($newValue['_fieldname']);
+            unset($newValue['_language']);
+        }
+
+        return $this->isEqualArray($oldValue, $newValue);
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function normalize($value, $params = [])
+    {
+        if ($value instanceof DataObject\Data\Link) {
+            return $value->getObjectVars();
+        }
+
+        return null;
+    }
+
+    /**
+     * { @inheritdoc }
+     */
+    public function denormalize($value, $params = [])
+    {
+        if (is_array($value)) {
+            $link = new DataObject\Data\Link();
+            $link->setValues($value);
+
+            return $link;
+        }
+
+        return null;
     }
 }
